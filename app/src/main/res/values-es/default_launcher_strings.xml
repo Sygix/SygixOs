@@ -203,11 +203,11 @@
     <string name="tsuyu_status_detail">"Se detecta al volver a SygixOs"</string>
     <string name="tsuyu_open">"Abrir Tsuyu"</string>
     <string name="tsuyu_authorize_description">"Tsuyu está activo. Te preguntará si SygixOs puede usarlo."</string>
-    <string name="tsuyu_authorize_step_one">"Selecciona «Permitir»"</string>
-    <string name="tsuyu_authorize_step_one_detail">"Por precaución, Tsuyu selecciona primero «Rechazar»: desplázate hasta «Permitir»."</string>
-    <string name="tsuyu_authorize_step_two">"Confirma con OK"</string>
+    <string name="tsuyu_authorize_step_one">"Elige «Elegir duración»"</string>
+    <string name="tsuyu_authorize_step_one_detail">"Por precaución, Tsuyu selecciona primero «Denegar»: desplázate hasta «Elegir duración»."</string>
+    <string name="tsuyu_authorize_step_two">"Elige «Permitir siempre»"</string>
     <string name="tsuyu_authorize_error">"SygixOs no está autorizado"</string>
-    <string name="tsuyu_authorize_error_detail">"Tsuyu ha denegado el acceso y no se ha cambiado nada. Inténtalo de nuevo y elige «Permitir»."</string>
+    <string name="tsuyu_authorize_error_detail">"Tsuyu ha denegado el acceso y no se ha cambiado nada. Inténtalo de nuevo y elige «Elegir duración» y luego «Permitir siempre»."</string>
     <string name="tsuyu_authorize_no_more_detail">"Tsuyu ha guardado tu rechazo y no volverá a preguntar. Continúa sin Tsuyu: SygixOs se configurará con la depuración."</string>
     <string name="launcher_panel_relaunch_tsuyu_detail">"Rehace los ajustes automáticos"</string>
     <string name="launcher_panel_replace">"Sustituir por completo la pantalla de inicio de Google TV"</string>

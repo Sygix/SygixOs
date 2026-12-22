@@ -20,17 +20,21 @@ import org.json.JSONObject
 
 object TsuyuReleaseSelector {
 
-    const val APK_NAME = "tsuyu.apk"
+    const val LEGACY_APK_NAME = "tsuyu.apk"
     private const val UPLOADED = "uploaded"
     private val Sha256Digest = Regex("sha256:([0-9a-fA-F]{64})")
     private val PreTag = Regex("-(alpha|beta|rc)([.\\-]?\\d+)?$", RegexOption.IGNORE_CASE)
+
+    fun apkName(tag: String): String = "tsuyu-${tag.removePrefix("v")}-standalone.apk"
 
     fun select(releases: List<Release>, includePrereleases: Boolean): TsuyuRelease? =
         releases.asSequence().mapNotNull(::eligible).firstOrNull { includePrereleases || !it.prerelease }
 
     fun eligible(release: Release): TsuyuRelease? {
         if (release.draft || release.tag.isBlank()) return null
-        val asset = release.assets.firstOrNull { it.name == APK_NAME } ?: return null
+        val asset = release.assets.firstOrNull { it.name == apkName(release.tag) }
+            ?: release.assets.firstOrNull { it.name == LEGACY_APK_NAME }
+            ?: return null
         if (asset.state != UPLOADED || asset.size <= 0 || asset.size > UpdateSelector.MAX_APK_BYTES) return null
         val sha256 = asset.digest?.let { Sha256Digest.matchEntire(it) }?.groupValues?.get(1)?.lowercase() ?: return null
         if (!UpdateUrlPolicy.isAllowed(asset.downloadUrl)) return null

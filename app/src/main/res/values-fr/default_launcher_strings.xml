@@ -202,11 +202,11 @@
     <string name="tsuyu_status_detail">"Détecté au retour dans SygixOs"</string>
     <string name="tsuyu_open">"Ouvrir Tsuyu"</string>
     <string name="tsuyu_authorize_description">"Tsuyu est actif. Il va vous demander si SygixOs peut l'utiliser."</string>
-    <string name="tsuyu_authorize_step_one">"Sélectionnez « Autoriser »"</string>
-    <string name="tsuyu_authorize_step_one_detail">"Par prudence, Tsuyu sélectionne d'abord « Refuser » : déplacez-vous sur « Autoriser »."</string>
-    <string name="tsuyu_authorize_step_two">"Validez avec OK"</string>
+    <string name="tsuyu_authorize_step_one">"Choisissez « Choisir la durée »"</string>
+    <string name="tsuyu_authorize_step_one_detail">"Par prudence, Tsuyu sélectionne d'abord « Refuser » : déplacez-vous sur « Choisir la durée »."</string>
+    <string name="tsuyu_authorize_step_two">"Choisissez « Toujours autoriser »"</string>
     <string name="tsuyu_authorize_error">"SygixOs n'est pas autorisé"</string>
-    <string name="tsuyu_authorize_error_detail">"Tsuyu a refusé l'accès et rien n'a été modifié. Réessayez et choisissez « Autoriser »."</string>
+    <string name="tsuyu_authorize_error_detail">"Tsuyu a refusé l'accès et rien n'a été modifié. Réessayez et choisissez « Choisir la durée », puis « Toujours autoriser »."</string>
     <string name="tsuyu_authorize_no_more_detail">"Tsuyu a gardé votre refus et ne le redemandera pas. Continuez sans Tsuyu : SygixOs se configure avec le débogage."</string>
     <string name="launcher_panel_relaunch_tsuyu_detail">"Refait les réglages automatiques"</string>
     <string name="launcher_panel_replace">"Remplacer complètement l'accueil Google TV"</string>

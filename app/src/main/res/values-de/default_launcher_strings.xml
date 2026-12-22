@@ -203,11 +203,11 @@
     <string name="tsuyu_status_detail">"Wird bei der Rückkehr zu SygixOs erkannt"</string>
     <string name="tsuyu_open">"Tsuyu öffnen"</string>
     <string name="tsuyu_authorize_description">"Tsuyu ist aktiv und fragt dich gleich, ob SygixOs die App nutzen darf."</string>
-    <string name="tsuyu_authorize_step_one">"Markiere „Zulassen“"</string>
-    <string name="tsuyu_authorize_step_one_detail">"Zur Sicherheit markiert Tsuyu zuerst „Ablehnen“: Wechsle zu „Zulassen“."</string>
-    <string name="tsuyu_authorize_step_two">"Bestätige mit OK"</string>
+    <string name="tsuyu_authorize_step_one">"Wähle „Dauer wählen“"</string>
+    <string name="tsuyu_authorize_step_one_detail">"Zur Sicherheit markiert Tsuyu zuerst „Ablehnen“: Wechsle zu „Dauer wählen“."</string>
+    <string name="tsuyu_authorize_step_two">"Wähle „Immer erlauben“"</string>
     <string name="tsuyu_authorize_error">"SygixOs ist nicht zugelassen"</string>
-    <string name="tsuyu_authorize_error_detail">"Tsuyu hat den Zugriff abgelehnt, es wurde nichts geändert. Versuch es noch einmal und wähle „Zulassen“."</string>
+    <string name="tsuyu_authorize_error_detail">"Tsuyu hat den Zugriff abgelehnt, es wurde nichts geändert. Versuch es noch einmal und wähle „Dauer wählen“, dann „Immer erlauben“."</string>
     <string name="tsuyu_authorize_no_more_detail">"Tsuyu hat deine Ablehnung gespeichert und fragt nicht erneut. Fahre ohne Tsuyu fort: SygixOs richtet sich per Debugging ein."</string>
     <string name="launcher_panel_relaunch_tsuyu_detail">"Wiederholt die automatische Einrichtung"</string>
     <string name="launcher_panel_replace">"Google TV-Startbildschirm vollständig ersetzen"</string>

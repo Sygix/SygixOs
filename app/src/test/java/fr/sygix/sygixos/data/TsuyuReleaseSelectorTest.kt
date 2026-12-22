@@ -57,6 +57,8 @@ class TsuyuReleaseSelectorTest {
             listOf(asset(name = "Tsuyu.apk")),
             listOf(asset(name = UpdateSelector.APK_NAME)),
             listOf(asset(name = "tsuyu.apk.sha256")),
+            listOf(asset(name = "tsuyu-8.0.0-standalone.apk")),
+            listOf(asset(name = "tsuyu-9.0.0-standalone.apk", digest = null)),
             listOf(asset(digest = null)),
             listOf(asset(digest = "md5:$SHA")),
             listOf(asset(digest = "sha256:abc")),
@@ -72,6 +74,32 @@ class TsuyuReleaseSelectorTest {
     }
 
     @Test
+    fun `the standalone apk of the release is selected and the store apk never is`() {
+        val standalone = asset(name = "tsuyu-0.8.0-standalone.apk", url = url("v0.8.0", "tsuyu-0.8.0-standalone.apk"))
+        val store = asset(name = "tsuyu-0.8.0-store.apk", url = url("v0.8.0", "tsuyu-0.8.0-store.apk"))
+        val sums = asset(name = "SHA256SUMS")
+        val older = tsuyu("v0.5.0")
+        val current = Release("v0.8.0", false, false, "", listOf(sums, store, standalone))
+        assertEquals(TsuyuRelease("v0.8.0", false, standalone.downloadUrl, SIZE, SHA), TsuyuReleaseSelector.select(listOf(current, older), includePrereleases = false))
+        val storeOnly = current.copy(assets = listOf(sums, store))
+        assertEquals("v0.5.0", TsuyuReleaseSelector.select(listOf(storeOnly, older), includePrereleases = false)?.tag)
+    }
+
+    @Test
+    fun `the standalone apk wins over the legacy name`() {
+        val standalone = asset(name = "tsuyu-0.5.0-standalone.apk", url = url("v0.5.0", "tsuyu-0.5.0-standalone.apk"))
+        val release = Release("v0.5.0", false, false, "", listOf(asset(url = url("v0.5.0")), standalone))
+        assertEquals(standalone.downloadUrl, TsuyuReleaseSelector.eligible(release)?.apkUrl)
+    }
+
+    @Test
+    fun `a prerelease keeps its suffix in the apk name`() {
+        val name = "tsuyu-0.9.0-rc.1-standalone.apk"
+        val release = Release("v0.9.0-rc.1", false, true, "", listOf(asset(name = name, url = url("v0.9.0-rc.1", name))))
+        assertEquals(url("v0.9.0-rc.1", name), TsuyuReleaseSelector.eligible(release)?.apkUrl)
+    }
+
+    @Test
     fun `the digest is normalised to lower case`() {
         val release = Release("v1.0.0", false, false, "", listOf(asset(digest = "sha256:" + SHA.uppercase())))
         assertEquals(SHA, TsuyuReleaseSelector.eligible(release)?.sha256)
@@ -81,14 +109,14 @@ class TsuyuReleaseSelectorTest {
         Release(tag, draft, prerelease, "https://github.com/Sygix/Tsuyu/releases/tag/$tag", listOf(asset(url = url(tag))))
 
     private fun asset(
-        name: String = TsuyuReleaseSelector.APK_NAME,
+        name: String = TsuyuReleaseSelector.LEGACY_APK_NAME,
         state: String = "uploaded",
         size: Long = SIZE,
         digest: String? = "sha256:$SHA",
         url: String = url("v9.0.0"),
     ) = ReleaseAsset(name, state, size, digest, url)
 
-    private fun url(tag: String) = "https://github.com/Sygix/Tsuyu/releases/download/$tag/tsuyu.apk"
+    private fun url(tag: String, name: String = TsuyuReleaseSelector.LEGACY_APK_NAME) = "https://github.com/Sygix/Tsuyu/releases/download/$tag/$name"
 
     private companion object {
         const val SIZE = 2_048L

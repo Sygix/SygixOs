@@ -82,7 +82,7 @@ Check: `adb shell dumpsys package fr.sygix.sygixos | grep status=` → `[status=
 
 **Home screen setup**: at first launch, a panel offers up to three ways to make SygixOs your home screen. The preselected button is the recommended next step; pressing OK all the way through completes a setup that keeps the Google TV home and every remote key. Automatic steps show "Étape X sur N".
 
-- **With Tsuyu** (recommended, when a release is available): [Tsuyu](https://github.com/Sygix/Tsuyu) is a privileged service by the same author. SygixOs downloads and verifies `tsuyu.apk` from Tsuyu's releases, then walks you through starting it and authorizing SygixOs. USB debugging stays on; relaunching or restoring no longer needs re-enabling it. Automatic repair runs silently when the Home-key service is blocked or boot opening was not observed.
+- **With Tsuyu** (recommended, when a release is available): [Tsuyu](https://github.com/Sygix/Tsuyu) is a privileged service by the same author. SygixOs downloads and verifies the standalone APK from Tsuyu's releases, then walks you through starting it and authorizing SygixOs. USB debugging stays on; relaunching or restoring no longer needs re-enabling it. Automatic repair runs silently when the Home-key service is blocked or boot opening was not observed.
 - **Without Tsuyu**: enable developer options and USB debugging, then follow the prompts. SygixOs connects to the TV's own ADB, grants the manufacturer's auto-start operation when present, and defines the HOME role.
 - **By permissions**: "Ouvrir SygixOs avec la touche Home" and "Ouvrir SygixOs à l'allumage" toggle the accessibility and boot-opening routes. The manufacturer's auto-start row appears only when its manager is installed.
 

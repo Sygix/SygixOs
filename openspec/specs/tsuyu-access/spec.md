@@ -8,11 +8,19 @@ Les numéros 9.x renvoient à la rangée « 9. Parcours simplifié et Tsuyu » d
 ## Requirements
 
 ### Requirement: Disponibilité de Tsuyu
-Tsuyu SHALL être disponible quand le paquet `fr.sygix.tsuyu` est installé ou qu'une release éligible du dépôt public Sygix/Tsuyu est connue. Une release est éligible si elle est finale, ou préversion avec « Inclure les préversions » (`self-update`), et publie un asset `tsuyu.apk` avec sa taille et son empreinte SHA-256. Elle SHALL être vérifiée comme « Source des versions » (`self-update`) à l'ouverture du parcours ou du panneau ; la dernière réponse obtenue SHALL être conservée.
+Tsuyu SHALL être disponible quand le paquet `fr.sygix.tsuyu` est installé ou qu'une release éligible du dépôt public Sygix/Tsuyu est connue. Une release est éligible si elle est finale, ou préversion avec « Inclure les préversions » (`self-update`), et publie l'APK de Tsuyu avec sa taille et son empreinte SHA-256. Elle SHALL être vérifiée comme « Source des versions » (`self-update`) à l'ouverture du parcours ou du panneau ; la dernière réponse obtenue SHALL être conservée.
 
 #### Scenario: release trouvée
-- **WHEN** le parcours s'ouvre, que Tsuyu n'est pas installé et que l'API publie une release finale avec `tsuyu.apk`, sa taille et son empreinte
+- **WHEN** le parcours s'ouvre, que Tsuyu n'est pas installé et que l'API publie une release finale avec l'APK de Tsuyu, sa taille et son empreinte
 - **THEN** Tsuyu est disponible et ce résultat est conservé pour les ouvertures suivantes
+
+#### Scenario: plusieurs APK publiés
+- **WHEN** la release v0.8.0 publie `tsuyu-0.8.0-standalone.apk`, `tsuyu-0.8.0-store.apk` et `SHA256SUMS`
+- **THEN** SygixOs retient `tsuyu-0.8.0-standalone.apk`, dont le nom porte la version du tag, et jamais l'APK `store`, sans mise à jour intégrée
+
+#### Scenario: ancienne release
+- **WHEN** une release ne publie pas d'APK `standalone` à sa version mais publie `tsuyu.apk`
+- **THEN** SygixOs retient `tsuyu.apk`
 
 #### Scenario: aucune release éligible
 - **WHEN** l'API répond sans release éligible, ou seulement des préversions alors que « Inclure les préversions » est désactivé, et que Tsuyu n'est pas installé
@@ -42,7 +50,7 @@ Quand Tsuyu n'est pas installé, ou qu'il est « À mettre à jour », l'étape 
 - **THEN** le titre est « Mettre à jour Tsuyu », la ligne « Tsuyu » est « À mettre à jour » et le bouton focalisé est « Mettre à jour Tsuyu »
 
 ### Requirement: Téléchargement vérifié de Tsuyu
-OK sur « Installer Tsuyu » SHALL relire la release éligible puis télécharger `tsuyu.apk` comme « Téléchargement vérifié » (`self-update`) : mêmes délais, progression et nettoyage. Le fichier SHALL n'être installé que si sa taille et son empreinte SHA-256 égalent celles publiées, si son paquet est `fr.sygix.tsuyu` et si ses certificats de signature sont identiques à ceux de SygixOs installé. Un fichier refusé SHALL être supprimé sans rien installer.
+OK sur « Installer Tsuyu » SHALL relire la release éligible puis télécharger l'APK de Tsuyu comme « Téléchargement vérifié » (`self-update`) : mêmes délais, progression et nettoyage. Le fichier SHALL n'être installé que si sa taille et son empreinte SHA-256 égalent celles publiées, si son paquet est `fr.sygix.tsuyu` et si ses certificats de signature sont identiques à ceux de SygixOs installé. Un fichier refusé SHALL être supprimé sans rien installer.
 
 #### Scenario: progression
 - **WHEN** le téléchargement est en cours
@@ -114,15 +122,15 @@ Quand Tsuyu est actif et que SygixOs n'y est pas autorisé, l'étape « Autorise
 
 #### Scenario: textes de l'écran
 - **WHEN** l'écran 9.8 s'affiche
-- **THEN** il montre le titre « Autoriser SygixOs », la description « Tsuyu est actif. Il va vous demander si SygixOs peut l'utiliser. », l'étape 1 « Sélectionnez « Autoriser » » (détail « Par prudence, Tsuyu sélectionne d'abord « Refuser » : déplacez-vous sur « Autoriser ». »), l'étape 2 « Validez avec OK » (détail « La configuration démarre aussitôt. »), la ligne « Tsuyu » à l'état « Actif » et « Continuer » focalisé
+- **THEN** il montre le titre « Autoriser SygixOs », la description « Tsuyu est actif. Il va vous demander si SygixOs peut l'utiliser. », l'étape 1 « Choisissez « Choisir la durée » » (détail « Par prudence, Tsuyu sélectionne d'abord « Refuser » : déplacez-vous sur « Choisir la durée ». »), l'étape 2 « Choisissez « Toujours autoriser » » (détail « La configuration démarre aussitôt. »), la ligne « Tsuyu » à l'état « Actif » et « Continuer » focalisé
 
 #### Scenario: autorisation accordée
-- **WHEN** l'utilisateur presse « Continuer » puis choisit « Autoriser » dans Tsuyu
+- **WHEN** l'utilisateur presse « Continuer » puis choisit « Choisir la durée » et « Toujours autoriser » dans Tsuyu
 - **THEN** l'écran « Configuration en cours » s'affiche et la séquence s'exécute par Tsuyu, sans fenêtre « Autoriser le débogage USB ? » pour SygixOs
 
 #### Scenario: autorisation refusée
 - **WHEN** l'utilisateur choisit « Refuser » ou presse Retour dans Tsuyu
-- **THEN** l'écran 9.9 s'affiche avec le titre et la description de 9.8, l'encadré « SygixOs n'est pas autorisé » (détail « Tsuyu a refusé l'accès et rien n'a été modifié. Réessayez et choisissez « Autoriser ». ») et les boutons « Retour » et « Réessayer », ce dernier focalisé
+- **THEN** l'écran 9.9 s'affiche avec le titre et la description de 9.8, l'encadré « SygixOs n'est pas autorisé » (détail « Tsuyu a refusé l'accès et rien n'a été modifié. Réessayez et choisissez « Choisir la durée », puis « Toujours autoriser ». ») et les boutons « Retour » et « Réessayer », ce dernier focalisé
 
 #### Scenario: Tsuyu ne demande plus
 - **WHEN** l'API Shizuku indique que Tsuyu ne présentera plus de demande pour SygixOs
