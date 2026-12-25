@@ -16,7 +16,7 @@ import fr.sygix.sygixos.domain.UpdateException
 import fr.sygix.sygixos.domain.UpdateSelector
 import fr.sygix.sygixos.domain.UpdateStatus
 import fr.sygix.sygixos.domain.UpdateStep
-import kotlinx.coroutines.CancellationException
+import fr.sygix.sygixos.domain.attempt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -287,14 +287,8 @@ class UpdateRepository(
             }
     }
 
-    private suspend fun <T : Any> storage(operation: suspend () -> T): T? = try {
-        operation()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        Log.w("SelfUpdate", "cause=storage-failed", failure)
-        null
-    }
+    private suspend fun <T : Any> storage(operation: suspend () -> T): T? =
+        attempt { operation() }.onFailure { Log.w("SelfUpdate", "cause=storage-failed", it) }.getOrNull()
 
     private companion object {
         const val RETURN_GRACE_MS = 1_500L

@@ -12,6 +12,7 @@ import fr.sygix.sygixos.domain.StockHomePackages
 import fr.sygix.sygixos.domain.SygixHomeComponent
 import fr.sygix.sygixos.domain.SygixHomeService
 import fr.sygix.sygixos.domain.VendorBootOutcome
+import fr.sygix.sygixos.domain.attempt
 import fr.sygix.sygixos.model.StockHomeState
 
 class PrivilegedShell(
@@ -31,21 +32,14 @@ class PrivilegedShell(
     private suspend fun command(value: String): String = send(value).getOrThrow()
     private fun services(): List<String> = readServices().orEmpty().split(':').filter { it.isNotBlank() && it != "null" }
     private suspend fun snapshot() = reader.read().getOrThrow()
-    private suspend fun <T> operation(block: suspend () -> T): Result<T> = try {
-        Result.success(block())
-    } catch (cancelled: kotlinx.coroutines.CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        Result.failure(failure)
-    }
 
-    override suspend fun grantVendorBoot(): Result<VendorBootOutcome> = operation {
+    override suspend fun grantVendorBoot(): Result<VendorBootOutcome> = attempt {
         val op = PrivilegedCommands.VendorBootOps.firstOrNull { candidate ->
             val response = send(PrivilegedCommands.appopsGet(user, candidate))
             val failure = response.exceptionOrNull()
             if (failure != null && !(failure is ShellOperationFailure && failure.output.contains("Unknown operation", ignoreCase = true))) throw failure
             response.isSuccess && !response.getOrThrow().contains("Unknown operation", ignoreCase = true)
-        } ?: return@operation VendorBootOutcome(false)
+        } ?: return@attempt VendorBootOutcome(false)
         val before = command(PrivilegedCommands.appopsGet(user, op))
         val modified = !Regex("\\b$op: allow\\b").containsMatchIn(before)
         if (modified) {
@@ -56,15 +50,15 @@ class PrivilegedShell(
         VendorBootOutcome(true, modified)
     }
 
-    override suspend fun previousHome(): Result<String?> = operation {
+    override suspend fun previousHome(): Result<String?> = attempt {
         val holders = command(PrivilegedCommands.homeHolders(user)).lines().filter { it.isNotBlank() }
-        if (holders.isEmpty() || holders.singleOrNull() == "fr.sygix.sygixos") return@operation null
+        if (holders.isEmpty() || holders.singleOrNull() == "fr.sygix.sygixos") return@attempt null
         check(holders.size == 1)
         val candidates = snapshot().enabledHomes.filter { it.substringBefore('/') == holders.single().trim() }
         snapshot().resolvedHome?.takeIf { it in candidates } ?: candidates.singleOrNull()
     }
 
-    override suspend fun setHome(component: String): Result<Unit> = operation {
+    override suspend fun setHome(component: String): Result<Unit> = attempt {
         require(validComponent(component))
         val allowed = component == SygixHomeComponent || component in snapshot().enabledHomes
         require(allowed && (component == SygixHomeComponent || component == recordedPreviousHome()))
@@ -73,7 +67,7 @@ class PrivilegedShell(
         check(holder.lines().any { it.trim() == component.substringBefore('/') })
     }
 
-    override suspend fun disable(packageName: String): Result<Unit> = operation {
+    override suspend fun disable(packageName: String): Result<Unit> = attempt {
         require(packageName in StockHomePackages)
         val before = snapshot()
         check(before.canDisable && before.stock[packageName] == StockHomeState.ACTIVE)
@@ -81,13 +75,13 @@ class PrivilegedShell(
         check(snapshot().stock[packageName] == StockHomeState.DISABLED_USER)
     }
 
-    override suspend fun restore(packageName: String): Result<Unit> = operation {
+    override suspend fun restore(packageName: String): Result<Unit> = attempt {
         require(packageName in StockHomePackages)
         command(PrivilegedCommands.restore(user, packageName))
         check(snapshot().stock[packageName] == StockHomeState.ACTIVE)
     }
 
-    override suspend fun grantOverlay(): Result<Unit> = operation {
+    override suspend fun grantOverlay(): Result<Unit> = attempt {
         if (!snapshot().overlay) {
             command(PrivilegedCommands.overlayAllow(user))
             command(PrivilegedCommands.WriteSettings)
@@ -95,7 +89,7 @@ class PrivilegedShell(
         }
     }
 
-    override suspend fun enableAccessibility(): Result<Unit> = operation {
+    override suspend fun enableAccessibility(): Result<Unit> = attempt {
         val before = services()
         require(before.all(::validComponent))
         val ownPresent = before.any(::ownService)
@@ -106,7 +100,7 @@ class PrivilegedShell(
         check(after.containsAll(before) && snapshot().accessibilityEnabled && accessibilityEnabled())
     }
 
-    override suspend fun rebindAccessibility(): Result<Unit> = operation {
+    override suspend fun rebindAccessibility(): Result<Unit> = attempt {
         val before = services()
         require(before.all(::validComponent) && before.any(::ownService))
         command(PrivilegedCommands.accessibilityServices(user, before.filterNot(::ownService)))
