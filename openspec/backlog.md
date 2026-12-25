@@ -19,3 +19,9 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 **Constat** : SygixOs n'est distribué que par les releases GitHub. Le propriétaire veut le publier sur les stores : Google Play (que l'on peut aussi installer avec Aurora Store), et d'autres comme F-Droid ou IzzyOnDroid.
 
 **Piste** : relever les règles de chaque store pour un launcher TV (permissions sensibles, ADB intégré, Shizuku, mise à jour intégrée depuis GitHub, signature) et choisir une variante par store si nécessaire. Préparer les fiches (textes dans les cinq langues, captures TV, politique de confidentialité) et automatiser l'envoi dans le workflow de release.
+
+## 24. Tsuyu comme seul accès avancé
+
+**Constat** : SygixOs propose deux voies automatiques, avec Tsuyu ou en demandant lui-même le débogage de la TV (« Automatique sans Tsuyu »). Le propriétaire veut retirer la seconde dans une prochaine version : le choix serait avec ou sans Tsuyu, certaines fonctions étant désactivées sans lui.
+
+**Piste** : retirer l'ADB intégré (`AdbAccessGateway`, `SwitchingAccess`, `dadb`), les écrans du débogage propres à cette voie et leurs exigences dans `launcher-shell`. Lister les fonctions réservées à Tsuyu (désactiver l'accueil Google TV, réparation automatique, activation automatique du service) et les afficher grisées avec « Nécessite Tsuyu », sans les cacher (choix du propriétaire) ; « Par autorisations » reste la voie sans Tsuyu. Une TV déjà configurée par le débogage garde une fonction pour rétablir l'accueil Google TV, ou propose d'installer Tsuyu pour débloquer le reste (choix du propriétaire). À trancher : les TV où Tsuyu n'est pas disponible.
