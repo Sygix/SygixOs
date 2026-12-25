@@ -27,7 +27,7 @@ La catégorie « Télécommande » SHALL afficher l'en-tête des autres catégor
 
 #### Scenario: choix impossibles à lire ou à enregistrer
 - **WHEN** la lecture ou l'écriture des choix échoue
-- **THEN** le volet affiche l'échec avec « Réessayer » ; aucune ligne n'affiche un choix qui n'est pas enregistré
+- **THEN** le volet affiche « Vos choix n'ont pas pu être lus » avec « Les touches gardent leur action de départ. », ou « Votre choix n'a pas pu être enregistré », et « Réessayer » ; aucune ligne n'affiche un choix qui n'est pas enregistré
 
 #### Scenario: Tsuyu nécessaire
 - **WHEN** Tsuyu n'est pas « Actif »
@@ -63,7 +63,7 @@ La catégorie « Télécommande » SHALL afficher l'en-tête des autres catégor
 
 #### Scenario: rétablir toutes les touches
 - **WHEN** l'utilisateur presse OK sur « Rétablir toutes les touches »
-- **THEN** un dialogue de confirmation s'ouvre avec « Annuler » focalisé ; après « Rétablir », la ligne disparaît et le focus va sur la dernière touche de la liste ; après « Annuler » ou Retour, rien ne change et la ligne garde le focus
+- **THEN** le dialogue « Rétablir toutes les touches ? » dit « Vos choix seront effacés et chaque touche retrouvera son action de départ. », avec « Annuler » focalisé ; après « Rétablir », la ligne disparaît et le focus va sur la dernière touche de la liste ; après « Annuler » ou Retour, rien ne change et la ligne garde le focus
 
 #### Scenario: ligne focalisée disparue
 - **WHEN** la ligne focalisée disparaît, par exemple après la désactivation du service
