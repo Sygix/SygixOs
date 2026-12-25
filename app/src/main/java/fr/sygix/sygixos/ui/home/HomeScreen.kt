@@ -127,7 +127,8 @@ import fr.sygix.sygixos.ui.settings.LocalAppIcons
 import fr.sygix.sygixos.ui.settings.SettingsCategory
 import fr.sygix.sygixos.ui.settings.SettingsScreen
 import fr.sygix.sygixos.ui.settings.SettingsState
-import fr.sygix.sygixos.ui.settings.rememberSettingsViewModel
+import fr.sygix.sygixos.ui.settings.settingsViewModel
+import fr.sygix.sygixos.ui.sygixViewModel
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.LauncherSystemControls
@@ -141,13 +142,10 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.heroUpdates.collect() } }
     val context = LocalContext.current
-    val settingsViewModel = rememberSettingsViewModel()
+    val settingsViewModel = sygixViewModel(::settingsViewModel)
     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
     val trackingViewModel = viewModel.tracking?.let { runtime ->
-        androidx.lifecycle.viewmodel.compose.viewModel<fr.sygix.sygixos.tracking.TrackingViewModel>(factory = object : androidx.lifecycle.ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T = fr.sygix.sygixos.tracking.TrackingViewModel(runtime, viewModel::removeUpNext) as T
-        })
+        sygixViewModel { fr.sygix.sygixos.tracking.TrackingViewModel(runtime, viewModel::removeUpNext) }
     }
     val trackingUi = trackingViewModel?.state?.collectAsStateWithLifecycle()?.value
     androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { trackingViewModel?.onForeground() }

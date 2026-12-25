@@ -5,15 +5,10 @@
 
 package fr.sygix.sygixos.ui.settings
 
-import android.content.Context
 import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-import fr.sygix.sygixos.SygixOsApp
+import fr.sygix.sygixos.AppGraph
 import fr.sygix.sygixos.data.AndroidAppLanguageGateway
 import fr.sygix.sygixos.data.AppCatalogRepository
 import fr.sygix.sygixos.data.AppLanguageGateway
@@ -327,25 +322,13 @@ class SettingsViewModel(
     }
 
     private data class Library(val apps: List<TvApp>, val hiddenDates: Map<String, Long?>)
-
-    class Factory(private val context: Context) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            val app = context.applicationContext as SygixOsApp
-            return SettingsViewModel(
-                apps = app.graph.appCatalogRepository,
-                programCounts = app.graph.tvProviderHeroSource.programCountsFlow(),
-                pm = app.packageManager,
-                selfPackage = app.packageName,
-                updates = app.graph.updateRepository,
-                languages = AndroidAppLanguageGateway(app),
-            ) as T
-        }
-    }
 }
 
-@Composable
-fun rememberSettingsViewModel(): SettingsViewModel {
-    val context = LocalContext.current
-    return viewModel(factory = SettingsViewModel.Factory(context))
-}
+fun settingsViewModel(graph: AppGraph) = SettingsViewModel(
+    apps = graph.appCatalogRepository,
+    programCounts = graph.tvProviderHeroSource.programCountsFlow(),
+    pm = graph.context.packageManager,
+    selfPackage = graph.context.packageName,
+    updates = graph.updateRepository,
+    languages = AndroidAppLanguageGateway(graph.context),
+)

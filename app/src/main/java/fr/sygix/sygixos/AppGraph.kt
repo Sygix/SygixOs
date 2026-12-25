@@ -175,12 +175,15 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     val bootStartDispatcher by lazy {
         BootStartDispatcher(
             store = launcherPrefs,
-            bootCount = app::bootCount,
+            bootCount = ::bootCount,
             sinceBootMs = SystemClock::elapsedRealtime,
             foreground = { foregroundTracker.isForeground },
             openHome = { runCatching { app.startActivity(launcherIntents.boot()) }.isSuccess },
         )
     }
+
+    val launcherSystemStore get() = app.createLauncherSystemStore()
+    fun bootCount(): Int? = app.bootCount()
 
     private val shizukuApi by lazy { AndroidShizukuApi(app) }
     private val tsuyuLink by lazy { ShizukuTsuyuLink(shizukuApi, app.packageManager, ::launchFromForeground) }
@@ -198,7 +201,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
         DefaultLauncherController(
             access, operations, reader, store, scope,
             enableBoot = {
-                launcherPrefs.setBootStartEnabled(true, app.bootCount())
+                launcherPrefs.setBootStartEnabled(true, bootCount())
                 withTimeout(10_000) { launcherPrefs.launcherSystem.first { it.bootStart.enabled } }
             },
             openDebug = { openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, Settings.ACTION_DEVICE_INFO_SETTINGS) },
@@ -214,7 +217,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
                 onForegroundReturn = { tsuyuInstaller.onForegroundReturn() },
                 canInstallPackages = { app.packageManager.canRequestPackageInstalls() },
             ),
-            bootCount = app::bootCount,
+            bootCount = ::bootCount,
         )
     }
 
