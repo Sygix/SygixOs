@@ -13,10 +13,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.data.AppArtwork
 import fr.sygix.sygixos.data.AppArtworkSource
@@ -53,10 +52,10 @@ private class CountingArtworkSource(context: Context) : AppArtworkSource(context
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class GridRecompositionTest {
+class GridRecompositionTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
 
     private val artwork = CountingArtworkSource(ApplicationProvider.getApplicationContext())
     private var validated by mutableStateOf(emptySet<String>())
@@ -91,22 +90,15 @@ class GridRecompositionTest {
         return artwork.tiles.toSet()
     }
 
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-    }
-
     private fun row(index: Int): Set<String> = (index * 5 until index * 5 + 5).map { "com.g$it" }.toSet()
 
     @Test
     fun `moving the focus recomposes no tile outside the rows that change focus`() {
         showGrid()
-        val right = recomposedTiles { press(Key.DirectionRight) }
+        val right = recomposedTiles { send(Key.DirectionRight) }
         compose.onNodeWithTag("app-tile-com.g1").assertIsFocused()
         assertTrue("$right", right.isNotEmpty() && row(0).containsAll(right))
-        val down = recomposedTiles { press(Key.DirectionDown) }
+        val down = recomposedTiles { send(Key.DirectionDown) }
         compose.onNodeWithTag("app-tile-com.g6").assertIsFocused()
         assertTrue("$down", down.isNotEmpty() && (row(0) + row(1)).containsAll(down))
     }
@@ -126,7 +118,7 @@ class GridRecompositionTest {
         focusedApps.clear()
         compose.mainClock.autoAdvance = false
         repeat(3) {
-            press(Key.DirectionRight)
+            send(Key.DirectionRight)
             compose.mainClock.advanceTimeBy(Motion.SHELF_PREPARE_DELAY_MS / 3)
         }
         assertEquals(emptyList<String>(), focusedApps)
@@ -166,7 +158,7 @@ class GridRecompositionTest {
         compose.waitForIdle()
         compose.onNodeWithTag("app-tile-com.g0").assertIsFocused()
         repeat(3) {
-            press(Key.DirectionRight)
+            send(Key.DirectionRight)
             compose.mainClock.advanceTimeBy(Motion.SHELF_PREPARE_DELAY_MS / 3)
         }
         compose.onNodeWithTag("app-tile-com.g3").assertIsFocused()

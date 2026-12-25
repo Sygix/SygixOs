@@ -17,8 +17,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
 import coil.ComponentRegistry
@@ -31,6 +29,7 @@ import coil.request.Disposable
 import coil.request.ImageRequest
 import coil.request.ImageResult
 import coil.request.SuccessResult
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.model.HeroItem
 import kotlinx.coroutines.CompletableDeferred
@@ -64,10 +63,11 @@ private class GatedImageLoader(private val gated: String) : ImageLoader {
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class HeroVisualSyncTest {
+class HeroVisualSyncTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
+    override fun afterKey() = advance(100)
 
     @After
     fun resetImageLoader() = Coil.reset()
@@ -84,14 +84,6 @@ class HeroVisualSyncTest {
     private fun advance(millis: Long) {
         compose.mainClock.advanceTimeBy(millis)
         compose.waitForIdle()
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        advance(100)
     }
 
     @Test

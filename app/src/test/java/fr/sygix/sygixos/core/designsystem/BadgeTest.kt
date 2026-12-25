@@ -30,10 +30,9 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -42,10 +41,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class BadgeTest {
+class BadgeTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
 
     private var badged by mutableStateOf(true)
 
@@ -72,14 +71,6 @@ class BadgeTest {
     }
 
     private fun bounds(tag: String): Rect = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        compose.waitForIdle()
-    }
 
     @Test
     fun `badge is a six dp blue dot at the top right corner`() {

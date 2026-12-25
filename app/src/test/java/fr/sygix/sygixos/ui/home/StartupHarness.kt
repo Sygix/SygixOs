@@ -29,7 +29,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
 import fr.sygix.sygixos.data.AppArtworkSource
@@ -45,13 +45,13 @@ import org.junit.Rule
 internal class SlowMotion(override val scaleFactor: Float) : MotionDurationScale
 
 @OptIn(ExperimentalTestApi::class)
-abstract class StartupHostTest(motionScale: Float) {
+abstract class StartupHostTest(motionScale: Float) : RemoteKeys {
 
     protected val scheduler = TestCoroutineScheduler()
     private val dispatcher = StandardTestDispatcher(scheduler)
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>(dispatcher + SlowMotion(motionScale))
+    override val compose = createAndroidComposeRule<ComponentActivity>(dispatcher + SlowMotion(motionScale))
 
     protected val timings = StartupTimings(
         minMs = Motion.SPLASH_MIN_MS,
@@ -148,15 +148,9 @@ abstract class StartupHostTest(motionScale: Float) {
         frames(1)
     }
 
-    protected fun press(keys: List<Key>) {
-        keys.forEach { key ->
-            compose.onRoot().performKeyInput {
-                keyDown(key)
-                keyUp(key)
-            }
-            frames(1)
-        }
-    }
+    override fun afterKey() = frames(1)
+
+    protected fun press(keys: List<Key>) = keys.forEach { press(it) }
 
     protected fun pressBackThroughActivity() {
         compose.activityRule.scenario.onActivity { activity ->

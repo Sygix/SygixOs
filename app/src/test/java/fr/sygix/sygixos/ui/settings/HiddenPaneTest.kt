@@ -27,10 +27,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,27 +41,15 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class HiddenPaneTest {
+class HiddenPaneTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
 
     private val harness = SettingsHarness()
 
     @After
     fun clearViewModel() = harness.clear()
-
-    private fun send(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-    }
-
-    private fun press(key: Key) {
-        send(key)
-        compose.waitForIdle()
-    }
 
     private fun openHiddenPane(rows: Int) {
         compose.showSettings(harness)

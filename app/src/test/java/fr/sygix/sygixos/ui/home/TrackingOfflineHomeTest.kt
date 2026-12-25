@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.domain.UpNextContent
 import fr.sygix.sygixos.domain.UpNextState
 import fr.sygix.sygixos.model.UpNextPosition
@@ -32,8 +33,8 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class TrackingOfflineHomeTest {
-    @get:Rule val compose = createComposeRule()
+class TrackingOfflineHomeTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
     private val movie = TrackingContent(TrackingIdentity("betaseries", TrackingType.MOVIE, "42"), title = "Fixture movie")
 
     @Test fun durableMovieActionRemovesTheRealHomeCardAndUndoRestoresItWithFocusFallback() = runTest {
@@ -138,12 +139,6 @@ class TrackingOfflineHomeTest {
         }
         compose.waitForIdle()
         press(Key.DirectionDown)
-    }
-
-    private fun press(key: Key, tag: String? = null) {
-        val node = if (tag == null) compose.onRoot() else compose.onNodeWithTag(tag)
-        node.performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
     }
 
     private suspend fun fixture(test: TestScope, seed: List<TrackingContent>): Fixture {

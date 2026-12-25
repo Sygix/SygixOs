@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.ui.settings
 
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.ui.home.WithTestArtwork
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -22,8 +23,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.domain.CheckLine
 import fr.sygix.sygixos.domain.InstallDetail
@@ -40,10 +39,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class UpdateAboutTest {
+class UpdateAboutTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
 
     private val v2 = candidate("v0.0.2")
     private val notes = QrCode.encode(v2.htmlUrl)
@@ -80,14 +79,6 @@ class UpdateAboutTest {
         compose.waitForIdle()
         repeat(5) { press(Key.DirectionDown) }
         compose.onNodeWithTag("settings-category-ABOUT").assertIsFocused()
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        compose.waitForIdle()
     }
 
     private fun applyUpdate(state: AboutUpdateState) {

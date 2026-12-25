@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.tracking.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,8 +30,9 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class TrackingSettingsTest {
-    @get:Rule val compose = createComposeRule()
+class TrackingSettingsTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget = "tracking-settings"
 
     @Test fun unavailableStatusAppearsOnceAndKeepsSyncFocus() = runTest {
         val fixture = Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), { testScheduler.currentTime })
@@ -252,11 +254,6 @@ class TrackingSettingsTest {
             assertEquals(listOf("1" to false), fixture.episodeWrites)
             assertFalse(fixture.seen.getValue("2"))
         } finally { fixture.close() }
-    }
-
-    private fun press(key: Key, tag: String = "tracking-settings") {
-        compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
     }
 
     @Test fun selectedUnseenEpisodeDoesNotMarkPreviousEpisodesAndReturnRefreshRestoresNeighbor() = runTest {

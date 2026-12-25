@@ -19,6 +19,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.data.AppArtworkSource
 import fr.sygix.sygixos.domain.UpNextContent
 import fr.sygix.sygixos.domain.UpNextState
@@ -32,8 +33,8 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class UpNextHomeTest {
-    @get:Rule val compose = createComposeRule()
+class UpNextHomeTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
     private val source = UpNextSourceEntry("com.source", "Source")
     private fun item(id: Long) = UpNextItem(id, source, UpNextContentType.MOVIE, "Movie $id")
     private val row = mutableStateOf<UpNextState?>(UpNextState(UpNextContent.Items((1L..7L).map(::item)), UpNextPosition.BEFORE_APPS))
@@ -54,10 +55,6 @@ class UpNextHomeTest {
         }
         compose.waitForIdle()
         press(Key.DirectionDown)
-    }
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
     }
     private fun focused(id: Long) {
         compose.onNodeWithTag("upnext-card-${source.packageName}:$id").assertIsFocused()

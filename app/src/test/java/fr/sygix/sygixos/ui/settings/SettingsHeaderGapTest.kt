@@ -10,8 +10,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Dimens
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -22,17 +22,13 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class SettingsHeaderGapTest {
-    @get:Rule val compose = createComposeRule()
+class SettingsHeaderGapTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget = "settings-screen"
     private val harness = SettingsHarness()
 
     @After
     fun clear() = harness.clear()
-
-    private fun press(key: Key) {
-        compose.onNodeWithTag("settings-screen").performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
-    }
 
     private fun gap(description: SemanticsMatcher, firstRow: String): Float {
         val density = compose.onNodeWithTag("settings-screen").fetchSemanticsNode().layoutInfo.density.density

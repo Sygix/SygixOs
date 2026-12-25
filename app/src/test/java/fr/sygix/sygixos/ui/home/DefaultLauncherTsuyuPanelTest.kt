@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
 import fr.sygix.sygixos.domain.TsuyuInstallError
 import fr.sygix.sygixos.domain.TsuyuInstallStep
@@ -28,8 +29,9 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "fr-w960dp-h540dp-xhdpi")
-class DefaultLauncherTsuyuPanelTest {
-    @get:Rule val compose = createComposeRule()
+class DefaultLauncherTsuyuPanelTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget = "setup-panel"
     private val release = TsuyuRelease("v1.0.0", false, "https://example.invalid/tsuyu.apk", 10, "a".repeat(64))
     private val active = TsuyuProbe(installed = true, binder = true, apiVersion = 13, authorized = true)
     private val actions = mutableListOf<SetupAction>()
@@ -40,7 +42,6 @@ class DefaultLauncherTsuyuPanelTest {
         compose.waitForIdle()
     }
 
-    private fun key(key: Key) = compose.onNodeWithTag("setup-panel").performKeyInput { pressKey(key) }
     private fun state(tag: String) = compose.onNodeWithTag("$tag-state", useUnmergedTree = true)
 
     private fun base(screen: SetupScreen, plan: List<SetupPhase> = SetupPhase.entries) =
@@ -52,12 +53,12 @@ class DefaultLauncherTsuyuPanelTest {
         compose.onNodeWithTag("setup-step-counter").assertDoesNotExist()
         val tops = listOf("setup-choice-tsuyu", "setup-choice-auto", "setup-choice-manual").map { compose.onNodeWithTag(it).getUnclippedBoundsInRoot().top }
         assertEquals(tops.sorted(), tops)
-        key(Key.DirectionDown); compose.onNodeWithTag("setup-choice-auto").assertIsFocused()
-        key(Key.DirectionDown); key(Key.DirectionDown); key(Key.DirectionDown); compose.onNodeWithTag("setup-later").assertIsFocused()
-        key(Key.DirectionUp); key(Key.DirectionUp); key(Key.DirectionUp); key(Key.DirectionUp)
-        key(Key.DirectionLeft); key(Key.DirectionRight)
+        send(Key.DirectionDown); compose.onNodeWithTag("setup-choice-auto").assertIsFocused()
+        send(Key.DirectionDown); send(Key.DirectionDown); send(Key.DirectionDown); compose.onNodeWithTag("setup-later").assertIsFocused()
+        send(Key.DirectionUp); send(Key.DirectionUp); send(Key.DirectionUp); send(Key.DirectionUp)
+        send(Key.DirectionLeft); send(Key.DirectionRight)
         compose.onNodeWithTag("setup-choice-tsuyu").assertIsFocused()
-        key(Key.DirectionCenter)
+        send(Key.DirectionCenter)
         assertEquals(listOf(SetupAction.AUTO_TSUYU), actions)
     }
 
@@ -96,10 +97,10 @@ class DefaultLauncherTsuyuPanelTest {
         compose.onNodeWithTag("setup-step-counter").assertTextEquals("Étape 2 sur 5")
         compose.onNodeWithTag("tsuyu-install-accept").assertIsFocused()
         state("tsuyu-install-status").assertTextEquals("Non installé")
-        key(Key.DirectionUp); key(Key.DirectionDown); compose.onNodeWithTag("tsuyu-install-accept").assertIsFocused()
-        key(Key.DirectionLeft); compose.onNodeWithTag("tsuyu-install-skip").assertIsFocused()
-        key(Key.DirectionLeft); compose.onNodeWithTag("tsuyu-install-skip").assertIsFocused()
-        key(Key.DirectionCenter)
+        send(Key.DirectionUp); send(Key.DirectionDown); compose.onNodeWithTag("tsuyu-install-accept").assertIsFocused()
+        send(Key.DirectionLeft); compose.onNodeWithTag("tsuyu-install-skip").assertIsFocused()
+        send(Key.DirectionLeft); compose.onNodeWithTag("tsuyu-install-skip").assertIsFocused()
+        send(Key.DirectionCenter)
         assertEquals(listOf(SetupAction.TSUYU_SKIP), actions)
     }
 
@@ -123,7 +124,7 @@ class DefaultLauncherTsuyuPanelTest {
         compose.onNodeWithTag("setup-step-counter").assertTextEquals("Étape 3 sur 5")
         state("tsuyu-start-status").assertTextEquals("Arrêté")
         compose.onNodeWithTag("tsuyu-start-open").assertIsFocused()
-        key(Key.DirectionCenter)
+        send(Key.DirectionCenter)
         assertEquals(listOf(SetupAction.TSUYU_OPEN), actions)
     }
 
@@ -138,7 +139,7 @@ class DefaultLauncherTsuyuPanelTest {
         show(base(SetupScreen.TSUYU_AUTHORIZE).copy(tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 13), tsuyuRefusal = TsuyuRefusal.REFUSED))
         compose.onNodeWithTag("setup-error-title").assertTextEquals("SygixOs n'est pas autorisé")
         compose.onNodeWithTag("tsuyu-authorize-retry").assertIsFocused()
-        key(Key.DirectionLeft); compose.onNodeWithTag("tsuyu-authorize-back").assertIsFocused()
+        send(Key.DirectionLeft); compose.onNodeWithTag("tsuyu-authorize-back").assertIsFocused()
     }
 
     @Test fun noMoreRequestsOffersContinuingWithoutTsuyu() {
@@ -151,10 +152,10 @@ class DefaultLauncherTsuyuPanelTest {
         show(base(SetupScreen.MORE))
         compose.onNodeWithTag("setup-more-keep").assertIsFocused()
         compose.onNodeWithTag("setup-step-counter").assertTextEquals("Étape 5 sur 5")
-        key(Key.DirectionLeft); key(Key.DirectionRight); compose.onNodeWithTag("setup-more-keep").assertIsFocused()
-        key(Key.DirectionDown); compose.onNodeWithTag("setup-more-disable").assertIsFocused()
-        key(Key.DirectionDown); compose.onNodeWithTag("setup-more-disable").assertIsFocused()
-        key(Key.DirectionUp); key(Key.DirectionUp); compose.onNodeWithTag("setup-more-keep").assertIsFocused()
+        send(Key.DirectionLeft); send(Key.DirectionRight); compose.onNodeWithTag("setup-more-keep").assertIsFocused()
+        send(Key.DirectionDown); compose.onNodeWithTag("setup-more-disable").assertIsFocused()
+        send(Key.DirectionDown); compose.onNodeWithTag("setup-more-disable").assertIsFocused()
+        send(Key.DirectionUp); send(Key.DirectionUp); compose.onNodeWithTag("setup-more-keep").assertIsFocused()
         compose.onNodeWithTag("setup-hint").assertTextEquals("Retour : garder")
     }
 
@@ -182,7 +183,7 @@ class DefaultLauncherTsuyuPanelTest {
         compose.onNodeWithTag("launcher-panel-restore").assertDoesNotExist()
         compose.onNodeWithTag("setup-step-counter").assertDoesNotExist()
         compose.onNodeWithTag("launcher-panel-relaunch").assertIsFocused()
-        key(Key.DirectionDown); key(Key.DirectionCenter)
+        send(Key.DirectionDown); send(Key.DirectionCenter)
         assertEquals(listOf(SetupAction.REPLACE_CONFIRM), actions)
     }
 

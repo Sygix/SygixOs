@@ -9,9 +9,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.GlassActive
 import fr.sygix.sygixos.core.designsystem.Motion
 import org.junit.Assert.assertEquals
@@ -25,18 +24,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class HomeNavigationTest {
+class HomeNavigationTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        compose.waitForIdle()
-    }
+    override val compose = createComposeRule()
 
     @Test
     fun `down moves hero to dock then grid and up comes back`() {
@@ -107,13 +98,6 @@ class HomeNavigationTest {
         dock = listOf(app("com.dock", "Dock")),
         grid = listOf(app("com.grid", "Grid")),
     )
-
-    private fun send(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-    }
 
     private fun step(ms: Long = 16) {
         compose.mainClock.advanceTimeBy(ms)
