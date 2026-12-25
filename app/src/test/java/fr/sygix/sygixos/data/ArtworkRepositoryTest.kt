@@ -46,6 +46,8 @@ internal fun artworkBytes(width: Int = 800, height: Int = 450, color: Int = andr
 internal class ArtworkFixture(directory: java.io.File, val read: ImageBytesReader, val now: AtomicLong = AtomicLong(1_000), localReader: ImageBytesReader? = null,
     timeoutMillis: Long = IMAGE_REQUEST_TIMEOUT_MS, onRendered: (coil.request.SuccessResult) -> Unit = {}, dispatcher: kotlinx.coroutines.CoroutineDispatcher? = null,
     executors: ArtworkExecutors? = null, onQuery: ((String) -> Unit)? = null, capacity: Int = 64) : Closeable {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + (dispatcher ?: kotlinx.coroutines.Dispatchers.IO))
+    private val background = scope.coroutineContext[kotlinx.coroutines.Job].takeIf { dispatcher == null }
     val context: Context = ApplicationProvider.getApplicationContext()
     val disk = DiskCache.Builder().directory(directory).build()
     val db = Room.inMemoryDatabaseBuilder(context, ArtworkDatabase::class.java).apply {
@@ -53,9 +55,9 @@ internal class ArtworkFixture(directory: java.io.File, val read: ImageBytesReade
         onQuery?.let { setQueryCallback({ sql, _ -> it(sql) }, Runnable::run) }
     }.build()
     val repository = if (dispatcher == null) ArtworkRepository(context, db, disk, read, scheduler = ArtworkScheduler(capacity = capacity, executors = executors ?: ArtworkExecutors.threads(3)), clock = now::get, requestTimeoutMillis = timeoutMillis,
-        localReader = localReader ?: LocalProgramImageReader(context.contentResolver))
+        scope = scope, localReader = localReader ?: LocalProgramImageReader(context.contentResolver))
     else ArtworkRepository(context, db, disk, read, scheduler = ArtworkScheduler(executors = virtualExecutors(dispatcher)), clock = now::get,
-        io = dispatcher, decode = kotlinx.coroutines.Dispatchers.Unconfined, scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + dispatcher),
+        io = dispatcher, decode = kotlinx.coroutines.Dispatchers.Unconfined, scope = scope,
         requestTimeoutMillis = timeoutMillis, localReader = localReader ?: LocalProgramImageReader(context.contentResolver))
     val loader = coil.ImageLoader.Builder(context).diskCache(disk).allowHardware(false).apply { dispatcher?.let(::dispatcher) }.eventListener(object : coil.EventListener {
         override fun onSuccess(request: coil.request.ImageRequest, result: coil.request.SuccessResult) {
@@ -66,7 +68,12 @@ internal class ArtworkFixture(directory: java.io.File, val read: ImageBytesReade
         add(ProgramImageFetcher.Factory(disk, repository))
     }.build().also { loader -> repository.imageLoader = { loader } }
     @OptIn(coil.annotation.ExperimentalCoilApi::class)
-    override fun close() { repository.close(); loader.shutdown(); disk.clear() }
+    override fun close() {
+        repository.close()
+        background?.let { runBlocking { withTimeout(30_000) { it.join() } } }
+        loader.shutdown()
+        disk.clear()
+    }
 }
 
 internal fun virtualExecutors(dispatcher: kotlinx.coroutines.CoroutineDispatcher): ArtworkExecutors {
