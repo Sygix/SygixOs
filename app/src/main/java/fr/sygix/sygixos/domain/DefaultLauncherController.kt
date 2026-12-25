@@ -14,7 +14,9 @@ import fr.sygix.sygixos.model.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -466,7 +468,12 @@ class DefaultLauncherController(
             SetupStep.BOOT -> !state.value.bootEnabled
             else -> true
         }
-        val result = block()
+        val result = try {
+            block()
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
+            Result.failure(failure)
+        }
         val vendor = result.getOrNull() as? fr.sygix.sygixos.data.VendorBootOutcome
         if (hideIfAbsent && vendor?.present == false) {
             mutableState.update { it.copy(steps = it.steps - step) }
