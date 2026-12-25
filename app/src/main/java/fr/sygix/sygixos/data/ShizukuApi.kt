@@ -12,10 +12,17 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.IBinder
 import fr.sygix.sygixos.IPrivilegedOps
+import fr.sygix.sygixos.IRemoteKeys
+import fr.sygix.sygixos.IRemoteKeysListener
 import rikka.shizuku.Shizuku
 
 fun interface PrivilegedOpsRemote {
     fun run(command: String): String?
+}
+
+interface RemoteKeysRemote {
+    fun start(unavailable: () -> Unit): Boolean
+    fun setFiltering(active: Boolean)
 }
 
 interface ShizukuApi {
@@ -28,6 +35,7 @@ interface ShizukuApi {
     fun onBinderDead(listener: () -> Unit): AutoCloseable
     fun onPermissionResult(listener: (requestCode: Int, granted: Boolean) -> Unit): AutoCloseable
     fun bindOps(connected: (PrivilegedOpsRemote) -> Unit, lost: () -> Unit): AutoCloseable
+    fun bindRemoteKeys(connected: (RemoteKeysRemote) -> Unit, lost: () -> Unit): AutoCloseable
 }
 
 class AndroidShizukuApi(private val context: Context) : ShizukuApi {
@@ -61,6 +69,9 @@ class AndroidShizukuApi(private val context: Context) : ShizukuApi {
             connected(PrivilegedOpsRemote { ops.run(it) })
         }
 
+    override fun bindRemoteKeys(connected: (RemoteKeysRemote) -> Unit, lost: () -> Unit): AutoCloseable =
+        bind(RemoteKeysService::class.java, "keys", lost) { service -> connected(BinderRemoteKeys(IRemoteKeys.Stub.asInterface(service))) }
+
     private fun bind(type: Class<*>, suffix: String, lost: () -> Unit, connected: (IBinder) -> Unit): AutoCloseable {
         val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, type.name))
             .daemon(false)
@@ -83,4 +94,12 @@ class AndroidShizukuApi(private val context: Context) : ShizukuApi {
     private fun versionCode(): Int = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
     }.getOrDefault(1)
+}
+
+private class BinderRemoteKeys(private val service: IRemoteKeys) : RemoteKeysRemote {
+    override fun start(unavailable: () -> Unit): Boolean = service.start(object : IRemoteKeysListener.Stub() {
+        override fun onUnavailable() = unavailable()
+    })
+
+    override fun setFiltering(active: Boolean) = service.setFiltering(active)
 }
