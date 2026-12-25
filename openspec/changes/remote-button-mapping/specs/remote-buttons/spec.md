@@ -192,7 +192,7 @@ Une touche réglée SHALL exécuter l'action choisie et elle seule, que SygixOs 
 - **THEN** la TV garde cet appui en entier et l'action choisie ne s'exécute pas : jamais deux actions pour un appui
 
 ### Requirement: Volume maintenu et manettes préservés
-Volume + et −, pressés ou maintenus, SHALL se comporter avec le remappage comme sans SygixOs, dans toutes les applications. SygixOs SHALL ne filtrer les touches que si une touche est à traiter, que l'aide du volume (`tsuyu-access`) est connectée et qu'aucune manette ne l'est. Il ne SHALL jamais arrêter le filtrage si SygixOs n'est pas l'écran d'accueil effectif (« État de l'écran d'accueil » de `launcher-shell`), ni pendant l'ajout d'une touche.
+Volume + et −, pressés ou maintenus, SHALL se comporter avec le remappage comme sans SygixOs, dans toutes les applications. SygixOs SHALL ne filtrer les touches que si une touche est à traiter, que l'aide des touches (`tsuyu-access`) est connectée et qu'aucune manette ne l'est. Il ne SHALL jamais arrêter le filtrage si SygixOs n'est pas l'écran d'accueil effectif (« État de l'écran d'accueil » de `launcher-shell`), ni pendant l'ajout d'une touche.
 
 #### Scenario: rien à traiter
 - **WHEN** aucune touche n'est réglée, remappée par défaut ni « Sans effet », et que SygixOs est l'écran d'accueil effectif
@@ -206,12 +206,12 @@ Volume + et −, pressés ou maintenus, SHALL se comporter avec le remappage com
 - **WHEN** des touches ont une action et que l'utilisateur presse puis maintient Volume + ou −, sur l'accueil ou pendant une vidéo
 - **THEN** un appui avance d'un cran ; un maintien défile dès le premier appui, au même rythme que sans SygixOs, et s'arrête au relâchement
 
-#### Scenario: aide du volume perdue
-- **WHEN** l'aide du volume s'arrête, même pendant un maintien
+#### Scenario: aide des touches perdue
+- **WHEN** l'aide des touches s'arrête, même pendant un maintien
 - **THEN** le volume s'arrête de défiler, le filtrage est suspendu, chaque touche garde sa fonction d'origine et « Télécommande » montre l'état de Tsuyu ; tout reprend seul quand l'aide est de nouveau connectée
 
 #### Scenario: appui en cours
-- **WHEN** l'aide du volume s'arrête ou une manette se connecte pendant qu'une touche traitée est enfoncée
+- **WHEN** l'aide des touches s'arrête ou une manette se connecte pendant qu'une touche traitée est enfoncée
 - **THEN** le filtrage n'est suspendu qu'après son relâchement : l'action s'exécute une fois et le système ne reçoit aucun relâchement seul
 
 #### Scenario: manette connectée puis déconnectée
@@ -224,7 +224,7 @@ Volume + et −, pressés ou maintenus, SHALL se comporter avec le remappage com
 
 #### Scenario: Home dépend du service
 - **WHEN** SygixOs n'est pas l'écran d'accueil effectif, ou que cet état n'est pas encore connu
-- **THEN** le filtrage est permanent et Home ouvre toujours SygixOs, comme avant ce change ; sans l'aide du volume, seule Home est traitée
+- **THEN** le filtrage est permanent et Home ouvre toujours SygixOs, comme avant ce change ; sans l'aide des touches, seule Home est traitée
 
 #### Scenario: écran d'accueil changé hors de SygixOs
 - **WHEN** un autre écran d'accueil devient effectif pendant que le filtrage est arrêté

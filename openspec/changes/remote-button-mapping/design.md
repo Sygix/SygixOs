@@ -56,7 +56,7 @@ Dès qu'un service filtre les touches, Android traite Volume avant de créer les
 |---|---|---|---|
 | Sans service | 3 → 4 | 3 → 15 en 0,76 s | 3 → 15 |
 | Filtre seul | 3 → 4 | 3 → 4 | 3 → 5 |
-| Filtre et aide du volume | 3 → 4 | 3 → 15 en 0,75 s | 3 → 15 |
+| Filtre et aide des touches | 3 → 4 | 3 → 15 en 0,75 s | 3 → 15 |
 | Filtre seul, télécommande qui répète elle-même | 3 → 4 | 3 → 15 | – |
 
 Une seconde application qui filtre donne les mêmes résultats qu'une seule, et l'aide rend alors aussi le maintien normal. La version actuelle a déjà ce défaut chez les utilisateurs dont Home dépend du service ; l'aide le corrige quand Tsuyu est « Actif ».
@@ -123,11 +123,11 @@ Alternatives écartées : ne suspendre que les boutons d'applications (Source ou
 ### 5. Une décision par touche, déjà prête
 `RemoteButtons` (graphe de l'application) combine choix, table, état des paquets et cibles disponibles en un `StateFlow<Map<RemoteKey, RemoteDecision>>` démarré avec le processus. `onKeyEvent` lit sa valeur, sans attendre. Un changement de paquet ne recalcule que les touches qui le concernent. Avant la première valeur, seule Home est traitée.
 
-### 6. Filtrage et aide du volume
+### 6. Filtrage et aide des touches
 `KeyFiltering` (domaine) décide si le service filtre, première règle vraie :
 1. un appui traité est en cours : la décision précédente est gardée ;
 2. Home dépend du service, ou un ajout est en cours : oui ;
-3. aide du volume non connectée, ou manette connectée : non ;
+3. aide des touches non connectée, ou manette connectée : non ;
 4. une touche a une action, ou est « Sans effet » avec SygixOs au premier plan : oui ;
 5. sinon : non.
 
@@ -135,7 +135,7 @@ Home dépend du service tant que SygixOs n'est pas l'écran d'accueil effectif a
 
 Le service applique la décision en retirant ou remettant `FLAG_REQUEST_FILTER_KEY_EVENTS`, et fixe ses indicateurs à chaque connexion : un indicateur retiré le reste après une réactivation. Les manettes sont suivies par `InputManager`. Une manette déclare à la fois `SOURCE_GAMEPAD` et `SOURCE_JOYSTICK` et n'est pas virtuelle.
 
-L'aide du volume est un service utilisateur de Tsuyu, distinct de `PrivilegedOpsService`, lancé quand une touche a une action ou que Home dépend du service. Elle lit les périphériques d'entrée, ignore dès la lecture tout ce qui n'est pas Volume + ou −, et, le filtre étant actif, demande au système les crans suivants d'un maintien par l'appel qu'il utilise lui-même (`AudioService.handleVolumeKey`). Elle se tait si la télécommande répète elle-même. Elle ne reçoit de SygixOs que « filtre actif ou non » et ne lui rend que son état. Elle meurt avec le processus de SygixOs.
+L'aide des touches est le seul service utilisateur de Tsuyu consacré à la télécommande ; garder Volume maintenu est sa première fonction. Une autre fonction liée aux touches s'y ajouterait par une classe, sans second service ni second lecteur ; rien n'est écrit d'avance pour cela. Elle reste distincte de `PrivilegedOpsService`, qui exécute des opérations fixes puis s'arrête, et partage avec lui la liaison à Tsuyu. Elle est lancée quand une touche a une action ou que Home dépend du service. Elle lit les périphériques d'entrée, ignore dès la lecture tout ce qui n'est pas Volume + ou −, et, le filtre étant actif, demande au système les crans suivants d'un maintien par l'appel qu'il utilise lui-même (`AudioService.handleVolumeKey`). Elle se tait si la télécommande répète elle-même. Elle ne reçoit de SygixOs que « filtre actif ou non » et ne lui rend que son état. Elle meurt avec le processus de SygixOs.
 
 Alternatives écartées : suspendre le filtre après un changement de volume (le premier maintien reste cassé) ; lire toutes les touches par l'aide, sans filtre (elle verrait tous les appuis, et une touche encore traitée par la TV ferait deux actions) ; capturer la télécommande et la recréer (elle ne répondrait plus si l'aide se fige).
 
@@ -193,7 +193,7 @@ Une version candidate est publiée dès que tout passe sur l'émulateur. Ses not
 
 ## Risks / Trade-offs
 
-- [L'aide du volume dépend d'un appel interne d'Android] → absent ou refusé, elle se déclare indisponible, rien n'est filtré et « Télécommande » le dit.
+- [L'aide des touches dépend d'un appel interne d'Android] → absent ou refusé, elle se déclare indisponible, rien n'est filtré et « Télécommande » le dit.
 - [Une télécommande envoie des appuis rapides au lieu d'un maintien] → le filtre seul retarde alors le volume ; l'aide doit le couvrir, à confirmer avec la version candidate.
 - [L'aide garde un processus ouvert] → mémoire et repos mesurés avant la version candidate ; arrêtée quand aucune touche n'a d'action.
 - [Le remappage dépend de Tsuyu] → choix assumé pour ne jamais gêner le volume ; dit dans « Télécommande » et dans le README.
