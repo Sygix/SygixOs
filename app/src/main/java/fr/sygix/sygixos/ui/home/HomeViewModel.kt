@@ -5,12 +5,10 @@
 
 package fr.sygix.sygixos.ui.home
 
-import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import fr.sygix.sygixos.SygixOsApp
+import fr.sygix.sygixos.AppGraph
 import fr.sygix.sygixos.data.AppArtworkSource
 import fr.sygix.sygixos.data.AppCatalogRepository
 import fr.sygix.sygixos.data.Catalog
@@ -522,37 +520,33 @@ class HomeViewModel(
             lastShelfPackage?.let { pkg -> launchValidation(shelfAffected.filter { it.sourcePackage == pkg }, shelf = true) }
         }
     }
+}
 
-    class Factory(private val context: Context) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            val app = context.applicationContext as SygixOsApp
-            val graph = app.graph
-            return HomeViewModel(
-                apps = graph.appCatalogRepository,
-                hero = HeroRepository(fr.sygix.sygixos.tracking.TrackingHeroSource(graph.tvProviderHeroSource), NatureFallbackProvider()),
-                artwork = graph.appArtwork,
-                validator = VisualValidator(app).also { it.repository = graph.programArtwork },
-                clockSource = SystemClockSource(app),
-                updates = graph.updateRepository,
-                session = graph.startupSession,
-                motion = SettingsMotionSource(app.contentResolver),
-                mascot = graph.mascotAnimation,
-                upNextSource = TvProviderUpNextSource(app, onSnapshot = { items -> graph.tracking.enrichment.local(items); graph.programArtwork.confirm(fr.sygix.sygixos.data.UP_NEXT_ARTWORK_TABLE, items.map { it.artwork to it.toString() }) }),
-                upNextMemory = graph.launcherPrefs,
-                onArtworkForeground = graph.programArtwork::onForeground,
-                onArtworkBackground = graph.programArtwork::onBackground,
-                order = graph.heroOrder,
-                tracking = graph.tracking,
-                projectionDispatcher = Dispatchers.Default,
-                upNextOpener = UpNextOpener { item, source ->
-                    if (source == null) AppLauncher.open(app, item) else AppLauncher.openWith(app, item, source)
-                },
-            ).also { vm ->
-                vm.setShelfWidth(((app.resources.configuration.screenWidthDp - 2 * fr.sygix.sygixos.core.designsystem.Dimens.ScreenMarginH.value) * app.resources.displayMetrics.density).toInt())
-                vm.observeArtwork(graph.programArtwork.events)
-            } as T
-        }
+fun homeViewModel(graph: AppGraph): HomeViewModel {
+    val context = graph.context
+    return HomeViewModel(
+        apps = graph.appCatalogRepository,
+        hero = HeroRepository(fr.sygix.sygixos.tracking.TrackingHeroSource(graph.tvProviderHeroSource), NatureFallbackProvider()),
+        artwork = graph.appArtwork,
+        validator = VisualValidator(context).also { it.repository = graph.programArtwork },
+        clockSource = SystemClockSource(context),
+        updates = graph.updateRepository,
+        session = graph.startupSession,
+        motion = SettingsMotionSource(context.contentResolver),
+        mascot = graph.mascotAnimation,
+        upNextSource = TvProviderUpNextSource(context, onSnapshot = { items -> graph.tracking.enrichment.local(items); graph.programArtwork.confirm(fr.sygix.sygixos.data.UP_NEXT_ARTWORK_TABLE, items.map { it.artwork to it.toString() }) }),
+        upNextMemory = graph.launcherPrefs,
+        onArtworkForeground = graph.programArtwork::onForeground,
+        onArtworkBackground = graph.programArtwork::onBackground,
+        order = graph.heroOrder,
+        tracking = graph.tracking,
+        projectionDispatcher = Dispatchers.Default,
+        upNextOpener = UpNextOpener { item, source ->
+            if (source == null) AppLauncher.open(context, item) else AppLauncher.openWith(context, item, source)
+        },
+    ).also { vm ->
+        vm.setShelfWidth(((context.resources.configuration.screenWidthDp - 2 * fr.sygix.sygixos.core.designsystem.Dimens.ScreenMarginH.value) * context.resources.displayMetrics.density).toInt())
+        vm.observeArtwork(graph.programArtwork.events)
     }
 }
 

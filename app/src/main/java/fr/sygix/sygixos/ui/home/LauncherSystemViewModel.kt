@@ -5,11 +5,9 @@
 
 package fr.sygix.sygixos.ui.home
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import fr.sygix.sygixos.SygixOsApp
+import fr.sygix.sygixos.AppGraph
 import fr.sygix.sygixos.data.AndroidLauncherSystemGateway
 import fr.sygix.sygixos.domain.LauncherSystemController
 import fr.sygix.sygixos.domain.LauncherSystemGateway
@@ -104,14 +102,10 @@ class LauncherSystemViewModel(
     fun onHome() { defaultLauncher.onPanelClosed(); controller.onHome() }
 
     fun onBootObserved() = controller.recordBootObserved()
+}
 
-    class Factory(private val context: Context) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            val app = context.applicationContext as SygixOsApp
-            val gateway = AndroidLauncherSystemGateway(app, serviceConnected = app.graph.accessibilityConnection.connected, readBootCount = app::bootCount,
-                check = app.graph.accessibilityCheck)
-            return LauncherSystemViewModel(app.createLauncherSystemStore(), gateway, app.graph.defaultLauncherController) as T
-        }
-    }
+fun launcherSystemViewModel(graph: AppGraph): LauncherSystemViewModel {
+    val gateway = AndroidLauncherSystemGateway(graph.context, serviceConnected = graph.accessibilityConnection.connected,
+        readBootCount = graph::bootCount, check = graph.accessibilityCheck)
+    return LauncherSystemViewModel(graph.launcherSystemStore, gateway, graph.defaultLauncherController)
 }

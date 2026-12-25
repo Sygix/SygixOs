@@ -19,6 +19,8 @@ import fr.sygix.sygixos.core.designsystem.SygixOsTheme
 import fr.sygix.sygixos.ui.home.HomeScreen
 import fr.sygix.sygixos.ui.home.HomeViewModel
 import fr.sygix.sygixos.ui.home.LauncherSystemViewModel
+import fr.sygix.sygixos.ui.home.homeViewModel
+import fr.sygix.sygixos.ui.home.launcherSystemViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -43,8 +45,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         app.onUiStarted()
         splashScreen.setOnExitAnimationListener { it.remove() }
-        viewModel = ViewModelProvider(this, HomeViewModel.Factory(applicationContext))[HomeViewModel::class.java]
-        launcher = ViewModelProvider(this, LauncherSystemViewModel.Factory(applicationContext))[LauncherSystemViewModel::class.java]
+        viewModel = ViewModelProvider(this, sygixViewModelFactory(::homeViewModel))[HomeViewModel::class.java]
+        launcher = ViewModelProvider(this, sygixViewModelFactory(::launcherSystemViewModel))[LauncherSystemViewModel::class.java]
         if (app.graph.launcherIntents.isBoot(intent)) launcher.onBootObserved()
         val glassBlur = !intent.getBooleanExtra(EXTRA_NO_GLASS, false)
         setContent {
