@@ -7,11 +7,14 @@ package fr.sygix.sygixos.domain
 
 import fr.sygix.sygixos.data.*
 import fr.sygix.sygixos.model.*
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.*
+import kotlinx.coroutines.withContext
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -23,6 +26,8 @@ class DefaultLauncherTsuyuTest {
         var options = false
         var adbAuthorized = false
         var port = true
+        val portReplies = ArrayDeque<CompletableDeferred<Boolean>>()
+        var connection: CompletableDeferred<AdbAccessState>? = null
         var probe = TsuyuProbe()
         var release: TsuyuRelease? = TsuyuRelease("v1.0.0", false, "https://github.com/Sygix/Tsuyu/releases/download/v1.0.0/tsuyu.apk", 10, "a".repeat(64))
         var installResult: Result<Unit> = Result.success(Unit)
@@ -37,13 +42,17 @@ class DefaultLauncherTsuyuTest {
         var failDisable: String? = null
         val calls = mutableListOf<String>()
         var sourceAllowed = true
-        val support = TsuyuSupport(this, this, this, includePrereleases = { false }, portReachable = { calls += "port"; port }, usingTsuyu = { probe.authorized && probe.binder }, binderWaitMs = 100, canInstallPackages = { sourceAllowed })
+        val support = TsuyuSupport(this, this, this, includePrereleases = { false }, portReachable = { calls += "port"; portReplies.removeFirstOrNull()?.let { withContext(NonCancellable) { it.await() } } ?: port }, usingTsuyu = { probe.authorized && probe.binder }, binderWaitMs = 100, canInstallPackages = { sourceAllowed })
         val controller = DefaultLauncherController(this, this, this, this, scope, {}, { calls += "open-dev"; true }, verificationMs = 200,
             openAbout = { calls += "open-about"; true }, devOptions = { options }, tsuyu = support, bootCount = { boot }, clock = { 42L })
 
         override fun debugEnabled() = debug || probe.binder && probe.authorized
         override fun previouslyAuthorized() = adbAuthorized || probe.binder && probe.authorized
-        override suspend fun connect(): Result<Unit> { calls += "connect"; state.value = AdbAccessState.READY; return Result.success(Unit) }
+        override suspend fun connect(): Result<Unit> {
+            calls += "connect"
+            state.value = connection?.await() ?: AdbAccessState.READY
+            return if (state.value == AdbAccessState.READY) Result.success(Unit) else Result.failure(IOException())
+        }
         override suspend fun execute(command: String) = Result.success("")
         override fun close() { if (state.value == AdbAccessState.READY) state.value = AdbAccessState.LOST }
         override suspend fun read(): Result<HomeScreenSnapshot> = Result.success(snapshot)
@@ -112,6 +121,105 @@ class DefaultLauncherTsuyuTest {
         assertEquals(SetupScreen.CHOICE, f.controller.state.value.screen)
         assertEquals(AutomaticHomeState.UNAVAILABLE, f.controller.state.value.automatic)
         assertFalse("install" in f.calls)
+    }
+
+    @Test fun aPortAnswerAfterChoosingWithoutTsuyuIsIgnored() = runTest {
+        for (reachable in listOf(true, false)) {
+            val f = Fixture(backgroundScope).apply { debug = true }
+            val reply = CompletableDeferred<Boolean>().also { f.portReplies += it }
+            runCurrent()
+            f.controller.automaticWithTsuyu(); runCurrent()
+            f.controller.withoutTsuyu(); runCurrent()
+            val chosen = f.controller.state.value
+            assertEquals(SetupScreen.AUTHORIZE, chosen.screen)
+            reply.complete(reachable); runCurrent()
+            assertEquals(chosen, f.controller.state.value)
+        }
+    }
+
+    @Test fun aPortAnswerReplacedByANewStartIsIgnored() = runTest {
+        val f = Fixture(backgroundScope).apply { debug = true }
+        val replaced = CompletableDeferred<Boolean>().also { f.portReplies += it }
+        val latest = CompletableDeferred<Boolean>().also { f.portReplies += it }
+        runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        latest.complete(true); runCurrent()
+        val answered = f.controller.state.value
+        assertEquals(SetupScreen.TSUYU_INSTALL, answered.screen)
+        replaced.complete(false); runCurrent()
+        assertEquals(answered, f.controller.state.value)
+    }
+
+    @Test fun aPortAnswerAfterStartingWithTheLocalDebuggingIsIgnored() = runTest {
+        val f = Fixture(backgroundScope).apply { debug = true }
+        val reply = CompletableDeferred<Boolean>().also { f.portReplies += it }
+        runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        f.controller.automatic(); runCurrent()
+        val chosen = f.controller.state.value
+        assertEquals(SetupScreen.AUTHORIZE, chosen.screen)
+        reply.complete(true); runCurrent()
+        assertEquals(chosen, f.controller.state.value)
+    }
+
+    @Test fun aPortAnswerAfterLeavingTheDebugGuideIsIgnored() = runTest {
+        val f = Fixture(backgroundScope)
+        val reply = CompletableDeferred<Boolean>().also { f.portReplies += it }
+        runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        f.debug = true
+        f.controller.onResume(); runCurrent()
+        assertTrue(f.controller.back()); runCurrent()
+        val left = f.controller.state.value
+        assertEquals(SetupScreen.CHOICE, left.screen)
+        reply.complete(true); runCurrent()
+        assertEquals(left, f.controller.state.value)
+    }
+
+    @Test fun aPortAnswerDuringARestorationIsIgnored() = runTest {
+        for (reachable in listOf(true, false)) {
+            val f = Fixture(backgroundScope).apply { debug = true; adbAuthorized = true }
+            val reply = CompletableDeferred<Boolean>().also { f.portReplies += it }
+            val connection = CompletableDeferred<AdbAccessState>().also { f.connection = it }
+            runCurrent()
+            f.controller.openPanel(); runCurrent()
+            f.controller.tsuyuLine(); runCurrent()
+            f.controller.requestRestore(); runCurrent()
+            val restoring = f.controller.state.value
+            assertEquals(SetupScreen.PANEL, restoring.screen)
+            assertTrue(restoring.busy)
+            reply.complete(reachable); runCurrent()
+            assertEquals(restoring, f.controller.state.value)
+            connection.complete(AdbAccessState.READY); runCurrent()
+            assertEquals(SetupScreen.RESTORE, f.controller.state.value.screen)
+        }
+    }
+
+    @Test fun aPortAnswerAfterAnInterruptedRestorationIsIgnored() = runTest {
+        val f = Fixture(backgroundScope).apply { debug = true; adbAuthorized = true; connection = CompletableDeferred(AdbAccessState.UNREACHABLE) }
+        val reply = CompletableDeferred<Boolean>().also { f.portReplies += it }
+        runCurrent()
+        f.controller.openPanel(); runCurrent()
+        f.controller.tsuyuLine(); runCurrent()
+        f.controller.requestRestore(); runCurrent()
+        val interrupted = f.controller.state.value
+        assertEquals(SetupScreen.PANEL, interrupted.screen)
+        assertFalse(interrupted.busy)
+        reply.complete(true); runCurrent()
+        assertEquals(interrupted, f.controller.state.value)
+    }
+
+    @Test fun aNewStartKeepsTheInstallationInProgress() = runTest {
+        val f = Fixture(backgroundScope).apply { debug = true; installGate = CompletableDeferred() }
+        runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        f.controller.installTsuyu(); runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        assertEquals(TsuyuInstallStep.Downloading(42), f.controller.state.value.tsuyuInstall)
+        f.installGate!!.complete(Unit); runCurrent()
+        assertNull(f.controller.state.value.tsuyuInstall)
+        assertEquals(SetupScreen.TSUYU_START, f.controller.state.value.screen)
     }
 
     @Test fun skippingTsuyuRecomputesTheCounter() = runTest {
