@@ -80,7 +80,7 @@ class UpdateRepository(
 
     override val status: StateFlow<UpdateStatus> by lazy { statusFlow() }
 
-    private fun statusFlow(): StateFlow<UpdateStatus> = combine(store.data, runtime) { persisted, current ->
+    private fun statusFlow(): StateFlow<UpdateStatus> = combine(store.data.retryingReads(), runtime) { persisted, current ->
         val step = current.step
         val proposed = if (step != null && step.inProgress) {
             step.candidate

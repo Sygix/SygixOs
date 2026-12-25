@@ -18,12 +18,20 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.model.UpNextPosition
+import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -104,5 +112,37 @@ class LauncherProjectionTest {
         prefs.hideApps("com.absent")
         prefs.hideApps("com.app")
         assertEquals(listOf(listOf("com.app"), emptyList()), grids)
+    }
+
+    @Test fun preferencesThatCannotBeReadAtFirstAreFollowedOnceTheyCan() = runTest {
+        val stored = Store()
+        LauncherPrefs(stored) { 5L }.apply {
+            setCachedApps(listOf(TvApp("com.films", "Films"), TvApp("com.series", "Series"), TvApp("com.hidden", "Hidden")))
+            setGridOrder(listOf("com.series", "com.films"))
+            updatePinned { setOf("com.films") }
+            hideApps("com.hidden")
+            updateDisabledSources { setOf("com.series") }
+            setUpNextVisible(false)
+            setUpNextPosition(UpNextPosition.AFTER_APPS)
+            setVisualMotion(false)
+        }
+        var readable = false
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val repo = AppCatalogRepository(InstalledAppsSource(ApplicationProvider.getApplicationContext()), LauncherPrefs(object : DataStore<Preferences> by stored {
+            override val data = flow {
+                if (!readable) throw IOException("unavailable")
+                emitAll(stored.data)
+            }
+        }), dispatcher)
+        val shared = listOf(repo.hidden, repo.hiddenWithDates, repo.disabledSources, repo.upNextVisible, repo.upNextPosition, repo.visualMotion,
+            repo.catalog.map { catalog -> catalog.dock.map { it.packageName } to catalog.grid.map { it.packageName } })
+            .map { it.stateIn(backgroundScope, SharingStarted.Eagerly, null) }
+        backgroundScope.launch(dispatcher) { repo.refreshApps() }
+        runCurrent()
+        assertEquals(List(shared.size) { null }, shared.map { it.value })
+        readable = true
+        advanceTimeBy(1_001)
+        assertEquals(listOf(setOf("com.hidden"), mapOf("com.hidden" to 5L), setOf("com.series"), false, UpNextPosition.AFTER_APPS, false,
+            listOf("com.films") to listOf("com.series", "com.films")), shared.map { it.value })
     }
 }

@@ -7,6 +7,7 @@ package fr.sygix.sygixos.tracking
 
 import android.content.Context
 import fr.sygix.sygixos.data.AppCatalogRepository
+import fr.sygix.sygixos.data.retryingReads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,7 +41,7 @@ class TrackingRuntime(context: Context, catalog: AppCatalogRepository, scope: Co
     scheduler: TrackingWorkScheduler? = durable?.scheduler,
 ) {
     private val actualProvider = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-    private val chosenProvider = preferences.provider.stateIn(scope, SharingStarted.Eagerly, "betaseries")
+    private val chosenProvider = preferences.provider.retryingReads().stateIn(scope, SharingStarted.Eagerly, "betaseries")
     private val session = durable?.session ?: (sessionStore as? CoordinatedTrackingSessionStore ?: CoordinatedTrackingSessionStore(sessionStore))
     private val observedSession = TrackingObservedSessionStore(session) { token -> actualProvider.value = token?.let(TraktSessionEnvelope::provider) }
     private val api = durable?.api ?: BetaSeriesApi(transport, BetaSeriesConfigurationSource(transport, configurationFile, wallClock, parserDispatcher), parserDispatcher)
@@ -49,7 +50,7 @@ class TrackingRuntime(context: Context, catalog: AppCatalogRepository, scope: Co
         configurationFile?.let { java.io.File(it.parentFile, "${it.name}-trakt") }, wallClock, parserDispatcher), session, parserDispatcher, wallClock, clock)
     private val traktProvider = durable?.traktProvider ?: TraktProvider(traktApi, wallClock)
     val provider = TrackingProviderRegistry(betaProvider, traktProvider) { actualProvider.value ?: chosenProvider.value }
-    val readers = combine(preferences.players, catalog.allApps) { preferences, installed ->
+    val readers = combine(preferences.players.retryingReads(), catalog.allApps) { preferences, installed ->
         kotlinx.coroutines.withContext(io) {
             val selected = preferences.values.toSet()
             installed.filter { it.packageName in selected }.associate { app ->
@@ -63,7 +64,7 @@ class TrackingRuntime(context: Context, catalog: AppCatalogRepository, scope: Co
     val selectedProvider = combine(chosenProvider, actualProvider, controller.state.map { it.hasSession }.distinctUntilChanged()) { chosen, actual, saved ->
         actual?.takeIf { saved } ?: chosen
     }.stateIn(scope, SharingStarted.Eagerly, chosenProvider.value)
-    val region = combine(preferences.country, selectedProvider, controller.state.map {
+    val region = combine(preferences.country.retryingReads(), selectedProvider, controller.state.map {
         it.account?.id?.takeIf { _ -> it.hasSession && it.failure != TrackingFailure.ACCESS }
     }.distinctUntilChanged()) { country, provider, account -> Triple(country, provider, account) }.transformLatest { (country, providerId, account) ->
         emit(null)
@@ -101,7 +102,7 @@ class TrackingRuntime(context: Context, catalog: AppCatalogRepository, scope: Co
             else controller.authenticated { token -> provider.offers(token, content, country) }
         }, onOpened = { opened.tryEmit(it) }, publishers = enrichment::publishers)
     private var confirmedArtwork = emptyList<Pair<fr.sygix.sygixos.model.ProgramArtwork, String>>()
-    val state = combine(controller.state, actions.excluded, preferences.players, readers, region) { current, excluded, players, readers, region ->
+    val state = combine(controller.state, actions.excluded, preferences.players.retryingReads(), readers, region) { current, excluded, players, readers, region ->
         current.copy(contents = TrackingProjection.candidates(current.contents).filter { it.parent !in excluded }.map { content ->
             val reader = readers[players[TrackingPreferences.playerKey(content.parent)]]
             content.copy(readerPackage = reader?.packageName, readerName = reader?.label, offers = confirmOffers(content, region))

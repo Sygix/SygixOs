@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -181,6 +182,19 @@ class UpdateStorageFailureTest {
         advanceUntilIdle()
         assertEquals(0, h.listCalls())
         assertLogged()
+    }
+
+    @Test
+    fun `updates stored in a file that cannot be read at first are shown once it can`() = runTest {
+        store.memory.togglePrereleases()
+        store.unreadable = true
+        val h = harness()
+        h.repository.status
+        runCurrent()
+        assertFalse(h.repository.status.value.includePrereleases)
+        store.unreadable = false
+        advanceUntilIdle()
+        assertTrue(h.repository.status.value.includePrereleases)
     }
 
     @Test

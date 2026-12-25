@@ -7,6 +7,7 @@ package fr.sygix.sygixos.tracking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import fr.sygix.sygixos.data.retryingReads
 import fr.sygix.sygixos.domain.FocusFallback
 import fr.sygix.sygixos.domain.QrCode
 import fr.sygix.sygixos.model.UpNextItem
@@ -69,7 +70,7 @@ class TrackingViewModel(val runtime: TrackingRuntime, private val remove: (UpNex
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val countries = displayLocale.mapLatest { locale -> kotlinx.coroutines.withContext(runtime.parserDispatcher) { TrackingCountries.sorted(locale) } }
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-    private val base = combine(runtime.state, runtime.device.state, runtime.preferences.country, runtime.playback.selection, runtime.actions.notice) { tracking, device, country, player, notice ->
+    private val base = combine(runtime.state, runtime.device.state, runtime.preferences.country.retryingReads(), runtime.playback.selection, runtime.actions.notice) { tracking, device, country, player, notice ->
         TrackingUiState(tracking, device, country, countryProposed, player = player, notice = notice,
             qr = (device as? DeviceAssociationState.Waiting)?.association?.verificationUrl?.let(QrCode::encode))
     }.combine(combine(runtime.selectedProvider, providerSaving) { provider, saving -> provider to saving }) { value, provider ->
