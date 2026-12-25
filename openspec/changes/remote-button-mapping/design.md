@@ -50,15 +50,16 @@ La TV de référence et sa télécommande ne sont pas disponibles pendant le dé
 
 ### Volume maintenu
 
-Dès qu'un service filtre les touches, Android traite Volume avant de créer les répétitions : un maintien peut n'avancer que d'un cran. Mesuré sur l'émulateur, volume de 1 au départ :
+Dès qu'un service filtre les touches, Android traite Volume avant de créer les répétitions : un maintien n'avance que d'un cran, sauf si la télécommande répète elle-même. Mesuré sur l'émulateur, pressions au niveau du noyau, volume de 3 au départ et 15 au maximum :
 
-| Situation | Maintien | Appui, 1 s, puis maintien de 2,5 s |
-|---|---|---|
-| Sans service | 1 → 5 (1,8 s) | – |
-| Service actif | 1 → 1 | 1 → 2 |
-| Service actif, filtre suspendu 2 s après un changement de volume | 1 → 1 | 1 → 5 |
+| Situation | Appui | Maintien de 2,5 s | Appui puis maintien |
+|---|---|---|---|
+| Sans service | 3 → 4 | 3 → 15 en 0,76 s | 3 → 15 |
+| Filtre seul | 3 → 4 | 3 → 4 | 3 → 5 |
+| Filtre et aide du volume | 3 → 4 | 3 → 15 en 0,75 s | 3 → 15 |
+| Filtre seul, télécommande qui répète elle-même | 3 → 4 | 3 → 15 | – |
 
-Avec un quart de seconde entre l'appui et le maintien, la suspension arrive trop tard et le maintien n'avance pas. L'effet est donc réduit, pas supprimé. La version actuelle a déjà ce défaut chez les utilisateurs dont Home dépend du service.
+Une seconde application qui filtre donne les mêmes résultats qu'une seule, et l'aide rend alors aussi le maintien normal. La version actuelle a déjà ce défaut chez les utilisateurs dont Home dépend du service ; l'aide le corrige quand Tsuyu est « Actif ».
 
 ## Goals / Non-Goals
 
@@ -122,21 +123,21 @@ Alternatives écartées : ne suspendre que les boutons d'applications (Source ou
 ### 5. Une décision par touche, déjà prête
 `RemoteButtons` (graphe de l'application) combine choix, table, état des paquets et cibles disponibles en un `StateFlow<Map<RemoteKey, RemoteDecision>>` démarré avec le processus. `onKeyEvent` lit sa valeur, sans attendre. Un changement de paquet ne recalcule que les touches qui le concernent. Avant la première valeur, seule Home est traitée.
 
-### 6. Filtrage suspendu
+### 6. Filtrage et aide du volume
 `KeyFiltering` (domaine) décide si le service filtre, première règle vraie :
 1. un appui traité est en cours : la décision précédente est gardée ;
 2. Home dépend du service, ou un ajout est en cours : oui ;
-3. volume changé depuis moins de 2 secondes, ou manette connectée : non ;
-4. une touche est réglée ou remappée par défaut, ou « Sans effet » avec SygixOs au premier plan : oui ;
+3. aide du volume non connectée, ou manette connectée : non ;
+4. une touche a une action, ou est « Sans effet » avec SygixOs au premier plan : oui ;
 5. sinon : non.
 
 Home dépend du service tant que SygixOs n'est pas l'écran d'accueil effectif au sens de `launcher-shell`, inconnu compris. Android ne prévient pas d'un changement d'écran d'accueil : cet état est relu à la connexion du service, à chaque changement de paquet, au réveil de la TV, au retour dans SygixOs et avant chaque suspension.
 
-Le service applique la décision en retirant ou remettant `FLAG_REQUEST_FILTER_KEY_EVENTS`. Le volume est suivi par la diffusion système `VOLUME_CHANGED_ACTION`, les manettes par `InputManager`. Une manette déclare à la fois `SOURCE_GAMEPAD` et `SOURCE_JOYSTICK` et n'est pas virtuelle.
+Le service applique la décision en retirant ou remettant `FLAG_REQUEST_FILTER_KEY_EVENTS`, et fixe ses indicateurs à chaque connexion : un indicateur retiré le reste après une réactivation. Les manettes sont suivies par `InputManager`. Une manette déclare à la fois `SOURCE_GAMEPAD` et `SOURCE_JOYSTICK` et n'est pas virtuelle.
 
-Un Home qui ouvrirait l'accueil Google TV juste après un changement de volume serait pire que le volume cran par cran, d'où la règle 2.
+L'aide du volume est un service utilisateur de Tsuyu, distinct de `PrivilegedOpsService`, lancé quand une touche a une action ou que Home dépend du service. Elle lit les périphériques d'entrée, ignore dès la lecture tout ce qui n'est pas Volume + ou −, et, le filtre étant actif, demande au système les crans suivants d'un maintien par l'appel qu'il utilise lui-même (`AudioService.handleVolumeKey`). Elle se tait si la télécommande répète elle-même. Elle ne reçoit de SygixOs que « filtre actif ou non » et ne lui rend que son état. Elle meurt avec le processus de SygixOs.
 
-Alternative écartée : faire défiler le volume depuis le service. Il ne reçoit pas ces touches et ne sait pas si l'utilisateur les maintient.
+Alternatives écartées : suspendre le filtre après un changement de volume (le premier maintien reste cassé) ; lire toutes les touches par l'aide, sans filtre (elle verrait tous les appuis, et une touche encore traitée par la TV ferait deux actions) ; capturer la télécommande et la recréer (elle ne répondrait plus si l'aide se fige).
 
 ### 7. Stockage
 Un fichier DataStore `remote_buttons`, une entrée par touche (`key:<code>[:<code matériel>]`), valeur courte : `app:<paquet>`, `screen:<nom>`, `resume`, `tv:<fonction>[:<id de source>]`, `none`, `origin`, ou `listed` pour une touche ajoutée sans choix. Une valeur inconnue est ignorée, pas effacée. Un fichier endommagé repart vide pour ce fichier seulement (`ReplaceFileCorruptionHandler`), comme dans Tsuyu.
@@ -179,8 +180,8 @@ La catégorie est une section de réglages indépendante avec son propre ViewMod
 
 ### 12. Activation du service
 `DefaultLauncherController` gagne une opération « activer le service », sous le même verrou que les autres séquences : deux séquences partagent l'accès privilégié, que la première terminée referme. Elle enregistre `SetupStep.ACCESSIBILITY` si SygixOs a réellement modifié le réglage, et `SetupStep.REPAIR` si c'est par Tsuyu, sans quoi la réparation automatique ne le couvrirait pas. Elle est appelée :
-- par « Télécommande », Tsuyu étant « Actif » ; sinon Accessibilité s'ouvre ;
-- par `disable()` après la vérification réussie, sans passer par l'état d'erreur de la séquence ;
+- par « Télécommande », Tsuyu étant « Actif » ; en échec, Accessibilité s'ouvre ;
+- par `disable()` après la vérification réussie, Tsuyu étant « Actif », sans passer par l'état d'erreur de la séquence ;
 - une fois au retour au premier plan, si l'accueil d'origine est désactivé, le service absent et Tsuyu « Actif ».
 
 Une valeur du fichier `launcher` retient que cette activation automatique a été tentée, et si elle a réussi. Elle empêche de réactiver un service que l'utilisateur a retiré, et dit à `restore()` de le retirer si aucune touche n'est réglée. Le retrait est la première moitié de `rebindAccessibility()`, déjà admise par la liste fermée des commandes.
@@ -192,8 +193,10 @@ Une version candidate est publiée dès que tout passe sur l'émulateur. Ses not
 
 ## Risks / Trade-offs
 
-- [Volume maintenu réduit à un cran au premier appui] → filtrage coupé sans touche à traiter et suspendu après le volume ; dit dans la confirmation de désactivation, dans « Télécommande », dans Accessibilité et dans le README.
-- [Une touche réglée a sa fonction d'origine 2 secondes après un changement de volume] → durée la plus courte qui a marché à l'essai ; confirmée ou ajustée avec la version candidate.
+- [L'aide du volume dépend d'un appel interne d'Android] → absent ou refusé, elle se déclare indisponible, rien n'est filtré et « Télécommande » le dit.
+- [Une télécommande envoie des appuis rapides au lieu d'un maintien] → le filtre seul retarde alors le volume ; l'aide doit le couvrir, à confirmer avec la version candidate.
+- [L'aide garde un processus ouvert] → mémoire et repos mesurés avant la version candidate ; arrêtée quand aucune touche n'a d'action.
+- [Le remappage dépend de Tsuyu] → choix assumé pour ne jamais gêner le volume ; dit dans « Télécommande » et dans le README.
 - [Un modèle dont les codes ne sont pas connus] → la touche reste réglable à la main, et ses codes sont affichés pour être signalés.
 - [Le panneau du constructeur s'ouvre en plus du nôtre] → liste des panneaux connus, à compléter avec les retours ; la touche Source reste réglable sur « Ne rien faire » ou la fonction d'origine.
 - [La même touche réglée dans SygixOs et dans une autre application lance deux actions] → Android ne permet pas de le savoir ; « Télécommande » nomme l'autre application et demande de régler la touche dans une seule des deux.

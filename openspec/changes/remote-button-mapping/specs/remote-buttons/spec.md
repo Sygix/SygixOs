@@ -192,7 +192,7 @@ Une touche réglée SHALL exécuter l'action choisie et elle seule, que SygixOs 
 - **THEN** la TV garde cet appui en entier et l'action choisie ne s'exécute pas : jamais deux actions pour un appui
 
 ### Requirement: Volume maintenu et manettes préservés
-Dès qu'un service filtre les touches, Android traite Volume + et − cran par cran et modifie ce que les jeux reçoivent d'une manette. SygixOs SHALL ne filtrer que si une touche est à traiter, et suspendre le filtrage 2 secondes après chaque changement de volume et tant qu'une manette est connectée. Il ne SHALL jamais l'arrêter si SygixOs n'est pas l'écran d'accueil effectif (« État de l'écran d'accueil » de `launcher-shell`), ni pendant l'ajout d'une touche.
+Volume + et −, pressés ou maintenus, SHALL se comporter avec le remappage comme sans SygixOs, dans toutes les applications. SygixOs SHALL ne filtrer les touches que si une touche est à traiter, que l'aide du volume (`tsuyu-access`) est connectée et qu'aucune manette ne l'est. Il ne SHALL jamais arrêter le filtrage si SygixOs n'est pas l'écran d'accueil effectif (« État de l'écran d'accueil » de `launcher-shell`), ni pendant l'ajout d'une touche.
 
 #### Scenario: rien à traiter
 - **WHEN** aucune touche n'est réglée, remappée par défaut ni « Sans effet », et que SygixOs est l'écran d'accueil effectif
@@ -203,15 +203,15 @@ Dès qu'un service filtre les touches, Android traite Volume + et − cran par c
 - **THEN** le service ne filtre que pendant que SygixOs est au premier plan
 
 #### Scenario: volume maintenu
-- **WHEN** des touches sont réglées, que l'utilisateur presse Volume + une fois, puis le maintient environ une seconde après
-- **THEN** le volume défile jusqu'au relâchement ; un maintien sans appui préalable, ou aussitôt après, peut n'avancer que d'un cran
+- **WHEN** des touches ont une action et que l'utilisateur presse puis maintient Volume + ou −, sur l'accueil ou pendant une vidéo
+- **THEN** un appui avance d'un cran ; un maintien défile dès le premier appui, au même rythme que sans SygixOs, et s'arrête au relâchement
 
-#### Scenario: touche réglée juste après le volume
-- **WHEN** une touche réglée est pressée pendant la suspension
-- **THEN** elle a sa fonction d'origine, et de nouveau l'action choisie 2 secondes après le dernier changement de volume
+#### Scenario: aide du volume perdue
+- **WHEN** l'aide du volume s'arrête, même pendant un maintien
+- **THEN** le volume s'arrête de défiler, le filtrage est suspendu, chaque touche garde sa fonction d'origine et « Télécommande » montre l'état de Tsuyu ; tout reprend seul quand l'aide est de nouveau connectée
 
 #### Scenario: appui en cours
-- **WHEN** le volume change ou une manette se connecte pendant qu'une touche traitée est enfoncée
+- **WHEN** l'aide du volume s'arrête ou une manette se connecte pendant qu'une touche traitée est enfoncée
 - **THEN** le filtrage n'est suspendu qu'après son relâchement : l'action s'exécute une fois et le système ne reçoit aucun relâchement seul
 
 #### Scenario: manette connectée puis déconnectée
@@ -224,11 +224,11 @@ Dès qu'un service filtre les touches, Android traite Volume + et − cran par c
 
 #### Scenario: Home dépend du service
 - **WHEN** SygixOs n'est pas l'écran d'accueil effectif, ou que cet état n'est pas encore connu
-- **THEN** le filtrage est permanent et Home ouvre toujours SygixOs, comme avant ce change
+- **THEN** le filtrage est permanent et Home ouvre toujours SygixOs, comme avant ce change ; sans l'aide du volume, seule Home est traitée
 
 #### Scenario: écran d'accueil changé hors de SygixOs
 - **WHEN** un autre écran d'accueil devient effectif pendant que le filtrage est arrêté
-- **THEN** il reprend au plus tard au réveil de la TV, au changement d'état d'une application, au changement de volume ou au retour dans SygixOs suivant
+- **THEN** il reprend au plus tard au réveil de la TV, au changement d'état d'une application ou au retour dans SygixOs suivant
 
 ### Requirement: Actions proposées
 SygixOs SHALL proposer pour chaque touche : la fonction d'origine, ouvrir une application installée, un écran de SygixOs, reprendre la lecture, une fonction de la TV ou ne rien faire. Une fonction que la TV n'accepte pas SHALL être absente de la liste, jamais affichée puis en échec.
@@ -304,7 +304,7 @@ La croix directionnelle, OK, Retour et Home ne SHALL jamais être réglables, po
 - **THEN** il est ignoré et la touche garde son rôle
 
 ### Requirement: Ajout d'une touche par appui
-SygixOs SHALL permettre de choisir une touche en la pressant. Pendant cette attente, SygixOs étant au premier plan, la touche pressée SHALL être retirée au système, même juste après un changement de volume ou avec une manette connectée : sa fonction d'origine ne s'exécute pas. L'attente SHALL être bornée à 10 secondes et s'arrêter si SygixOs quitte le premier plan.
+SygixOs SHALL permettre de choisir une touche en la pressant. Pendant cette attente, SygixOs étant au premier plan, la touche pressée SHALL être retirée au système, même avec une manette connectée : sa fonction d'origine ne s'exécute pas. L'attente SHALL être bornée à 10 secondes et s'arrêter si SygixOs quitte le premier plan.
 
 #### Scenario: touche reçue
 - **WHEN** l'utilisateur presse une touche réglable pendant l'attente
@@ -342,7 +342,7 @@ Les choix et les touches ajoutées SHALL être conservés sur la TV après un re
 - **THEN** toutes les touches retrouvent leur action par défaut, et de nouveaux choix peuvent être enregistrés aussitôt
 
 ### Requirement: Service nécessaire
-Le remappage des touches SHALL dépendre du service d'accessibilité de SygixOs, déjà utilisé pour Home. L'accueil d'origine étant désactivé, SygixOs SHALL activer ce service une fois, s'il a l'accès pour le faire. Sinon il SHALL expliquer son rôle et ses effets sur Home et sur le volume maintenu avant l'activation demandée par l'utilisateur : par Tsuyu s'il est « Actif », sinon par les réglages d'accessibilité d'Android.
+Le remappage SHALL demander Tsuyu « Actif », pour garder le volume intact, et le service d'accessibilité de SygixOs, déjà utilisé pour Home. Tsuyu étant « Actif » et l'accueil d'origine désactivé, SygixOs SHALL activer ce service une fois. Sinon il SHALL expliquer son rôle et son effet sur Home avant l'activation demandée par l'utilisateur. Sans Tsuyu « Actif », chaque touche SHALL garder sa fonction d'origine et les choix SHALL être conservés.
 
 #### Scenario: activation après la désactivation de l'accueil d'origine
 - **WHEN** SygixOs vient de désactiver l'accueil d'origine
@@ -350,15 +350,15 @@ Le remappage des touches SHALL dépendre du service d'accessibilité de SygixOs,
 
 #### Scenario: accueil déjà désactivé avant la mise à jour
 - **WHEN** SygixOs s'ouvre pour la première fois après la mise à jour, l'accueil d'origine étant désactivé et le service absent
-- **THEN** avec Tsuyu « Actif », le service est activé sans rien afficher ; sans Tsuyu, rien n'est activé et « Télécommande » propose l'activation
+- **THEN** avec Tsuyu « Actif », le service est activé sans rien afficher ; sinon rien n'est activé et « Télécommande » propose Tsuyu
 
 #### Scenario: activation avec Tsuyu
 - **WHEN** Tsuyu est « Actif » et que l'utilisateur presse OK sur l'activation
 - **THEN** le service est ajouté sans retirer les autres, son état est relu et la liste des touches s'affiche quand il est connecté, sans écran système
 
-#### Scenario: activation sans Tsuyu
-- **WHEN** Tsuyu n'est pas « Actif » et que l'utilisateur presse OK sur l'activation
-- **THEN** les réglages d'accessibilité d'Android s'ouvrent ; au retour, l'état est relu et la liste s'affiche seulement si le service est activé et connecté
+#### Scenario: sans Tsuyu
+- **WHEN** Tsuyu n'est pas « Actif »
+- **THEN** aucune touche n'est remappée ni signalée « Sans effet », le volume et Home restent comme sans ce change, et « Télécommande » suit « Tsuyu nécessaire » de `settings`
 
 #### Scenario: activation par Tsuyu en échec
 - **WHEN** l'activation par Tsuyu échoue ou dépasse son délai
@@ -374,7 +374,7 @@ Le remappage des touches SHALL dépendre du service d'accessibilité de SygixOs,
 
 #### Scenario: texte du service dans Android
 - **WHEN** l'utilisateur ouvre le service dans les réglages d'accessibilité
-- **THEN** il s'appelle « SygixOs : touches de la télécommande » et sa description dit « Ouvre SygixOs avec la touche Home et applique les actions de Réglages › Télécommande. Ne lit jamais l'écran et n'enregistre aucun appui. Maintenir Volume + ou − peut n'avancer que d'un cran au premier appui. Facultatif : une fois désactivé, chaque touche retrouve son comportement habituel. »
+- **THEN** il s'appelle « SygixOs : touches de la télécommande » et sa description dit « Ouvre SygixOs avec la touche Home et applique les actions de Réglages › Télécommande. Ne lit jamais l'écran et n'enregistre aucun appui. Facultatif : une fois désactivé, chaque touche retrouve son comportement habituel. »
 
 ### Requirement: Confidentialité des touches
 SygixOs ne SHALL ni enregistrer, ni journaliser, ni transmettre les appuis. Il SHALL seulement comparer chaque touche aux touches qui ont une action, et ne garder que la touche ajoutée volontairement. Il ne SHALL lire le contenu d'aucun écran.

@@ -20,7 +20,7 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 - [ ] 3.2 `RemoteButtonStore` sur son fichier DataStore ; vérifié par les tests de « choix conservés », avec une valeur inconnue et un fichier endommagé
 - [ ] 3.3 `FirmwareKeyTable`, `KnownKeys` et `OriginResolver` ; vérifié par les tests de « résolution de la fonction d'origine » pour TCL, Thomson, une marque inconnue et l'émulateur, et par ceux de « autre application de touches » et d'une fonction d'origine choisie
 - [ ] 3.4 `RemoteButtons`, qui publie les décisions prêtes ; vérifié par les tests de « cible absente puis revenue » et un test prouvant qu'un paquet modifié ne recalcule que ses touches
-- [ ] 3.5 `KeyFiltering` ; vérifié par les tests de « suspension du filtrage » avec une horloge contrôlée
+- [ ] 3.5 `KeyFiltering` ; vérifié par les tests de « suspension du filtrage »
 
 ## 4. Service, actions et sources
 
@@ -30,6 +30,7 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 - [ ] 4.4 Ouverture directe d'un écran de SygixOs et reprise de la lecture ; vérifié par « écrans de SygixOs et reprise de la lecture » (`ui-testing`)
 - [ ] 4.5 `KeyCapture` ; vérifié par un test par résultat de la décision 10
 - [ ] 4.6 `OtherKeyApps` et ses changements en direct ; vérifié par « autre application de touches » (`ui-testing`) et, sur l'émulateur, par une seconde app qui filtre les touches, activée puis retirée
+- [ ] 4.7 Aide du volume : règle pure du maintien, lecture des périphériques, service utilisateur de Tsuyu et son état ; vérifié par « aide du volume » (`ui-testing`) et, sur l'émulateur, par le tableau de `design.md` retrouvé, mémoire et repos mesurés
 
 ## 5. Réglages (après 2.2 et le groupe 4 de `code-refactor`)
 
@@ -48,7 +49,7 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 
 ## 8. Documentation, version candidate et validation
 
-- [ ] 8.1 README : fonction livrée, touches que la TV garde pour elle, effet sur le volume, conflit avec une autre application de remappage ; AGENTS.md et `config.yaml` : P10 ; vérifié à la relecture du diff
+- [ ] 8.1 README : fonction livrée, touches que la TV garde pour elle, besoin de Tsuyu, conflit avec une autre application de remappage ; AGENTS.md et `config.yaml` : P10 ; vérifié à la relecture du diff
 - [ ] 8.2 `openspec validate --all --strict`, `openspec-verify-change` et `./gradlew test` passent ; vérifié par leur résultat dans la PR
 - [ ] 8.3 Sur l'émulateur en `assembleRelease`, accueil d'origine actif puis désactivé : touches non réglées, remappées par défaut, réglées, panneau des sources sans entrée, volume maintenu, manette simulée, seconde application de touches, redémarrage, installation par-dessus la v0.6.1 reconstruite avec la même clé d'essai ; vérifié par un résultat par point dans la PR
 - [ ] 8.4 Publier une version candidate après accord du propriétaire, avec la liste des boutons à essayer par marque et les codes à signaler, Thomson en premier ; vérifié par la page de la version
