@@ -1,0 +1,207 @@
+# Design
+
+## Context
+
+Voir `proposal.md` pour la motivation. Points de départ dans le code (v0.6.1) :
+
+- `HomeAccessibilityService` demande déjà le filtrage des touches et ne laisse passer que Home dans `HomeKeyFilter`, une classe pure avec un seul appui en cours.
+- `AccessibilityConnection` publie la connexion du service ; `AccessibilityCheck` gère l'attente et l'état « Bloqué ».
+- `HomeOperations.enableAccessibility()` ajoute le service par Tsuyu ou l'ADB local, sans retirer les autres.
+- `enabled_accessibility_services` contient le nom exact du composant : le renommer ou le déplacer désactiverait le service chez les utilisateurs à jour.
+
+La TV de référence et sa télécommande ne sont pas disponibles pendant le développement. Le comportement d'Android 14 décrit ici a été vérifié ou mesuré sur l'émulateur Android TV 14 quand il s'y prête ; ce qui dépend d'une marque se confirme avec la version candidate.
+
+### Chemin d'une touche
+
+| Fait | Conséquence |
+|---|---|
+| Ordre : premier tri du système, service d'accessibilité, touches globales et raccourcis, application | Consommer une touche globale dans le service empêche sa fonction d'origine |
+| Marche/arrêt, veille, assistant et assistant vocal sont retirés par le premier tri | Ils n'atteignent jamais le service |
+| Volume + et − sont traités par le système avant le service ; Muet lui arrive | Volume non réglable, Muet réglable |
+| Une touche globale part vers le composant de la table `global_keys`, jamais vers l'application au premier plan | Composant désactivé : la touche ne fait plus rien |
+| Une app ordinaire lit cette table dans les ressources du framework ; elle ne voit l'état d'une application que si celle-ci est du système, a une tuile ou est déclarée par son nom | L'essentiel du remappage est faisable sans accès privilégié ; « introuvable » ne veut pas dire « absente » |
+| Une touche de la table et le code 83 n'arrivent jamais à l'application au premier plan, même sans traitement possible | Réglages, Source et les boutons d'applications ne se remappent que par le service, dans SygixOs aussi |
+| Le système agit sur un relâchement reçu seul (Home s'ouvre, une touche globale est diffusée) | Le filtrage ne s'arrête jamais pendant un appui |
+| Passé 500 ms sans réponse, l'événement part à la TV, et la réponse tardive est ignorée | Aucune lecture disque ni appel lent dans `onKeyEvent`, qui partage le thread de l'interface ; une réponse trop tardive ne lance aucune action |
+| `InputDevice.hasKeys` répond oui à presque tout pour les claviers virtuels de la TV | Inutilisable pour savoir quels boutons existent |
+| `input keyevent` contourne le filtre des services | Les essais sur émulateur passent par `uinput`, jamais par `input keyevent` |
+
+### Touches qui meurent quand l'accueil d'origine est désactivé
+
+| Touche | Code Android | Marques |
+|---|---|---|
+| Réglages | 83 (`NOTIFICATION`) | TCL, Thomson, Hisense, Haier, Sharp et six autres |
+| Réglages | 176 (`SETTINGS`), 4077 (TCL) | Google TV, TCL |
+| Source | 178 (`TV_INPUT`), 170 (`TV`) | TCL, Thomson, Google ; Thomson, Google |
+| TV en direct | 4001 | TCL |
+| YouTube | 190 (`BUTTON_3`), 4065 (TCL) | TCL, Thomson, Hisense, JVC, Xiaomi ; TCL |
+| Netflix | 191 (`BUTTON_4`), 4062 (TCL), 193 (Xiaomi) | Thomson, JVC ; TCL ; Xiaomi |
+| Prime Video | 195 (`BUTTON_8`), 4099 (TCL), 194 (Xiaomi), 1503 et 295 (Hisense) | Thomson ; TCL ; Xiaomi ; Hisense |
+| Disney+ | 193 (`BUTTON_6`), 1562 et 607 (Hisense) | Thomson ; Hisense |
+| Tubi | 1561 et 606 | Hisense |
+
+- Sur une Google TV 14 Thomson, Source, Réglages, YouTube, Netflix, Prime Video et Disney+ ne font plus rien une fois l'accueil Google TV désactivé.
+- Sur la plupart des TCL, Source continue de marcher : le firmware ouvre son propre panneau (`com.tcl.suspension`), parfois avant même le service d'accessibilité. Ouvrir le nôtre en plus afficherait deux panneaux.
+- Le même code a un sens différent selon la marque (193), et certaines télécommandes envoient le même code pour plusieurs boutons, distingués par le seul code matériel (Sony : 196 pour trois applications). Le code matériel 240 veut dire « inconnu » et ne distingue rien.
+- Un composant actif peut n'être qu'un relais : `com.realtek.globalkeyhandler` et `com.realtek.advancesetting` (TV à puce Realtek, dont une Thomson) et `com.mediatek.tv.service` pour la touche 176 renvoient des touches à l'accueil Google TV. Celui-ci désactivé, elles ne font plus rien alors que le composant reste actif.
+- Le bouton TV des TCL envoie 4001, puis le firmware fabrique une touche Guide que le service ne reçoit sans doute pas. Sur certains modèles, le composant actif qui reçoit 4001 ne fait rien.
+- Sur quelques TV à puce Realtek, les boutons d'applications n'entrent jamais dans le circuit des touches d'Android : aucun service ne les voit. Ils suivent « Touches non réglables signalées ».
+- La télécommande vocale de plusieurs TCL déclare un joystick : `SOURCE_JOYSTICK` seul ne désigne pas une manette.
+
+### Volume maintenu
+
+Dès qu'un service filtre les touches, Android traite Volume avant de créer les répétitions : un maintien peut n'avancer que d'un cran. Mesuré sur l'émulateur, volume de 1 au départ :
+
+| Situation | Maintien | Appui, 1 s, puis maintien de 2,5 s |
+|---|---|---|
+| Sans service | 1 → 5 (1,8 s) | – |
+| Service actif | 1 → 1 | 1 → 2 |
+| Service actif, filtre suspendu 2 s après un changement de volume | 1 → 1 | 1 → 5 |
+
+Avec un quart de seconde entre l'appui et le maintien, la suspension arrive trop tard et le maintien n'avance pas. L'effet est donc réduit, pas supprimé. La version actuelle a déjà ce défaut chez les utilisateurs dont Home dépend du service.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Décision pure et immédiate pour chaque événement, entièrement testable en JUnit.
+- Ne rien intercepter tant que ce n'est pas nécessaire : une erreur de SygixOs ne doit jamais casser une touche qui marchait.
+- Aucune règle qui suppose une seule marque.
+
+**Non-Goals:**
+- Élargir la liste des commandes privilégiées : aucune action de touche ne passe par le shell.
+- Lire les fenêtres pour connaître l'application au premier plan.
+
+## Decisions
+
+### 1. Laisser passer plutôt que remplacer
+Sans choix, une touche dont l'application d'origine est active n'est pas interceptée. La fonction d'origine garde ainsi ses particularités et une erreur dans notre table ne peut rien casser.
+
+Alternative écartée : enregistrer d'office « Netflix → Netflix » et tout intercepter. Le résultat visible est le même, mais chaque touche dépendrait du service.
+
+### 2. Un service inchangé, une règle pure
+`HomeAccessibilityService` garde son nom et son paquet et ne fait que traduire `KeyEvent`. `HomeKeyFilter` devient `RemoteKeyFilter` (domaine) :
+- entrée : touche, appareil, sens, répétition, annulation ;
+- état : un appui en cours **par touche et par appareil**, avec la décision prise à l'appui, oublié quand le filtrage s'arrête ;
+- sortie : consommé ou non, et l'action à lancer au relâchement.
+
+Home reste une règle intégrée, avec le premier plan relevé à l'appui comme aujourd'hui. Un appui vieux de plus de 400 ms (`eventTime` comparé à l'horloge) est laissé en entier à la TV, sans action ; si seul le relâchement est en retard, il est retiré au système, sans action ; les événements d'une manette sont ignorés, Home exceptée ; Home garde sa règle actuelle, où ouvrir SygixOs deux fois est sans effet.
+
+Alternative écartée : traiter aussi les touches dans `MainActivity` quand le service est absent. Les touches sans effet n'y arrivent pas (tableau ci-dessus), et deux chemins pour une même touche risquent deux actions.
+
+### 3. Identité d'une touche
+`RemoteKey(keyCode, scanCode)`. Le code matériel est ignoré s'il vaut 0 ou 240. La recherche se fait sur le couple exact, puis sur le code Android sans code matériel. `KEYCODE_UNKNOWN` sans code matériel utile n'est pas une touche. La croix, OK (`DPAD_CENTER`, `ENTER`, `NUMPAD_ENTER`), Retour et Home sont exclus dans le type lui-même : un choix enregistré ne peut pas les viser. Les noms des touches courantes sont des ressources dans les cinq langues ; les autres s'appellent « Touche <numéro> ».
+
+### 4. Fonction d'origine et remappage par défaut
+`FirmwareKeyTable` lit la ressource `global_keys` par les ressources de l'application, qui voient les mêmes surcouches que le système, et rend touche → composant, ou un échec. `KnownKeys` est la liste des touches connues ci-dessus : code, marque éventuelle, rôle. `OriginResolver` (pur) les combine avec l'état des paquets :
+
+| Accueil d'origine | Table | Touches connues | Résultat |
+|---|---|---|---|
+| actif | – | – | d'origine, nommée si possible ; jamais remappée |
+| désactivé | composant actif | application ou TV en direct, connue pour la marque | remappée si un équivalent est disponible, sauf si le composant est cette application |
+| désactivé | relais connu actif | Réglages ou Source | comme un composant désactivé |
+| désactivé | autre composant actif | – | d'origine, nommée par l'application |
+| désactivé | composant désactivé, ou absent alors que son paquet est déclaré | rôle connu | remappée si un équivalent est disponible, sinon sans effet |
+| désactivé | composant désactivé, ou absent alors que son paquet est déclaré | – | équivalent par le code (Réglages, Guide, Source, TV), sinon sans effet |
+| désactivé | composant introuvable, paquet non déclaré | application ou TV en direct, connue pour la marque | remappée si un équivalent est disponible |
+| désactivé | composant introuvable, paquet non déclaré | – | « Fonction d'origine », rien n'est remappé |
+| désactivé | touche absente ou table illisible | rôle connu | remappée si un équivalent est disponible, sinon non listée |
+| désactivé | touche absente ou table illisible | – | « Fonction d'origine », rien n'est remappé |
+
+Remapper un bouton d'application qui marchait encore est sans effet visible : la même application s'ouvre. Pour Réglages et Source, remplacer un panneau du constructeur se verrait, d'où la liste fermée des relais. Un code dont le sens varie dans une même marque, comme 193 chez Xiaomi (Netflix ou YouTube), n'est remappé que si la table prouve que la touche est morte. Le rôle des relais Realtek pour Réglages et Source est une déduction, à confirmer avec la version candidate. Source n'est remappée sans preuve de la table que sur les marques connues, et Guide seulement avec cette preuve : confiée à un relais actif, elle reste au système, rien ne montrant qu'un relais la renvoie à l'accueil.
+
+Une touche remappée par défaut a la même décision, la même ligne et le même panneau qu'une touche réglée : l'interface ne reçoit que l'action, sans son origine. « Fonction d'origine » est donc un choix enregistré, différent de l'absence de choix, qui seule permet le remappage par défaut.
+
+Un rôle propre à une marque ne vaut que si `Build.BRAND` ou `Build.MANUFACTURER` la désigne. Source est laissée au système quand un panneau de constructeur connu (`com.tcl.suspension`) est actif ou d'état inconnu. Le manifeste déclare dans `<queries>`, par leur nom, les paquets de TV et de constructeur connus, et un intent par fonction de la décision 8 qui dépend d'une résolution : `VIEW_INPUTS`, assistant, programmes et chaînes de TV. Déclarer l'action `GLOBAL_BUTTON` ne servirait à rien : Android ignore les actions protégées pour la visibilité.
+
+Une marque ajoutée plus tard est une ligne de `KnownKeys` et son test, sans autre code.
+
+**Autre application de touches.** Android envoie un appui à chaque service qui filtre, puis le retire au système si l'un d'eux l'a pris ; aucun ne connaît la réponse des autres. Remapper par défaut une touche déjà réglée ailleurs lancerait donc deux applications. `OtherKeyApps` lit `AccessibilityManager.getEnabledAccessibilityServiceList` : service d'un autre paquet, hors applications du système, avec la capacité de filtrer les touches. La capacité sert plutôt que l'indicateur courant, qu'une application peut retirer un instant, comme SygixOs. `AccessibilityServicesStateChangeListener` signale les changements, sans relecture périodique. `OriginResolver` rend alors « laissée à une autre application » à la place de « remappée » ou « sans effet ».
+
+Alternatives écartées : ne suspendre que les boutons d'applications (Source ou Réglages peuvent aussi être réglés ailleurs) ; attendre pour voir si une application s'ouvre (délai à chaque appui, et réponse incertaine).
+
+### 5. Une décision par touche, déjà prête
+`RemoteButtons` (graphe de l'application) combine choix, table, état des paquets et cibles disponibles en un `StateFlow<Map<RemoteKey, RemoteDecision>>` démarré avec le processus. `onKeyEvent` lit sa valeur, sans attendre. Un changement de paquet ne recalcule que les touches qui le concernent. Avant la première valeur, seule Home est traitée.
+
+### 6. Filtrage suspendu
+`KeyFiltering` (domaine) décide si le service filtre, première règle vraie :
+1. un appui traité est en cours : la décision précédente est gardée ;
+2. Home dépend du service, ou un ajout est en cours : oui ;
+3. volume changé depuis moins de 2 secondes, ou manette connectée : non ;
+4. une touche est réglée ou remappée par défaut, ou « Sans effet » avec SygixOs au premier plan : oui ;
+5. sinon : non.
+
+Home dépend du service tant que SygixOs n'est pas l'écran d'accueil effectif au sens de `launcher-shell`, inconnu compris. Android ne prévient pas d'un changement d'écran d'accueil : cet état est relu à la connexion du service, à chaque changement de paquet, au réveil de la TV, au retour dans SygixOs et avant chaque suspension.
+
+Le service applique la décision en retirant ou remettant `FLAG_REQUEST_FILTER_KEY_EVENTS`. Le volume est suivi par la diffusion système `VOLUME_CHANGED_ACTION`, les manettes par `InputManager`. Une manette déclare à la fois `SOURCE_GAMEPAD` et `SOURCE_JOYSTICK` et n'est pas virtuelle.
+
+Un Home qui ouvrirait l'accueil Google TV juste après un changement de volume serait pire que le volume cran par cran, d'où la règle 2.
+
+Alternative écartée : faire défiler le volume depuis le service. Il ne reçoit pas ces touches et ne sait pas si l'utilisateur les maintient.
+
+### 7. Stockage
+Un fichier DataStore `remote_buttons`, une entrée par touche (`key:<code>[:<code matériel>]`), valeur courte : `app:<paquet>`, `screen:<nom>`, `resume`, `tv:<fonction>[:<id de source>]`, `none`, `origin`, ou `listed` pour une touche ajoutée sans choix. Une valeur inconnue est ignorée, pas effacée. Un fichier endommagé repart vide pour ce fichier seulement (`ReplaceFileCorruptionHandler`), comme dans Tsuyu.
+
+Alternatives écartées : le fichier `launcher` (tout le reste de l'accueil le relit à chaque écriture) et un document JSON unique (un choix illisible ferait perdre les autres).
+
+### 8. Exécution des actions
+`RemoteActionRunner` (données) exécute hors du thread d'entrée, délai borné, échec signalé par le toast d'ouverture existant.
+
+Les écrans de SygixOs et la reprise de la lecture passent par `MainActivity`, qui peut ne pas exister encore. La demande est lue à la création comme à `onNewIntent`, gardée jusqu'à la fin de l'écran de démarrage, puis consommée une seule fois : une activité recréée (langue, processus restauré) ne la rejoue pas. La reprise attend la rangée À suivre 3 secondes au plus.
+
+| Action | Moyen | Disponible si |
+|---|---|---|
+| Application | intent de lancement Leanback, sinon standard | paquet installé et activé |
+| Écran de SygixOs | `LauncherSystemIntents`, avec l'écran demandé en extra, protégé par le jeton du processus comme aujourd'hui | toujours ; À suivre si la rangée est affichée |
+| Reprendre la lecture | ouverture existante d'un item d'À suivre, par `MainActivity` | toujours ; accueil si la rangée est vide |
+| Réglages Android | `Settings.ACTION_SETTINGS` | intent résolu |
+| Choix de la source | `VIEW_INPUTS` vers une application système active, sinon `SourcesActivity` | un panneau système ou au moins une entrée |
+| Entrée HDMI | décision 9 | entrée déclarée par la TV |
+| TV en direct | `ACTION_VIEW` sur les programmes, sinon sur les chaînes de `TvContract` | intent résolu |
+| Veille | `GLOBAL_ACTION_LOCK_SCREEN` | action annoncée par `getSystemActions()` |
+| Lecture/pause | `AudioManager.dispatchMediaKeyEvent` | toujours |
+| Muet | `AudioManager.adjustVolume(ADJUST_TOGGLE_MUTE)` | volume non fixe |
+| Assistant | `ACTION_VOICE_COMMAND`, sinon `ACTION_ASSIST` | intent résolu |
+
+### 9. Panneau des sources
+`TvSources` (données) lit `TvInputManager` : entrées physiques non masquées, entrées HDMI triées par identifiant (le numéro de port n'est lisible que par le système), un appareil CEC remplace la ligne de son port, nom de l'utilisateur puis de l'appareil puis du port. L'état « branché » n'est pas affiché : plusieurs TV déclarent tous les ports branchés. L'ouverture passe par `ACTION_VIEW` sur `TvContract.buildChannelUriForPassthroughInput(id)`, de type `vnd.android.cursor.item/channel`, adressée à l'application de TV système quand il y en a une : sinon une app tierce capable de lire ces adresses fait apparaître un sélecteur Android.
+
+`SourcesActivity` est une activité transparente à part, pas un écran de `MainActivity` : elle s'ouvre par-dessus une vidéo et se ferme sans repasser par l'accueil. Elle a sa propre tâche Android (`taskAffinity` vide, absente des récents) et se ferme à l'arrêt : dans la tâche de SygixOs, l'accueil apparaîtrait derrière elle. Elle ne compte pas comme SygixOs au premier plan pour Home. Elle réutilise les composants de panneau du design system.
+
+### 10. Ajout d'une touche et touches non réglables
+`KeyCapture` est armé par le ViewModel pour 10 secondes et désarmé à la fermeture, au passage en arrière-plan ou à la connexion perdue. Armé, il produit un résultat : touche réglable (consommée), navigation (transmise, pour que Retour annule et que Home ferme les réglages), sans code distinctif, volume (vu par la diffusion système), prise par la TV (SygixOs perd le premier plan sans avoir reçu de touche), délai dépassé. Chaque résultat a son message. Le panneau est une fenêtre à part : la page des réglages intercepte Gauche et Retour.
+
+Le panneau d'une touche affiche ses deux codes. Sans TV sous la main, c'est ce qu'un testeur envoie pour qu'une marque soit ajoutée à `KnownKeys`.
+
+### 11. Interface
+Les nouveaux écrans sont d'abord dessinés dans la maquette Penpot, avec les composants, styles et espacements du design system existant ; un composant manquant y est ajouté avant d'être utilisé. L'interface n'est codée qu'après validation de la maquette par le propriétaire.
+
+La catégorie est une section de réglages indépendante avec son propre ViewModel (`RemoteViewModel`). Lignes, panneaux et dialogues réutilisent les composants communs issus du groupe 4 de `code-refactor` ; cette partie ne commence qu'après lui.
+
+### 12. Activation du service
+`DefaultLauncherController` gagne une opération « activer le service », sous le même verrou que les autres séquences : deux séquences partagent l'accès privilégié, que la première terminée referme. Elle enregistre `SetupStep.ACCESSIBILITY` si SygixOs a réellement modifié le réglage, et `SetupStep.REPAIR` si c'est par Tsuyu, sans quoi la réparation automatique ne le couvrirait pas. Elle est appelée :
+- par « Télécommande », Tsuyu étant « Actif » ; sinon Accessibilité s'ouvre ;
+- par `disable()` après la vérification réussie, sans passer par l'état d'erreur de la séquence ;
+- une fois au retour au premier plan, si l'accueil d'origine est désactivé, le service absent et Tsuyu « Actif ».
+
+Une valeur du fichier `launcher` retient que cette activation automatique a été tentée, et si elle a réussi. Elle empêche de réactiver un service que l'utilisateur a retiré, et dit à `restore()` de le retirer si aucune touche n'est réglée. Le retrait est la première moitié de `rebindAccessibility()`, déjà admise par la liste fermée des commandes.
+
+Dans « Par autorisations », la voie automatique étant « Active », les réglages présents dans « Détails des modifications » ne comptent plus : sans cela, la voie passerait à « En partie », puis « Bloquée », sans que l'utilisateur ait rien autorisé.
+
+### 13. Livraison
+Une version candidate est publiée dès que tout passe sur l'émulateur. Ses notes demandent aux testeurs, par marque, une courte liste de boutons à presser et les codes de ceux qui ne marchent pas. La version stable attend le retour du propriétaire sur la TV de référence.
+
+## Risks / Trade-offs
+
+- [Volume maintenu réduit à un cran au premier appui] → filtrage coupé sans touche à traiter et suspendu après le volume ; dit dans la confirmation de désactivation, dans « Télécommande », dans Accessibilité et dans le README.
+- [Une touche réglée a sa fonction d'origine 2 secondes après un changement de volume] → durée la plus courte qui a marché à l'essai ; confirmée ou ajustée avec la version candidate.
+- [Un modèle dont les codes ne sont pas connus] → la touche reste réglable à la main, et ses codes sont affichés pour être signalés.
+- [Le panneau du constructeur s'ouvre en plus du nôtre] → liste des panneaux connus, à compléter avec les retours ; la touche Source reste réglable sur « Ne rien faire » ou la fonction d'origine.
+- [La même touche réglée dans SygixOs et dans une autre application lance deux actions] → Android ne permet pas de le savoir ; « Télécommande » nomme l'autre application et demande de régler la touche dans une seule des deux.
+- [Une touche réglée ne répond plus si le service est arrêté par la TV] → la touche retrouve sa fonction d'origine ; « Réparation automatique » (Tsuyu) et l'état « Bloqué » existent déjà.
+- [Home passe à SygixOs quand le service est activé pour les touches] → dit avant l'activation ; le rétablissement de l'accueil Google TV retire le service si aucune touche n'est réglée.
+- [Un récepteur de manette laissé branché met les touches en pause en permanence] → « Télécommande » l'indique.
+- [Publication sur Google Play] → l'usage de l'accessibilité devra être déclaré ; le texte affiché avant l'activation en est la base (point 23 du backlog).
+
+## Migration Plan
+
+Aucune donnée existante à migrer. Le service déjà activé le reste, car son nom ne change pas. Un retour à une version antérieure laisse le fichier `remote_buttons` inutilisé : toutes les touches reprennent leur fonction d'origine.
