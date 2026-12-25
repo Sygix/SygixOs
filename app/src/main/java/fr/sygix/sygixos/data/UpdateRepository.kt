@@ -6,6 +6,7 @@
 package fr.sygix.sygixos.data
 
 import android.content.Intent
+import android.util.Log
 import fr.sygix.sygixos.domain.CheckResult
 import fr.sygix.sygixos.domain.DailyCheckPolicy
 import fr.sygix.sygixos.domain.InstallFailure
@@ -15,6 +16,7 @@ import fr.sygix.sygixos.domain.UpdateException
 import fr.sygix.sygixos.domain.UpdateSelector
 import fr.sygix.sygixos.domain.UpdateStatus
 import fr.sygix.sygixos.domain.UpdateStep
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +59,7 @@ class UpdateRepository(
 
     private data class Runtime(
         val checking: Boolean = false,
+        val checkError: UpdateError? = null,
         val step: UpdateStep? = null,
         val sessionId: Int? = null,
         val withProfile: Boolean = false,
@@ -88,7 +91,7 @@ class UpdateRepository(
             checking = current.checking,
             includePrereleases = persisted.includePrereleases,
             proposed = proposed,
-            lastResult = persisted.lastResult,
+            lastResult = current.checkError?.let(CheckResult::Error) ?: persisted.lastResult,
             step = step,
         )
     }.stateIn(scope, SharingStarted.Eagerly, UpdateStatus())
@@ -100,7 +103,7 @@ class UpdateRepository(
         scope.launch(io) {
             installer.clean()
             val abandoned = runCatching { gateway.abandonAll() }.getOrDefault(0)
-            if (abandoned > 0) store.setRelaunch(null)
+            if (abandoned > 0) storage { store.setRelaunch(null) }
         }
     }
 
@@ -125,7 +128,7 @@ class UpdateRepository(
     }
 
     override fun togglePrereleases() {
-        scope.launch { store.togglePrereleases() }
+        scope.launch { storage { store.togglePrereleases() } }
     }
 
     override fun startUpdate(tag: String) {
@@ -154,7 +157,7 @@ class UpdateRepository(
         val current = runtime.value
         val step = current.step
         if (step == null) {
-            if (status is InstallStatus.Aborted || status is InstallStatus.Failed) scope.launch { store.setRelaunch(null) }
+            if (status is InstallStatus.Aborted || status is InstallStatus.Failed) clearRelaunch()
             return
         }
         if (status.sessionId != current.sessionId) return
@@ -186,19 +189,22 @@ class UpdateRepository(
     private fun showSystemScreen(action: PendingAction) {
         val target = runtime.value.step?.candidate?.versionCode ?: return
         scope.launch {
-            store.setRelaunch(target)
-            if (!foreground.isForeground) {
-                store.setRelaunch(null)
-                pendingAction = action
-                return@launch
+            val visible = storage {
+                store.setRelaunch(target)
+                foreground.isForeground.also { if (!it) store.setRelaunch(null) }
             }
-            if (screens.launch(action.intent)) {
-                systemScreenShown = true
-            } else {
-                gateway.abandon(action.sessionId)
-                failInstall(UpdateError.SystemScreenUnavailable)
+            when {
+                visible == null -> abandon(action, UpdateError.InstallFailed(InstallFailure.OTHER))
+                !visible -> pendingAction = action
+                screens.launch(action.intent) -> systemScreenShown = true
+                else -> abandon(action, UpdateError.SystemScreenUnavailable)
             }
         }
+    }
+
+    private fun abandon(action: PendingAction, error: UpdateError) {
+        gateway.abandon(action.sessionId)
+        failInstall(error)
     }
 
     private fun abandonIfLeftWithoutStatus() {
@@ -218,15 +224,19 @@ class UpdateRepository(
         pendingAction = null
         systemScreenShown = false
         runtime.update { it.copy(step = UpdateStep.Failed(step.candidate, error), sessionId = null) }
-        scope.launch { store.setRelaunch(null) }
+        clearRelaunch()
+    }
+
+    private fun clearRelaunch() {
+        scope.launch { storage { store.setRelaunch(null) } }
     }
 
     private suspend fun onFailure(outcome: InstallOutcome.Failure) {
-        store.setRelaunch(null)
         val error = outcome.error
-        if (error is UpdateError.RateLimited) store.setRetryAt(error.retryAt)
-        if (error == UpdateError.Withdrawn) {
-            store.setKnown(store.data.first().known.without(outcome.candidate.tag))
+        storage { store.setRelaunch(null) }
+        storage {
+            if (error is UpdateError.RateLimited) store.setRetryAt(error.retryAt)
+            if (error == UpdateError.Withdrawn) store.setKnown(store.data.first().known.without(outcome.candidate.tag))
         }
         setStep(UpdateStep.Failed(outcome.candidate, error))
     }
@@ -238,11 +248,15 @@ class UpdateRepository(
     private fun launchCheck(manual: Boolean) {
         if (checkJob?.isActive == true) return
         runtime.update { current ->
-            current.copy(checking = true, step = if (manual) current.step?.takeIf { it.inProgress } else current.step)
+            current.copy(
+                checking = true,
+                checkError = null,
+                step = if (manual) current.step?.takeIf { it.inProgress } else current.step,
+            )
         }
         checkJob = scope.launch {
             try {
-                performCheck()
+                storage { performCheck() } ?: runtime.update { it.copy(checkError = UpdateError.Unreadable) }
             } finally {
                 runtime.update { it.copy(checking = false) }
             }
@@ -252,7 +266,7 @@ class UpdateRepository(
     private fun autoCheck() {
         if (checkJob?.isActive == true) return
         scope.launch {
-            val persisted = store.data.first()
+            val persisted = storage { store.data.first() } ?: return@launch
             if (!DailyCheckPolicy.isDue(clock(), persisted.lastCheckAt, persisted.retryAt)) return@launch
             if (!withContext(io) { network.hasValidatedNetwork() }) return@launch
             launchCheck(manual = false)
@@ -271,6 +285,15 @@ class UpdateRepository(
                 if (error is UpdateError.RateLimited) store.setRetryAt(error.retryAt)
                 store.setLastResult(CheckResult.Error(error))
             }
+    }
+
+    private suspend fun <T : Any> storage(operation: suspend () -> T): T? = try {
+        operation()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Log.w("SelfUpdate", "cause=storage-failed", failure)
+        null
     }
 
     private companion object {
