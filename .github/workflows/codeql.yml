@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    paths-ignore: ['openspec/**', '.github/ISSUE_TEMPLATE/**', '.github/assets/**', '*.md']
   schedule:
     - cron: '27 4 * * 1'
 

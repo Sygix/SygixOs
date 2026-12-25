@@ -72,11 +72,7 @@ jobs:
           "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Verify startup profile
-        run: |
-          APK=app/build/outputs/apk/release/app-release.apk
-          DM=app/build/outputs/dexmetadata/release/app-release.dm
-          [ "$(unzip -Z1 "$DM" | sort | tr '\n' ' ')" = "primary.prof primary.profm " ] || { echo "::error::app-release.dm must hold primary.prof and primary.profm only"; exit 1; }
-          cmp <(unzip -p "$DM" primary.profm) <(unzip -p "$APK" assets/dexopt/baseline.profm)
+        run: bash scripts/check-startup-profile.sh
 
       - name: Stage release files
         run: |
