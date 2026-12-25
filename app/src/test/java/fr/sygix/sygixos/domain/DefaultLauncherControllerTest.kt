@@ -8,9 +8,13 @@ package fr.sygix.sygixos.domain
 import fr.sygix.sygixos.data.*
 import fr.sygix.sygixos.model.*
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.*
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -32,10 +36,11 @@ class DefaultLauncherControllerTest {
             resolvedHome = "com.google.android.apps.tv.launcherx/.home.HomeActivity", stock = StockHomePackages.associateWith { StockHomeState.ACTIVE })
         var memory = DefaultLauncherMemory()
         var boot = false
+        var enableBoot: suspend () -> Unit = { boot = true }
         var closed = 0
         val readReplies = ArrayDeque<CompletableDeferred<Result<HomeScreenSnapshot>>>()
         val calls = mutableListOf<String>()
-        val controller = DefaultLauncherController(this, this, this, this, scope, { boot = true }, { true }, verificationMs = 300)
+        val controller = DefaultLauncherController(this, this, this, this, scope, { enableBoot() }, { true }, verificationMs = 300)
         override fun debugEnabled() = debug
         override fun previouslyAuthorized() = authorized
         override suspend fun connect(): Result<Unit> { calls += "connect"; state.value = if (connectFailure) AdbAccessState.UNREACHABLE else AdbAccessState.READY; return if (connectFailure) Result.failure(IllegalStateException()) else Result.success(Unit) }
@@ -216,6 +221,30 @@ class DefaultLauncherControllerTest {
         assertTrue(f.boot)
         assertEquals(SetupScreen.FALLBACK, f.controller.state.value.screen)
         assertEquals(AutomaticHomeState.ACTIVE, f.controller.state.value.automatic)
+    }
+
+    @Test fun aBootStepBeyondItsDeadlineShowsTheFailure() = runTest {
+        val f = Fixture(backgroundScope).apply { enableBoot = { withTimeout(10_000) { awaitCancellation() } } }
+        f.controller.fallback(); runCurrent()
+        assertEquals(SetupStepState.RUNNING, f.controller.state.value.steps[SetupStep.BOOT])
+        advanceTimeBy(10_001); runCurrent()
+        val state = f.controller.state.value
+        assertEquals(SetupScreen.FAILED, state.screen)
+        assertEquals(SetupStepState.FAILED, state.steps[SetupStep.BOOT])
+        assertTrue(state.error)
+        assertFalse(state.busy)
+        assertFalse(SetupStep.BOOT in f.memory.modifications)
+    }
+
+    @Test fun aCancelledSequenceIsNotShownAsAFailure() = runTest {
+        val owner = Job()
+        val f = Fixture(CoroutineScope(backgroundScope.coroutineContext + owner)).apply { enableBoot = { awaitCancellation() } }
+        f.controller.fallback(); runCurrent()
+        owner.cancel(); runCurrent()
+        val state = f.controller.state.value
+        assertEquals(SetupScreen.PROGRESS, state.screen)
+        assertEquals(SetupStepState.RUNNING, state.steps[SetupStep.BOOT])
+        assertFalse(state.error)
     }
 
     @Test fun guardPreventsDisableAndFallsBack() = runTest {
