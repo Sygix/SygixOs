@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.tracking.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -31,8 +32,8 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class TrackingOfflineSettingsTest {
-    @get:Rule val compose = createComposeRule()
+class TrackingOfflineSettingsTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
 
     @Test fun pendingMovieWithoutAnyCardKeepsSyncFocusAndStatusBackRestoresIt() = runTest {
         Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))).use { fixture ->
@@ -101,11 +102,6 @@ class TrackingOfflineSettingsTest {
             fixture.runtime.controller.state.first { it.pendingCount == 0 }
             assertEquals(1, TrackingProjection.candidates(fixture.runtime.controller.state.value.contents).single().episode)
         }
-    }
-
-    private fun press(key: Key, tag: String) {
-        compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
     }
 
     private fun show(fixture: Fixture) {

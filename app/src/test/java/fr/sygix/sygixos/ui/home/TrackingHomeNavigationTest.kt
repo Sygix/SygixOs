@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.domain.UpNextContent
 import fr.sygix.sygixos.domain.UpNextState
 import fr.sygix.sygixos.model.UpNextPosition
@@ -29,8 +30,8 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class TrackingHomeNavigationTest {
-    @get:Rule val compose = createComposeRule()
+class TrackingHomeNavigationTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
 
     @Test fun localSourceOpensDirectlyAndReturnShowsTheBubbleUnderTheOriginCard() = runTest {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
@@ -307,9 +308,4 @@ class TrackingHomeNavigationTest {
         assertTrue(kotlin.math.abs(((bubble.top + bubble.bottom) - (origin.top + origin.bottom)).value / 2) < 2f)
     }
 
-    private fun press(key: Key, tag: String? = null) {
-        val node = if (tag == null) compose.onRoot() else compose.onNodeWithTag(tag)
-        node.performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
-    }
 }

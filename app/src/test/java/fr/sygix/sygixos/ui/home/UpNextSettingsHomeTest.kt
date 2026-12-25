@@ -21,9 +21,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.domain.UpNextController
 import fr.sygix.sygixos.domain.UpNextSource
@@ -51,8 +51,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class UpNextSettingsHomeTest {
-    @get:Rule val compose = createComposeRule()
+class UpNextSettingsHomeTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget get() =
+        if (compose.onAllNodesWithTag("settings-screen").fetchSemanticsNodes().isNotEmpty()) "settings-screen" else "zone-grid"
     private val harness = SettingsHarness()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val items = listOf(
@@ -99,14 +101,6 @@ class UpNextSettingsHomeTest {
             }
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("upnext-card-com.alpha:1").fetchSemanticsNodes().isNotEmpty() }
-    }
-
-    private fun press(key: Key, tag: String = "settings-or-home") {
-        val target = if (tag == "settings-or-home") {
-            if (compose.onAllNodesWithTag("settings-screen").fetchSemanticsNodes().isNotEmpty()) "settings-screen" else "zone-grid"
-        } else tag
-        compose.onNodeWithTag(target).performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
     }
 
     private fun node(tag: String): SemanticsNodeInteraction = compose.onNodeWithTag(tag)

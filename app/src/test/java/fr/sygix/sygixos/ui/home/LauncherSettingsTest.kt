@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.GlassActive
 import fr.sygix.sygixos.model.BootStartState
@@ -37,8 +38,8 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class LauncherSettingsTest {
-    @get:Rule val compose = createComposeRule()
+class LauncherSettingsTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
     @get:Rule val viewModels = LauncherViewModelRule()
     private val row = "setting-launcher-guide"
     private lateinit var launcher: LauncherSystemViewModel
@@ -61,11 +62,6 @@ class LauncherSettingsTest {
         repeat(2) { press(Key.DirectionDown) }
         press(Key.DirectionRight)
         compose.onNodeWithTag("setting-upnext-visible").assertIsFocused()
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
     }
 
     private fun top(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top

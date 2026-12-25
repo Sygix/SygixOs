@@ -10,9 +10,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,18 +19,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class HeroFocusClaimTest {
+class HeroFocusClaimTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        compose.waitForIdle()
-    }
+    override val compose = createComposeRule()
 
     private val plain = heroItem("h1", "Programme")
     private val launchable = heroItem("h1", "Programme", sourcePackage = "com.src")

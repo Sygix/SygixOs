@@ -28,7 +28,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.test.performKeyInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -45,6 +44,7 @@ import coil.request.Disposable
 import coil.request.ImageRequest
 import coil.request.ImageResult
 import coil.request.SuccessResult
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.model.HeroItem
 import org.junit.After
@@ -124,10 +124,11 @@ private class ReadyLoader : ImageLoader {
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class HeroVideoTest {
+class HeroVideoTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
+    override fun afterKey() = advance(100)
 
     private val video = FakeVideo()
     private var failVideo: (String) -> Unit = {}
@@ -183,14 +184,6 @@ class HeroVideoTest {
     private fun release() = compose.runOnIdle {
         hold = false
         Snapshot.sendApplyNotifications()
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        advance(100)
     }
 
     private fun clip(id: String, title: String) =

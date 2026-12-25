@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Motion
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
@@ -27,10 +28,14 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-class HomeGridTest {
+class HomeGridTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
+    override fun afterKey() {
+        compose.runOnIdle { Snapshot.sendApplyNotifications() }
+        settle()
+    }
 
     @Before
     fun offlineImages() = Coil.setImageLoader(UnreachableImageLoader())
@@ -152,15 +157,6 @@ class HomeGridTest {
     private fun settle() {
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        compose.runOnIdle { Snapshot.sendApplyNotifications() }
-        settle()
     }
 
     @Test

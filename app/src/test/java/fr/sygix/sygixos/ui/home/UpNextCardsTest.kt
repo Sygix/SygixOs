@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.core.designsystem.tryRequestFocus
@@ -63,7 +64,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class UpNextCardsTest {
+class UpNextCardsTest : RemoteKeys {
     @Test fun `same title movies without published identities keep distinct card slots`() {
         val first = movie(1).copy(title = "Same fiction", imageUrl = "https://example.invalid/first.jpg", posterUrl = "https://example.invalid/first.jpg")
         val second = movie(2).copy(title = "Same fiction", imageUrl = "https://example.invalid/second.jpg", posterUrl = "https://example.invalid/second.jpg")
@@ -73,7 +74,7 @@ class UpNextCardsTest {
         press(Key.DirectionRight)
         compose.onNodeWithTag("upnext-card-${second.key}").assertIsFocused()
     }
-    @get:Rule val compose = createComposeRule()
+    @get:Rule override val compose = createComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val icon = BitmapDrawable(context.resources, Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888))
     private val source = UpNextSourceEntry("com.app", "Source App")
@@ -104,11 +105,6 @@ class UpNextCardsTest {
         }
         compose.waitForIdle()
         press(Key.DirectionDown)
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
     }
 
     private fun longPress() {

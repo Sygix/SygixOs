@@ -19,6 +19,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.tvFocusable
 import fr.sygix.sygixos.core.designsystem.tryRequestFocus
 import fr.sygix.sygixos.model.UpNextPosition
@@ -30,8 +31,9 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class HomeScreenContentTest {
-    @get:Rule val compose = createComposeRule()
+class HomeScreenContentTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget = "settings-home-screen"
     private val visible = mutableStateOf(true)
     private val position = mutableStateOf(UpNextPosition.BEFORE_APPS)
     private val enabled = mutableStateOf(true)
@@ -51,10 +53,6 @@ class HomeScreenContentTest {
             }
             LaunchedEffect(Unit) { withFrameNanos { }; focus.tryRequestFocus() }
         }
-        compose.waitForIdle()
-    }
-    private fun press(key: Key, tag: String = "settings-home-screen") {
-        compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
         compose.waitForIdle()
     }
     @Test fun `extension follows P6 rows and focus crosses boundary both ways`() {

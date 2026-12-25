@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.domain.ImageBounds
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -75,10 +76,11 @@ private class RecordingImageLoader : ImageLoader {
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class WindowedGridTest {
+class WindowedGridTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
+    override fun afterKey() = settle()
 
     private val images = RecordingImageLoader()
 
@@ -97,11 +99,6 @@ class WindowedGridTest {
     private fun settle(millis: Long = 1_000) {
         compose.mainClock.advanceTimeBy(millis)
         compose.waitForIdle()
-    }
-
-    private fun press(key: Key, millis: Long = 1_000) {
-        compose.onRoot().performKeyInput { keyDown(key); keyUp(key) }
-        settle(millis)
     }
 
     private fun showGrid(grid: Int, hero: HeroState = heroStateOf(emptyList()), upNext: UpNextState? = null) {
@@ -142,11 +139,11 @@ class WindowedGridTest {
     @Test
     fun `a burst of presses reaches rows outside the window and a quick reversal comes back`() {
         showGrid(200)
-        repeat(10) { press(Key.DirectionDown, millis = 32) }
+        repeat(10) { send(Key.DirectionDown); settle(32) }
         compose.onNodeWithTag("app-tile-com.a050").assertIsFocused()
-        press(Key.DirectionUp, millis = 32)
+        send(Key.DirectionUp); settle(32)
         compose.onNodeWithTag("app-tile-com.a045").assertIsFocused()
-        press(Key.DirectionDown, millis = 32)
+        send(Key.DirectionDown); settle(32)
         compose.onNodeWithTag("app-tile-com.a050").assertIsFocused()
         settle()
         assertWithinMargins("app-tile-com.a050")

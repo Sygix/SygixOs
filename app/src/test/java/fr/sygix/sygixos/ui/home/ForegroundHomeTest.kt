@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.domain.UpNextContent
 import fr.sygix.sygixos.domain.UpNextState
@@ -32,8 +33,8 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class ForegroundHomeTest {
-    @get:Rule val compose = createComposeRule()
+class ForegroundHomeTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
     @get:Rule val viewModels = LauncherViewModelRule()
     private val store = FakeLauncherStore()
     private lateinit var launcher: LauncherSystemViewModel
@@ -69,11 +70,6 @@ class ForegroundHomeTest {
         compose.onNodeWithTag("zone-hero").assertIsFocused()
         listOf("app-menu", "upnext-menu", "move-banner", "settings-screen", "setting-upnext-position-list", "setup-panel")
             .forEach { compose.onNodeWithTag(it).assertDoesNotExist() }
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
     }
 
     private fun longPress() {

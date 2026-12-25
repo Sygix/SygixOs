@@ -15,8 +15,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.domain.AppLanguage
 import fr.sygix.sygixos.domain.LanguageState
 import org.junit.After
@@ -28,17 +28,13 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class LanguageSettingsTest {
-    @get:Rule val compose = createComposeRule()
+class LanguageSettingsTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget = "settings-screen"
     private val harness = SettingsHarness()
 
     @After
     fun clear() = harness.clear()
-
-    private fun press(key: Key, tag: String = "settings-screen") {
-        compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
-    }
 
     private fun openLanguage() {
         harness.install("Alpha")

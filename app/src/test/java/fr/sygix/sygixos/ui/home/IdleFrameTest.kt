@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.model.HeroItem
 import fr.sygix.sygixos.model.ProgramKind
@@ -57,10 +58,14 @@ private class InstantImageLoader : ImageLoader {
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class IdleFrameTest {
+class IdleFrameTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
+    override fun afterKey() {
+        compose.runOnIdle { Snapshot.sendApplyNotifications() }
+        settle()
+    }
 
     private val dock = listOf(app("com.dock", "Dock"))
     private val grid = (0 until 8).map { app("com.g$it", "Grille $it") }
@@ -81,15 +86,6 @@ class IdleFrameTest {
     private fun settle() {
         compose.mainClock.advanceTimeBy(20_000)
         compose.waitForIdle()
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        compose.runOnIdle { Snapshot.sendApplyNotifications() }
-        settle()
     }
 
     private fun stateWritesDuring(millis: Long): Int {

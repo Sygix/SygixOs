@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import android.graphics.Bitmap
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.data.AppIconCache
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasTestTag
@@ -47,10 +48,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class SettingsNavigationTest {
+class SettingsNavigationTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
 
     private val toggled = mutableListOf<String>()
     private val harnesses = mutableListOf<SettingsHarness>()
@@ -60,14 +61,6 @@ class SettingsNavigationTest {
 
     private fun harness(counts: Flow<Map<String, Int>> = flowOf(emptyMap())) =
         SettingsHarness(counts).also { harnesses += it }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        compose.waitForIdle()
-    }
 
     private fun setState(
         sources: List<SourceRow> = emptyList(),

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithText
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.model.HeroItem
 import fr.sygix.sygixos.ui.hero.FakeVideo
 import fr.sygix.sygixos.ui.hero.HeroVideoFactory
@@ -23,8 +24,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.ui.settings.HiddenRow
@@ -38,20 +37,12 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class SettingsEntryTest {
+class SettingsEntryTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
 
     private val hidden = mutableListOf<TvApp>()
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        compose.waitForIdle()
-    }
 
     private fun setupHome(settings: SettingsState? = null) {
         compose.setContent {

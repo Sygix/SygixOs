@@ -14,6 +14,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import fr.sygix.sygixos.R
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
 import fr.sygix.sygixos.model.*
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
@@ -28,8 +29,9 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "fr-w960dp-h540dp-xhdpi")
-class DefaultLauncherPanelTest {
-    @get:Rule val compose = createComposeRule()
+class DefaultLauncherPanelTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget = "setup-panel"
     private val state = mutableStateOf(LauncherSystemState(accessibility = SystemControlState.INACTIVE, overlay = SystemControlState.INACTIVE, defaultLauncher = DefaultLauncherState(snapshot = HomeScreenSnapshot())))
     private val actions = mutableListOf<SetupAction>()
     private fun show(screen: SetupScreen = SetupScreen.CHOICE) {
@@ -37,25 +39,24 @@ class DefaultLauncherPanelTest {
         compose.setContent { SygixOsTheme { Box(Modifier.fillMaxSize()) { DefaultLauncherPanel(state.value, LauncherSystemActions(setup = { actions += it })) } } }
         compose.waitForIdle()
     }
-    private fun key(key: Key) = compose.onNodeWithTag("setup-panel").performKeyInput { pressKey(key) }
 
     @Test fun choiceInitialFocusAndEdgesAreContained() {
         show()
         compose.onNodeWithTag("setup-choice-auto").assertIsFocused()
-        key(Key.DirectionDown); compose.onNodeWithTag("setup-choice-manual").assertIsFocused()
-        key(Key.DirectionDown); key(Key.DirectionDown); compose.onNodeWithTag("setup-later").assertIsFocused()
-        key(Key.DirectionUp); key(Key.DirectionUp); key(Key.DirectionUp)
-        key(Key.DirectionLeft); key(Key.DirectionRight)
+        send(Key.DirectionDown); compose.onNodeWithTag("setup-choice-manual").assertIsFocused()
+        send(Key.DirectionDown); send(Key.DirectionDown); compose.onNodeWithTag("setup-later").assertIsFocused()
+        send(Key.DirectionUp); send(Key.DirectionUp); send(Key.DirectionUp)
+        send(Key.DirectionLeft); send(Key.DirectionRight)
         compose.onNodeWithTag("setup-choice-auto").assertIsFocused()
         compose.onNodeWithTag("setup-mascot").assertExists()
-        key(Key.Back); assertEquals(listOf(SetupAction.BACK), actions)
+        send(Key.Back); assertEquals(listOf(SetupAction.BACK), actions)
     }
 
     @Test fun unavailableChoiceFocusesManualAndAutoDoesNothing() {
         state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(access = AdbAccessState.UNREACHABLE))
         show()
         compose.onNodeWithTag("setup-choice-manual").assertIsFocused()
-        key(Key.DirectionUp); key(Key.DirectionCenter)
+        send(Key.DirectionUp); send(Key.DirectionCenter)
         assertEquals(listOf(SetupAction.NONE), actions)
         compose.onNodeWithTag("setup-choice-auto-state", useUnmergedTree = true).assertTextEquals("Indisponible sur cette TV")
     }
@@ -64,11 +65,11 @@ class DefaultLauncherPanelTest {
         show(SetupScreen.DEBUG)
         compose.onNodeWithTag("setup-debug-open").assertIsFocused()
         compose.onNodeWithTag("setup-debug-step-1").assertExists()
-        key(Key.DirectionUp); key(Key.DirectionDown)
+        send(Key.DirectionUp); send(Key.DirectionDown)
         compose.onNodeWithTag("setup-debug-open").assertIsFocused()
         compose.runOnIdle { state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(screen = SetupScreen.AUTHORIZE, debugEnabled = true)) }
         compose.onNodeWithTag("setup-authorize-continue").assertIsFocused()
-        key(Key.DirectionCenter); assertEquals(listOf(SetupAction.AUTHORIZE), actions)
+        send(Key.DirectionCenter); assertEquals(listOf(SetupAction.AUTHORIZE), actions)
     }
 
     @Test fun rejectedAuthorizationHasErrorAndRetryFocus() {
@@ -76,8 +77,8 @@ class DefaultLauncherPanelTest {
         show(SetupScreen.AUTHORIZE)
         compose.onNodeWithTag("setup-error-title").assertTextEquals("Autorisation refusée")
         compose.onNodeWithTag("setup-authorize-retry").assertIsFocused()
-        key(Key.DirectionLeft); compose.onNodeWithTag("setup-authorize-back").assertIsFocused()
-        key(Key.DirectionLeft); key(Key.DirectionUp); key(Key.DirectionDown)
+        send(Key.DirectionLeft); compose.onNodeWithTag("setup-authorize-back").assertIsFocused()
+        send(Key.DirectionLeft); send(Key.DirectionUp); send(Key.DirectionDown)
         compose.onNodeWithTag("setup-authorize-back").assertIsFocused()
     }
 
@@ -85,22 +86,22 @@ class DefaultLauncherPanelTest {
         show(SetupScreen.DISABLE)
         compose.onNodeWithTag("confirm-disable-cancel").assertIsFocused()
         compose.onNodeWithTag("setup-mascot").assertDoesNotExist()
-        key(Key.DirectionRight); key(Key.DirectionCenter)
+        send(Key.DirectionRight); send(Key.DirectionCenter)
         assertEquals(listOf(SetupAction.DISABLE), actions)
         compose.runOnIdle { state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(screen = SetupScreen.RESTORE)) }
         compose.onNodeWithTag("confirm-restore-accept").assertIsFocused()
-        key(Key.DirectionRight); compose.onNodeWithTag("confirm-restore-accept").assertIsFocused()
+        send(Key.DirectionRight); compose.onNodeWithTag("confirm-restore-accept").assertIsFocused()
     }
 
     @Test fun manualRowsAndOverlayAreOrderedWithVendorUnavailable() {
         state.value = state.value.copy(bootEnabled = true, defaultLauncher = state.value.defaultLauncher.copy(snapshot = HomeScreenSnapshot(vendorManager = true)))
         show(SetupScreen.MANUAL)
         compose.onNodeWithTag("setup-manual-home").assertIsFocused()
-        key(Key.DirectionDown); compose.onNodeWithTag("setup-manual-boot").assertIsFocused()
-        key(Key.DirectionDown); compose.onNodeWithTag("setup-manual-overlay").assertIsFocused()
-        key(Key.DirectionDown); compose.onNodeWithTag("setup-manual-vendor-boot").assertIsFocused()
-        key(Key.DirectionCenter); assertEquals(listOf(SetupAction.NONE), actions)
-        key(Key.DirectionDown); compose.onNodeWithTag("setup-manual-finish").assertIsFocused()
+        send(Key.DirectionDown); compose.onNodeWithTag("setup-manual-boot").assertIsFocused()
+        send(Key.DirectionDown); compose.onNodeWithTag("setup-manual-overlay").assertIsFocused()
+        send(Key.DirectionDown); compose.onNodeWithTag("setup-manual-vendor-boot").assertIsFocused()
+        send(Key.DirectionCenter); assertEquals(listOf(SetupAction.NONE), actions)
+        send(Key.DirectionDown); compose.onNodeWithTag("setup-manual-finish").assertIsFocused()
     }
 
     @Test fun removedOverlayReturnsFocusToBootRow() {
@@ -115,13 +116,13 @@ class DefaultLauncherPanelTest {
         compose.onNodeWithTag("launcher-panel-relaunch").assertIsFocused()
         compose.onNodeWithTag("launcher-panel-restore").assertDoesNotExist()
         compose.runOnIdle { state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(snapshot = HomeScreenSnapshot(stock = mapOf("com.google.android.apps.tv.launcherx" to StockHomeState.DISABLED_USER)))) }
-        key(Key.DirectionDown)
+        send(Key.DirectionDown)
         compose.onNodeWithTag("launcher-panel-restore").assertIsFocused()
     }
 
     @Test fun accessibilityConnectionChangesDoNotStealPanelFocus() {
         show(SetupScreen.PANEL)
-        key(Key.DirectionUp)
+        send(Key.DirectionUp)
         compose.onNodeWithTag("launcher-panel-manual").assertIsFocused()
         compose.runOnIdle { state.value = state.value.copy(accessibility = SystemControlState.PENDING) }
         compose.onNodeWithTag("launcher-panel-manual").assertIsFocused()

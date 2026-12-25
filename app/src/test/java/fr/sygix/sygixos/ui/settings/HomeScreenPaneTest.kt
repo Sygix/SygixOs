@@ -11,12 +11,12 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performKeyInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.model.UpNextPosition
 import fr.sygix.sygixos.ui.home.WithTestArtwork
 import kotlinx.coroutines.flow.first
@@ -31,8 +31,9 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class HomeScreenPaneTest {
-    @get:Rule val compose = createComposeRule()
+class HomeScreenPaneTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget = "settings-screen"
     private val harness = SettingsHarness()
 
     @Before
@@ -44,11 +45,6 @@ class HomeScreenPaneTest {
 
     @After
     fun clear() = harness.clear()
-
-    private fun press(key: Key, tag: String = "settings-screen") {
-        compose.onNodeWithTag(tag).performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
-    }
 
     private fun openPositionList() {
         repeat(2) { press(Key.DirectionDown) }

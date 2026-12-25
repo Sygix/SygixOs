@@ -15,10 +15,9 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.inlineDataStore
 import kotlinx.coroutines.flow.first
@@ -32,18 +31,13 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class LauncherOnboardingFlowTest {
-    @get:Rule val compose = createComposeRule()
+class LauncherOnboardingFlowTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
     @get:Rule val viewModels = LauncherViewModelRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val prefs = LauncherPrefs(inlineDataStore())
     private val gateway = FakeLauncherGateway()
     private var launcher by mutableStateOf<LauncherSystemViewModel?>(null)
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
-    }
 
     private fun onboardingShown() = compose.onAllNodesWithTag("setup-panel").fetchSemanticsNodes().isNotEmpty()
 

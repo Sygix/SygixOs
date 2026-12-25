@@ -10,6 +10,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -18,8 +19,9 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class TrackingModalTest {
-    @get:Rule val compose = createComposeRule()
+class TrackingModalTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget = "fixture-modal"
     private val focus = fr.sygix.sygixos.tracking.TrackingFocusViewModel()
 
     @Test fun modalKeepsDirectionalBoundariesAndBackClosesWithoutAction() {
@@ -61,11 +63,6 @@ class TrackingModalTest {
         compose.onNodeWithTag("fixture-25").assertIsFocused()
         press(Key.Enter)
         assertEquals(25, chosen)
-    }
-
-    private fun press(key: Key) {
-        compose.onNodeWithTag("fixture-modal").performKeyInput { keyDown(key); keyUp(key) }
-        compose.waitForIdle()
     }
 
     @Test fun removedFocusedPlayerUsesNextThenPreviousWithoutEscapingModal() {

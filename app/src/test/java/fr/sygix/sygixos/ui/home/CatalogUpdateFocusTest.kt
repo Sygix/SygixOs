@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.data.Catalog
 import org.junit.Rule
@@ -24,10 +25,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
-class CatalogUpdateFocusTest {
+class CatalogUpdateFocusTest : RemoteKeys {
 
     @get:Rule
-    val compose = createComposeRule()
+    override val compose = createComposeRule()
 
     private var catalog by mutableStateOf(
         catalogOf(
@@ -35,14 +36,6 @@ class CatalogUpdateFocusTest {
             grid = listOf(app("com.a", "Alpha"), app("com.b", "Beta"), app("com.c", "Gamma")),
         ),
     )
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput {
-            keyDown(key)
-            keyUp(key)
-        }
-        compose.waitForIdle()
-    }
 
     private fun longPress() {
         compose.mainClock.autoAdvance = false
