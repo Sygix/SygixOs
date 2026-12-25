@@ -5,8 +5,6 @@
 
 package fr.sygix.sygixos.tracking
 
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -21,10 +19,9 @@ class TrackingUndoDispatchTest {
         TrackingIdentity("betaseries", TrackingType.SHOW, "8"), "Fixture", season = 1, episode = 1, airDate = "2020-01-01")
 
     @Test fun heldOnlyQueueStopsWithoutDispatchingOrRefillingItsReserve() = runTest {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val database = Room.inMemoryDatabaseBuilder(context, TrackingDatabase::class.java).build()
+        val database = trackingDatabase()
         try {
-            val repository = TrackingRepository(database)
+            val repository = TrackingRepository(database, testIo())
             val account = repository.bind("fixture-session", TrackingAccount("fixture", "Fixture"))
             repository.record(account.incarnation, episode, TrackingAction.SEEN, 10_000)
             var calls = 0
@@ -32,11 +29,8 @@ class TrackingUndoDispatchTest {
                 calls++
                 throw TrackingException(TrackingFailure.NETWORK)
             })) { java.time.LocalDate.of(2026, 1, 1) }
-            val store = object : TrackingSessionStore {
-                override suspend fun read() = "fixture-session"
-                override suspend fun write(token: String?) = Unit
-            }
-            val coordinator = TrackingSyncCoordinator(repository, provider, store)
+            val store = MemorySession("fixture-session")
+            val coordinator = TrackingSyncCoordinator(repository, provider, store, testIo())
             assertTrue(coordinator.drain(account.incarnation))
             assertTrue(coordinator.drain(account.incarnation))
             assertEquals(0, calls)
@@ -46,10 +40,9 @@ class TrackingUndoDispatchTest {
     }
 
     @Test fun releasedMovieCanSynchronizeWhileAnEpisodeOfAnotherParentIsHeld() = runTest {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val database = Room.inMemoryDatabaseBuilder(context, TrackingDatabase::class.java).build()
+        val database = trackingDatabase()
         try {
-            val repository = TrackingRepository(database)
+            val repository = TrackingRepository(database, testIo())
             val account = repository.bind("fixture-session", TrackingAccount("fixture", "Fixture"))
             val held = repository.record(account.incarnation, episode, TrackingAction.SEEN, 10_000)
             val movie = TrackingContent(TrackingIdentity("betaseries", TrackingType.MOVIE, "9"), title = "Fixture movie")
@@ -64,11 +57,8 @@ class TrackingUndoDispatchTest {
                     else -> throw AssertionError("A held series must not be requested")
                 }
             })) { java.time.LocalDate.of(2026, 1, 1) }
-            val store = object : TrackingSessionStore {
-                override suspend fun read() = "fixture-session"
-                override suspend fun write(token: String?) = Unit
-            }
-            assertTrue(TrackingSyncCoordinator(repository, provider, store).drain(account.incarnation))
+            val store = MemorySession("fixture-session")
+            assertTrue(TrackingSyncCoordinator(repository, provider, store, testIo()).drain(account.incarnation))
             assertEquals(1, requests.count { it.method == "POST" })
             assertEquals(listOf(held), repository.pending(account.incarnation))
             assertTrue(requests.none { "episodes/" in it.url })

@@ -5,7 +5,6 @@
 
 package fr.sygix.sygixos.tracking
 
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -18,33 +17,25 @@ import java.util.UUID
 class TrackingAccountLifecycleTest {
     @Test fun interruptedPurgeSurvivesRecreationAndCannotRestoreOldAccountOrQueue() = runTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val database = Room.databaseBuilder(context, TrackingDatabase::class.java,
-            context.noBackupFilesDir.resolve("${UUID.randomUUID()}.db").absolutePath).build()
-        val repository = TrackingRepository(database)
+        val database = trackingDatabase()
+        val repository = TrackingRepository(database, testIo())
         val account = repository.bind("fixture-session", TrackingAccount("A", "Example"))
         repository.record(account.incarnation, TrackingContent(TrackingIdentity("betaseries", TrackingType.MOVIE, "1"), title = "Example"), TrackingAction.SEEN)
-        var stored: String? = "fixture-session"
         var failClear = true
-        val session = object : TrackingSessionStore {
-            override suspend fun read() = stored
-            override suspend fun write(token: String?) {
-                if (failClear) throw TrackingException(TrackingFailure.STORAGE)
-                stored = token
-            }
-        }
+        val session = MemorySession("fixture-session", onWrite = { if (failClear) throw TrackingException(TrackingFailure.STORAGE) })
         var cancellations = 0
         val scheduler = object : TrackingWorkScheduler {
             override fun enqueue(incarnation: String) = Unit
             override fun cancel(incarnation: String) { cancellations++ }
         }
         val file = context.noBackupFilesDir.resolve("${UUID.randomUUID()}.purge")
-        val first = TrackingAccountLifecycle(repository, session, scheduler, FileTrackingPurgeMarker(file))
+        val first = TrackingAccountLifecycle(repository, session, scheduler, FileTrackingPurgeMarker(file), testIo())
         first.invalidate()
         assertFalse(first.allowed)
         try { first.recoverPurge(); fail() } catch (error: TrackingException) { assertEquals(TrackingFailure.STORAGE, error.failure) }
         assertTrue(file.exists())
         assertNull(repository.account())
-        val recreated = TrackingAccountLifecycle(repository, session, scheduler, FileTrackingPurgeMarker(file))
+        val recreated = TrackingAccountLifecycle(repository, session, scheduler, FileTrackingPurgeMarker(file), testIo())
         assertFalse(recreated.allowed)
         failClear = false
         assertTrue(recreated.recoverPurge())

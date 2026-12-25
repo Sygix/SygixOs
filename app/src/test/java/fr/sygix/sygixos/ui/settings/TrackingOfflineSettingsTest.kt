@@ -15,7 +15,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
@@ -28,7 +27,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
@@ -36,7 +34,7 @@ class TrackingOfflineSettingsTest : RemoteKeys {
     @get:Rule override val compose = createComposeRule()
 
     @Test fun pendingMovieWithoutAnyCardKeepsSyncFocusAndStatusBackRestoresIt() = runTest {
-        Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))).use { fixture ->
+        fixture().use { fixture ->
             show(fixture)
             fixture.runtime.controller.state.first { it.account != null && !it.loading }
             runCurrent(); compose.waitForIdle()
@@ -61,7 +59,7 @@ class TrackingOfflineSettingsTest : RemoteKeys {
     }
 
     @Test fun accessRefusalKeepsPendingDataAndReconnectionDoesNotDisconnectAccount() = runTest {
-        Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))).use { fixture ->
+        fixture().use { fixture ->
             show(fixture)
             fixture.runtime.controller.state.first { it.account != null && !it.loading }
             runCurrent(); compose.waitForIdle()
@@ -85,7 +83,7 @@ class TrackingOfflineSettingsTest : RemoteKeys {
         val parent = TrackingIdentity("betaseries", TrackingType.SHOW, "show")
         val episodes = (1..6).map { number -> TrackingContent(TrackingIdentity("betaseries", TrackingType.EPISODE, "episode-$number"),
             parent, "Example", season = 1, episode = number, airDate = "2020-01-01") }
-        Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), episodes).use { fixture ->
+        fixture(episodes).use { fixture ->
             show(fixture)
             fixture.runtime.controller.state.first { it.account != null && !it.loading }
             runCurrent(); compose.waitForIdle()
@@ -115,25 +113,24 @@ class TrackingOfflineSettingsTest : RemoteKeys {
         }
     }
 
-    private class Fixture(private val scope: CoroutineScope, private val seed: List<TrackingContent>? = null) : AutoCloseable {
+    private suspend fun TestScope.fixture(seed: List<TrackingContent>? = null): Fixture {
         val movie = TrackingContent(TrackingIdentity("betaseries", TrackingType.MOVIE, "1"), title = "Example")
-        private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        private val database = Room.databaseBuilder(context, TrackingDatabase::class.java,
-            context.noBackupFilesDir.resolve("${UUID.randomUUID()}.db").absolutePath).build()
-        val repository = TrackingRepository(database)
-        val account = runBlocking {
-            repository.bind("fixture-session", TrackingAccount("A", "Example")).also {
-                repository.snapshot(it.incarnation, 0, TrackingSnapshot(seed ?: listOf(movie)))
-            }
-        }
+        val database = trackingDatabase()
+        val repository = TrackingRepository(database, testIo()) { WALL_CLOCK }
+        val account = repository.bind("fixture-session", TrackingAccount("A", "Example"))
+        repository.snapshot(account.incarnation, 0, TrackingSnapshot(seed ?: listOf(movie)))
+        return Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), testIo(), { testScheduler.currentTime }, database, repository, account, movie)
+    }
+
+    private class Fixture(private val scope: CoroutineScope, io: CoroutineDispatcher, clock: () -> Long,
+        private val database: TrackingDatabase, val repository: TrackingRepository, val account: StoredTrackingAccount, val movie: TrackingContent) : AutoCloseable {
         private val harness = SettingsHarness()
         private val store = ViewModelStore()
-        val runtime = TrackingRuntime(context, harness.repo, scope,
+        val runtime = TrackingRuntime(ApplicationProvider.getApplicationContext(), harness.repo, scope,
             transport = TrackingTransport { throw TrackingException(TrackingFailure.NETWORK) },
-            sessionStore = object : TrackingSessionStore {
-                override suspend fun read() = "fixture-session"
-                override suspend fun write(token: String?) = Unit
-            }, preferences = TrackingPreferencesFixture(), configurationFile = null, identityFile = null,
+            sessionStore = MemorySession("fixture-session"), preferences = TrackingPreferencesFixture(),
+            clock = clock, nanoTime = { clock() * 1_000_000 }, wallClock = { WALL_CLOCK },
+            parserDispatcher = io, io = io, configurationFile = null, identityFile = null,
             repository = repository, scheduler = object : TrackingWorkScheduler {
                 override fun enqueue(incarnation: String) = Unit
                 override fun cancel(incarnation: String) = Unit
@@ -145,4 +142,6 @@ class TrackingOfflineSettingsTest : RemoteKeys {
         init { runtime.actions.setSettingsOpen(true); runtime.controller.restore() }
         override fun close() { store.clear(); scope.cancel(); database.close(); harness.clear() }
     }
+
+    private companion object { const val WALL_CLOCK = 1_800_000_000_000L }
 }

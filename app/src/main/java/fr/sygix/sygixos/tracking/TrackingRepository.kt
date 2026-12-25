@@ -9,7 +9,7 @@ import androidx.room.withTransaction
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -22,7 +22,11 @@ data class TrackingRepositoryView(
     val undoContexts: List<StoredTrackingUndo> = emptyList(),
 )
 
-class TrackingRepository(private val database: TrackingDatabase, private val clock: () -> Long = System::currentTimeMillis) {
+class TrackingRepository(
+    private val database: TrackingDatabase,
+    private val io: CoroutineDispatcher,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
     private val dao = database.tracking()
     private val departureGate = Any()
     private var binding: Pair<String, String>? = null
@@ -38,7 +42,7 @@ class TrackingRepository(private val database: TrackingDatabase, private val clo
                 TrackingRepositoryView(account, contents, intents.size, dao.reserves(account.incarnation).any { it.needsFill || !it.complete },
                     contents.filter { it.identity.storageKey in intents }.map { it.identity }.toSet(), dao.undoContexts(account.incarnation))
             }) }
-    }.flowOn(Dispatchers.IO)
+    }.flowOn(io)
 
     suspend fun restore(token: String): StoredTrackingAccount? = database.withTransaction {
         dao.account()?.takeIf { it.sessionHash == hash(token) }?.also { account ->

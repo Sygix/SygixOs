@@ -5,8 +5,6 @@
 
 package fr.sygix.sygixos.tracking
 
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -19,17 +17,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class TraktWorkerIntegrationTest {
     @Test fun rotatedSessionKeepsItsQueueAndAnUncertainMovieRemovalCompletesOnlyItsMissingWatchlistStep() = runTest {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val database = Room.inMemoryDatabaseBuilder(context, TrackingDatabase::class.java).build()
+        val database = trackingDatabase()
         try {
             val dispatcher = UnconfinedTestDispatcher(testScheduler)
             fun now() = 1_800_000_000_000L + testScheduler.currentTime
             val original = TraktSessionEnvelope.create("a".repeat(64), "fixture-old-access", "fixture-old-refresh", now() - 1).encode()
-            var saved: String? = original
-            val store = CoordinatedTrackingSessionStore(object : TrackingSessionStore {
-                override suspend fun read() = saved
-                override suspend fun write(token: String?) { saved = token }
-            })
+            val session = MemorySession(original)
+            val store = CoordinatedTrackingSessionStore(session)
             var refreshes = 0
             var removals = 0
             var additions = 0
@@ -64,19 +58,19 @@ class TraktWorkerIntegrationTest {
                     else -> error("Unexpected Trakt worker fixture endpoint")
                 }
             }
-            val repository = TrackingRepository(database, ::now)
+            val repository = TrackingRepository(database, testIo(), ::now)
             val account = repository.bind(original, TrackingAccount("trakt:fixture-account", "Fixture"))
             val movie = TrackingContent(TrackingIdentity("trakt", TrackingType.MOVIE, "7"), title = "Fixture", seen = true, movieState = 1)
             repository.record(account.incarnation, movie, TrackingAction.UNSEEN)
             val api = TraktApi(transport, TraktConfigurationSource(transport, null, ::now, dispatcher), store, dispatcher, ::now)
             val provider = TraktProvider(api, ::now)
-            fun coordinator() = TrackingSyncCoordinator(repository, provider, store, clock = ::now)
+            fun coordinator() = TrackingSyncCoordinator(repository, provider, store, testIo(), clock = ::now)
             assertFalse(coordinator().drain(account.incarnation))
             assertEquals("failure=${repository.account()?.failure}; requests=$requested", 1, refreshes)
             assertEquals(1, removals)
             assertEquals(0, additions)
             assertTrue(repository.pending(account.incarnation).single().possiblySent)
-            assertEquals(account.incarnation, repository.restore(saved!!)?.incarnation)
+            assertEquals(account.incarnation, repository.restore(session.value!!)?.incarnation)
             reconciliationFails = false
             assertTrue(coordinator().drain(account.incarnation))
             assertEquals(1, refreshes)

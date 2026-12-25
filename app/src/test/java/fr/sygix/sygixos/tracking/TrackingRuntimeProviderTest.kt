@@ -115,7 +115,7 @@ class TrackingRuntimeProviderTest {
                     else -> error("Unexpected provider fixture endpoint")
                 })
             }, sessionStore = session, preferences = preferences, clock = clock, wallClock = ::now, nanoTime = { clock() * 1_000_000 },
-            parserDispatcher = dispatcher,
+            parserDispatcher = dispatcher, io = dispatcher,
             configurationFile = null, identityFile = null)
         override fun close() { harness.clear() }
     }
