@@ -10,11 +10,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.SQLException
+import android.util.Log
 import androidx.core.content.ContextCompat
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import java.io.IOException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -81,7 +85,10 @@ open class SygixOsApp : Application(), ImageLoaderFactory, fr.sygix.sygixos.data
     val updatePrefs: UpdatePrefs by lazy { UpdatePrefs(this) }
     val updateRepository: UpdateRepository by lazy { createUpdateRepository() }
     val mascotAnimation: RawMascotAnimationSource by lazy { RawMascotAnimationSource(resources) }
-    private val appScope = CoroutineScope(SupervisorJob() + applicationDispatcher)
+    internal val appScope = CoroutineScope(SupervisorJob() + applicationDispatcher + CoroutineExceptionHandler { _, failure ->
+        if (failure !is IOException && failure !is SQLException) throw failure
+        Log.w("SygixOs", "cause=storage-failed", failure)
+    })
     val tracking by lazy { fr.sygix.sygixos.tracking.TrackingRuntime(this, appCatalogRepository, appScope,
         onArtwork = { items -> programArtwork.confirm("tracking", items) }, onIdentities = launcherPrefs::enrich) }
     private val userAgentValue by lazy {
