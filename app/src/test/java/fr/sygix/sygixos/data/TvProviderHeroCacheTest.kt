@@ -11,11 +11,13 @@ import android.media.tv.TvContract.PreviewPrograms as P
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.sygixos.domain.ArtworkAge
 import fr.sygix.sygixos.model.HeroItem
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -52,18 +54,17 @@ class TvProviderHeroCacheTest {
         }
     }
 
-    private fun source(store: HeroProgramSnapshots, installed: Boolean = true, onSnapshot: suspend (String, List<HeroItem>) -> Unit = { _, _ -> },
+    private fun source(store: HeroProgramSnapshots?, installed: Boolean = true, onSnapshot: suspend (String, List<HeroItem>) -> Unit = { _, _ -> }, queries: ProviderQueries = threadedQueries(),
         query: (android.net.Uri, Array<String>) -> MatrixCursor?) = TvProviderHeroSource(context, clock = now::get, installed = { installed },
-        onSnapshot = onSnapshot, query = { uri, projection, _ -> query(uri, projection) }, queries = threadedQueries(), io = Dispatchers.Unconfined, store = store)
+        onSnapshot = onSnapshot, query = { uri, projection, _ -> query(uri, projection) }, queries = queries, io = Dispatchers.Unconfined, store = store)
 
-    @Test fun bothTablesAreReadAtTheSameTime() = runBlocking {
-        val entered = CountDownLatch(2)
-        val read = source(RoomStore()) { _, projection ->
-            entered.countDown()
-            check(entered.await(5, TimeUnit.SECONDS)) { "tables read one after the other" }
-            preview(projection)
-        }.read()
-        assertEquals(emptyList<Throwable>(), read.errors)
+    @Test fun bothTablesAreReadAtTheSameTime() = runTest {
+        val held = HeldReads(StandardTestDispatcher(testScheduler)).apply { holding = true }
+        val reading = async { source(store = null, queries = ProviderQueries(ArtworkScheduler(3, 32, held.executors))) { _, projection -> preview(projection) }.read() }
+        runCurrent()
+        assertEquals(2, held.waiting)
+        held.release()
+        assertEquals(emptyList<Throwable>(), reading.await().errors)
     }
 
     @Test fun aNewProcessShowsTheLastConfirmedProgramsUntilTheyExpireOrTheirAppIsGone() = runBlocking {
