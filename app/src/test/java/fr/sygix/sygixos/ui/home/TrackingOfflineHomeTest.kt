@@ -12,8 +12,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.domain.UpNextContent
@@ -29,7 +27,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
@@ -142,10 +139,8 @@ class TrackingOfflineHomeTest : RemoteKeys {
     }
 
     private suspend fun fixture(test: TestScope, seed: List<TrackingContent>): Fixture {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val database = Room.databaseBuilder(context, TrackingDatabase::class.java,
-            context.noBackupFilesDir.resolve("${UUID.randomUUID()}.db").absolutePath).build()
-        val repository = TrackingRepository(database) { 1_800_000_000_000L }
+        val database = test.trackingDatabase()
+        val repository = TrackingRepository(database, test.testIo()) { 1_800_000_000_000L }
         val account = repository.bind("fixture-token", TrackingAccount("1", "Fixture"))
         repository.snapshot(account.incarnation, 0, TrackingSnapshot(seed))
         val scope = CoroutineScope(test.backgroundScope.coroutineContext + UnconfinedTestDispatcher(test.testScheduler))

@@ -89,7 +89,7 @@ open class SygixOsApp : Application(), ImageLoaderFactory, fr.sygix.sygixos.data
         if (failure !is IOException && failure !is SQLException) throw failure
         Log.w("SygixOs", "cause=storage-failed", failure)
     })
-    val tracking by lazy { fr.sygix.sygixos.tracking.TrackingRuntime(this, appCatalogRepository, appScope,
+    val tracking by lazy { fr.sygix.sygixos.tracking.TrackingRuntime(this, appCatalogRepository, appScope, Dispatchers.IO,
         onArtwork = { items -> programArtwork.confirm("tracking", items) }, onIdentities = launcherPrefs::enrich) }
     private val userAgentValue by lazy {
         "SygixOs/${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()}"

@@ -373,7 +373,7 @@ class TrackingSettingsTest : RemoteKeys {
                     else -> error("Unexpected fixture endpoint")
                 }
             }, sessionStore = session, preferences = preferences, clock = clock, nanoTime = { clock() * 1_000_000 }, wallClock = { 1_800_000_000_000L },
-            parserDispatcher = dispatcher, configurationFile = null)
+            parserDispatcher = dispatcher, io = dispatcher, configurationFile = null)
         val viewModel = ViewModelProvider(store, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = TrackingViewModel(runtime) {} as T

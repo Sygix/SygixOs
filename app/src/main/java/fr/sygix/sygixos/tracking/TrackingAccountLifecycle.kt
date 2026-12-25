@@ -7,7 +7,7 @@ package fr.sygix.sygixos.tracking
 
 import android.util.AtomicFile
 import java.io.File
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -37,6 +37,7 @@ class TrackingAccountLifecycle(
     private val session: TrackingSessionStore,
     private val scheduler: TrackingWorkScheduler,
     private val marker: TrackingPurgeMarker,
+    private val io: CoroutineDispatcher,
 ) {
     @Volatile private var invalidated = marker.present
     val allowed: Boolean get() = !invalidated
@@ -51,7 +52,7 @@ class TrackingAccountLifecycle(
         block()
     }
 
-    suspend fun recoverPurge(): Boolean = withContext(Dispatchers.IO) { startupMutex.withLock {
+    suspend fun recoverPurge(): Boolean = withContext(io) { startupMutex.withLock {
         if (invalidated) {
             repository.account()?.let { scheduler.cancel(it.incarnation) }
             repository.purge()

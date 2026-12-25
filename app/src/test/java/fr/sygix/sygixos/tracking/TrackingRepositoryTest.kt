@@ -5,12 +5,10 @@
 
 package fr.sygix.sygixos.tracking
 
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -24,13 +22,11 @@ class TrackingRepositoryTest {
     private val show = TrackingIdentity("betaseries", TrackingType.SHOW, "show")
     private fun episode(number: Int) = TrackingContent(TrackingIdentity("betaseries", TrackingType.EPISODE, "e$number"), show,
         "Example", season = if (number <= 3) 1 else 2, episode = if (number <= 3) number else number - 3, airDate = "2020-01-01")
-    private fun database(name: String) = Room.databaseBuilder(context, TrackingDatabase::class.java,
-        context.noBackupFilesDir.resolve(name).absolutePath).addMigrations(TrackingDatabase.MIGRATION_1_2, TrackingDatabase.MIGRATION_2_3, TrackingDatabase.MIGRATION_3_4).build()
 
     @Test fun newlyRecordedMarkCannotBeSentWhileUndoIsAvailableEvenAfterRestart() = runTest {
         val name = "${UUID.randomUUID()}.db"
-        var db = database(name)
-        var repository = TrackingRepository(db)
+        var db = trackingDatabase(name)
+        var repository = TrackingRepository(db, testIo())
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         val intent = repository.record(account.incarnation, episode(1), TrackingAction.SEEN, undoRemainingMillis = 10_000)
         assertFalse(repository.markSent(intent))
@@ -38,8 +34,8 @@ class TrackingRepositoryTest {
         assertTrue(repository.contents(account.incarnation).any { it.identity == episode(1).identity })
         assertTrue(repository.updateUndoRemaining(account.incarnation, intent.key, intent.revision, 7_000))
         db.close()
-        db = database(name)
-        repository = TrackingRepository(db)
+        db = trackingDatabase(name)
+        repository = TrackingRepository(db, testIo())
         assertFalse(repository.markSent(intent))
         assertFalse(repository.pending(account.incarnation).single().possiblySent)
         assertEquals(7_000L, repository.undoContext(account.incarnation, intent.key, intent.revision)?.remainingMillis)
@@ -51,8 +47,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun undoRestoresPreviousPossiblySentRevisionAndExpirationReleasesExactlyOnce() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db)
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo())
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         val old = repository.record(account.incarnation, episode(1), TrackingAction.SEEN)
         assertTrue(repository.markSent(old))
@@ -69,8 +65,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun confirmationOfPreviousRevisionWhileNewRevisionIsHeldIsNotRestoredOnUndo() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db)
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo())
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         val old = repository.record(account.incarnation, episode(1), TrackingAction.SEEN)
         assertTrue(repository.markSent(old))
@@ -83,35 +79,37 @@ class TrackingRepositoryTest {
     }
 
     @Test fun cancellationAndExpirationHaveOneDurableWinner() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db)
-        val account = repository.bind("session", TrackingAccount("A", "Example"))
-        val held = repository.record(account.incarnation, episode(1), TrackingAction.SEEN, undoRemainingMillis = 10_000)
-        val outcomes = coroutineScope {
-            val cancel = async(Dispatchers.IO) { repository.undo(held, episode(1)) }
-            val release = async(Dispatchers.IO) { repository.releaseUndo(account.incarnation, held.key, held.revision) }
-            cancel.await() to release.await()
+        for (cancelFirst in listOf(true, false)) {
+            val db = trackingDatabase()
+            val repository = TrackingRepository(db, testIo())
+            val account = repository.bind("session", TrackingAccount("A", "Example"))
+            val held = repository.record(account.incarnation, episode(1), TrackingAction.SEEN, undoRemainingMillis = 10_000)
+            val cancel = async(start = CoroutineStart.LAZY) { repository.undo(held, episode(1)) }
+            val release = async(start = CoroutineStart.LAZY) { repository.releaseUndo(account.incarnation, held.key, held.revision) }
+            (if (cancelFirst) listOf(cancel, release) else listOf(release, cancel)).forEach { it.start() }
+            val outcomes = cancel.await() to release.await()
+            assertEquals(cancelFirst, outcomes.first)
+            assertTrue(outcomes.first xor outcomes.second)
+            assertNull(repository.undoContext(account.incarnation, held.key, held.revision))
+            assertEquals(outcomes.second, repository.pending(account.incarnation).singleOrNull()?.undoHeld == false)
+            db.close()
         }
-        assertTrue(outcomes.first xor outcomes.second)
-        assertNull(repository.undoContext(account.incarnation, held.key, held.revision))
-        assertEquals(outcomes.second, repository.pending(account.incarnation).singleOrNull()?.undoHeld == false)
-        db.close()
     }
 
     @Test fun offlineRestartRetainsSixIndividualIntentsAndAccount() = runTest {
         val name = "${UUID.randomUUID()}.db"
-        var db = database(name)
-        var repository = TrackingRepository(db) { 1000L }
+        var db = trackingDatabase(name)
+        var repository = TrackingRepository(db, testIo()) { 1000L }
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         repository.snapshot(account.incarnation, 0, TrackingSnapshot((1..6).map(::episode)))
         db.close()
-        db = database(name)
-        repository = TrackingRepository(db) { 2000L }
+        db = trackingDatabase(name)
+        repository = TrackingRepository(db, testIo()) { 2000L }
         for (number in 1..6) {
             repository.record(account.incarnation, episode(number), TrackingAction.SEEN)
             db.close()
-            db = database(name)
-            repository = TrackingRepository(db) { 2000L }
+            db = trackingDatabase(name)
+            repository = TrackingRepository(db, testIo()) { 2000L }
             val projected = repository.view.first { it.account != null }
             assertEquals(number, projected.pending)
             assertEquals(if (number < 6) episode(number + 1).identity else null,
@@ -126,8 +124,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun oldConfirmationAndRefreshCannotEraseNewIntent() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db) { 1000L }
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo()) { 1000L }
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         repository.snapshot(account.incarnation, 0, TrackingSnapshot(listOf(episode(1))))
         val first = repository.record(account.incarnation, episode(1), TrackingAction.SEEN)
@@ -141,8 +139,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun undoBeforeSendDropsIntentButUndoAfterSendRecordsExactMovieState() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db) { 1000L }
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo()) { 1000L }
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         val movie = TrackingContent(TrackingIdentity("betaseries", TrackingType.MOVIE, "movie"), title = "Example", movieState = 2)
         val first = repository.record(account.incarnation, movie, TrackingAction.UNSEEN)
@@ -156,8 +154,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun differentTokenCannotRestoreOldCacheAndDifferentAccountPurgesIntents() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db) { 1000L }
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo()) { 1000L }
         val first = repository.bind("one", TrackingAccount("A", "Example"))
         repository.record(first.incarnation, episode(1), TrackingAction.SEEN)
         assertNull(repository.restore("two"))
@@ -169,8 +167,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun cleanupKeepsUndoAndLocalProofThenDeletesReleasedConsumedRows() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db) { 1000L }
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo()) { 1000L }
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         repository.snapshot(account.incarnation, 0, TrackingSnapshot((1..6).map(::episode)))
         val intent = repository.record(account.incarnation, episode(1), TrackingAction.SEEN)
@@ -187,13 +185,13 @@ class TrackingRepositoryTest {
 
     @Test fun unsupportedSchemaUpgradeFailsWithoutDestroyingPendingIntents() = runTest {
         val name = "${UUID.randomUUID()}.db"
-        var db = database(name)
-        val repository = TrackingRepository(db)
+        var db = trackingDatabase(name)
+        val repository = TrackingRepository(db, testIo())
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         repository.record(account.incarnation, episode(1), TrackingAction.SEEN)
         db.openHelper.writableDatabase.version = 99
         db.close()
-        db = database(name)
+        db = trackingDatabase(name)
         try { db.tracking().account(); fail() } catch (_: IllegalStateException) { }
         db.close()
         val raw = android.database.sqlite.SQLiteDatabase.openDatabase(context.noBackupFilesDir.resolve(name).absolutePath, null,
@@ -203,8 +201,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun confirmedMovieIsDeletedOnlyAfterUndoAndLocalReferencesAreReleased() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db)
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo())
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         val movie = TrackingContent(TrackingIdentity("betaseries", TrackingType.MOVIE, "movie"), title = "Example")
         val intent = repository.record(account.incarnation, movie, TrackingAction.SEEN)
@@ -219,8 +217,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun parentArchiveRemovalAndUndoApplyToTheEntireSixEpisodeReserve() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db)
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo())
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         repository.snapshot(account.incarnation, 0, TrackingSnapshot((1..6).map { episode(it).copy(archived = false) }))
         repository.record(account.incarnation, episode(6), TrackingAction.SEEN)
@@ -236,8 +234,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun oldSnapshotCannotClearARefillRequestedByAnOverlappingLocalIntent() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db)
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo())
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         val snapshot = TrackingSnapshot((1..6).map(::episode))
         repository.snapshot(account.incarnation, 0, snapshot)
@@ -254,8 +252,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun completeAbsenceRemovesObsoleteReserveWithoutUsingPartialAbsenceAsProof() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db)
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo())
         val account = repository.bind("session", TrackingAccount("A", "Example"))
         repository.snapshot(account.incarnation, 0, TrackingSnapshot((1..6).map(::episode), TrackingFailure.INCOMPLETE))
         repository.snapshot(account.incarnation, repository.account()!!.revision, TrackingSnapshot(emptyList(), TrackingFailure.INCOMPLETE))
@@ -267,11 +265,8 @@ class TrackingRepositoryTest {
         val provider = BetaSeriesProvider(trackingApi(TrackingTransport { calls++; error("Empty work must not call the network") })) {
             java.time.LocalDate.of(2026, 1, 1)
         }
-        val session = object : TrackingSessionStore {
-            override suspend fun read() = "session"
-            override suspend fun write(token: String?) = Unit
-        }
-        assertTrue(TrackingSyncCoordinator(repository, provider, session).drain(account.incarnation))
+        val session = MemorySession("session")
+        assertTrue(TrackingSyncCoordinator(repository, provider, session, testIo()).drain(account.incarnation))
         assertEquals(0, calls)
         db.close()
     }
@@ -298,7 +293,7 @@ class TrackingRepositoryTest {
         raw.execSQL("INSERT INTO tracking_reserve VALUES(?, ?, 0, 1)", arrayOf("incarnation", show.storageKey))
         raw.version = 1
         raw.close()
-        val migrated = Room.databaseBuilder(context, TrackingDatabase::class.java, path).addMigrations(TrackingDatabase.MIGRATION_1_2, TrackingDatabase.MIGRATION_2_3, TrackingDatabase.MIGRATION_3_4).build()
+        val migrated = trackingDatabase(name)
         assertEquals("A", migrated.tracking().account()?.accountId)
         assertEquals(1234L, migrated.tracking().account()?.snapshotAt)
         assertTrue(migrated.tracking().intents("incarnation").single().possiblySent)
@@ -331,9 +326,9 @@ class TrackingRepositoryTest {
         raw.execSQL("INSERT INTO tracking_undo VALUES('incarnation', 'episode', 7, 5000, ?, NULL, NULL, NULL, NULL)", arrayOf(TrackingContentCodec.encode(episode(1))))
         raw.version = 3
         raw.close()
-        val migrated = database(name)
+        val migrated = trackingDatabase(name)
         try {
-            val repository = TrackingRepository(migrated)
+            val repository = TrackingRepository(migrated, testIo())
             assertEquals(TrackingFailure.INCOMPLETE.name, repository.account()!!.snapshotFailure)
             repository.failure("incarnation", null)
             assertEquals(TrackingFailure.INCOMPLETE.name, repository.account()!!.failure)
@@ -343,9 +338,9 @@ class TrackingRepositoryTest {
     }
 
     @Test fun reserveReconciliationProtectsPendingReferencedAndNewerEntriesAndNeverPurgesPartialResults() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
+        val db = trackingDatabase()
         try {
-            val repository = TrackingRepository(db)
+            val repository = TrackingRepository(db, testIo())
             val account = repository.bind("session", TrackingAccount("A", "Fixture"))
             repository.snapshot(account.incarnation, 0, TrackingSnapshot((1..6).map(::episode)))
             repository.references(account.incarnation, "local", setOf(episode(1).identity))
@@ -361,9 +356,9 @@ class TrackingRepositoryTest {
     }
 
     @Test fun successfulSnapshotDoesNotHidePendingSynchronizationFailure() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
+        val db = trackingDatabase()
         try {
-            val repository = TrackingRepository(db)
+            val repository = TrackingRepository(db, testIo())
             val account = repository.bind("session", TrackingAccount("A", "Fixture"))
             repository.failure(account.incarnation, TrackingFailure.NETWORK)
             repository.snapshot(account.incarnation, 0, TrackingSnapshot(listOf(episode(1))))
@@ -395,7 +390,7 @@ class TrackingRepositoryTest {
         raw.execSQL("INSERT INTO tracking_reserve VALUES(?, ?, 0, 1, 4)", arrayOf("incarnation", show.storageKey))
         raw.version = 2
         raw.close()
-        val migrated = database(name)
+        val migrated = trackingDatabase(name)
         assertEquals(7L, migrated.tracking().account()?.revision)
         assertEquals(7L, migrated.tracking().intents("incarnation").single().revision)
         assertTrue(migrated.tracking().intents("incarnation").single().possiblySent)
@@ -407,8 +402,8 @@ class TrackingRepositoryTest {
     }
 
     @Test fun oldBindingCannotRecordAccessFailureOrBackoffAfterSameAccountRenewal() = runTest {
-        val db = database("${UUID.randomUUID()}.db")
-        val repository = TrackingRepository(db)
+        val db = trackingDatabase()
+        val repository = TrackingRepository(db, testIo())
         val first = repository.bind("old-session", TrackingAccount("A", "Example"))
         repository.record(first.incarnation, episode(1), TrackingAction.SEEN)
         val renewed = repository.bind("new-session", TrackingAccount("A", "Example"))

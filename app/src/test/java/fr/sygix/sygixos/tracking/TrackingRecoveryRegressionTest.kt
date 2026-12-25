@@ -5,8 +5,6 @@
 
 package fr.sygix.sygixos.tracking
 
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -26,9 +24,9 @@ class TrackingRecoveryRegressionTest {
         val api = BetaSeriesApi(transport, BetaSeriesConfigurationSource(transport, null, { 0 }, Dispatchers.Unconfined), Dispatchers.Unconfined)
         val snapshot = BetaSeriesProvider(api) { java.time.LocalDate.of(2026, 1, 1) }.snapshot("fixture")
         assertEquals(TrackingFailure.INCOMPLETE, snapshot.failure)
-        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), TrackingDatabase::class.java).build()
+        val db = trackingDatabase()
         try {
-            val repository = TrackingRepository(db)
+            val repository = TrackingRepository(db, testIo())
             val account = repository.bind("fixture", TrackingAccount("A", "Fixture"))
             repository.snapshot(account.incarnation, 0, snapshot)
             assertTrue(repository.reserves(account.incarnation).isEmpty())
@@ -38,10 +36,7 @@ class TrackingRecoveryRegressionTest {
 
     @Test fun undatedFutureEpisodeDoesNotDiscardAiredTraktEpisode() = runTest {
         val raw = TraktSessionEnvelope("client", "fixture-access", "fixture-refresh", Long.MAX_VALUE, "binding").encode()
-        val store = CoordinatedTrackingSessionStore(object : TrackingSessionStore {
-            override suspend fun read() = raw
-            override suspend fun write(token: String?) = Unit
-        })
+        val store = CoordinatedTrackingSessionStore(MemorySession(raw))
         val transport = TrackingTransport { request ->
             TrackingResponse(200, when {
                 "sync/watchlist/shows" in request.url -> """[{"show":{"title":"Fixture","ids":{"trakt":42}}}]"""
@@ -73,9 +68,9 @@ class TrackingRecoveryRegressionTest {
     }
 
     @Test fun completeReserveReplacesStaleUnseenCandidates() = runTest {
-        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), TrackingDatabase::class.java).build()
+        val db = trackingDatabase()
         try {
-            val repository = TrackingRepository(db)
+            val repository = TrackingRepository(db, testIo())
             val account = repository.bind("fixture", TrackingAccount("A", "Fixture"))
             val parent = TrackingIdentity("betaseries", TrackingType.SHOW, "1")
             fun episode(number: Int) = TrackingContent(TrackingIdentity("betaseries", TrackingType.EPISODE, "$number"), parent,
@@ -97,9 +92,9 @@ class TrackingRecoveryRegressionTest {
     }
 
     @Test fun successfulReserveDoesNotClearUnrecoveredSnapshotFailure() = runTest {
-        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), TrackingDatabase::class.java).build()
+        val db = trackingDatabase()
         try {
-            val repository = TrackingRepository(db)
+            val repository = TrackingRepository(db, testIo())
             val account = repository.bind("fixture", TrackingAccount("A", "Fixture"))
             val episode = TrackingContent(TrackingIdentity("betaseries", TrackingType.EPISODE, "1"),
                 TrackingIdentity("betaseries", TrackingType.SHOW, "10"), "Fixture", season = 1, episode = 1, airDate = "2020-01-01")
@@ -110,11 +105,8 @@ class TrackingRecoveryRegressionTest {
             val provider = object : TrackingContentProvider by beta {
                 override suspend fun reserve(token: String, content: TrackingContent, desired: Map<String, Int>) = listOf(episode)
             }
-            val store = object : TrackingSessionStore {
-                override suspend fun read() = "fixture"
-                override suspend fun write(token: String?) = Unit
-            }
-            assertTrue(TrackingSyncCoordinator(repository, provider, store).drain(account.incarnation))
+            val store = MemorySession("fixture")
+            assertTrue(TrackingSyncCoordinator(repository, provider, store, testIo()).drain(account.incarnation))
             assertEquals(TrackingFailure.INCOMPLETE.name, repository.account()!!.failure)
             repository.snapshot(account.incarnation, repository.account()!!.revision, TrackingSnapshot(listOf(episode)))
             assertNull(repository.account()!!.failure)

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.map
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class TrackingRuntime(context: Context, catalog: AppCatalogRepository, scope: CoroutineScope,
+    io: kotlinx.coroutines.CoroutineDispatcher,
     private val onArtwork: suspend (List<Pair<fr.sygix.sygixos.model.ProgramArtwork, String>>) -> Unit = {},
     private val onIdentities: suspend (List<fr.sygix.sygixos.domain.UpNextIdentityLink>) -> Unit = {},
     transport: TrackingTransport = BoundedTrackingTransport(TrackingHttpsTransport()),
@@ -49,7 +50,7 @@ class TrackingRuntime(context: Context, catalog: AppCatalogRepository, scope: Co
     private val traktProvider = durable?.traktProvider ?: TraktProvider(traktApi, wallClock)
     val provider = TrackingProviderRegistry(betaProvider, traktProvider) { actualProvider.value ?: chosenProvider.value }
     val readers = combine(preferences.players, catalog.allApps) { preferences, installed ->
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        kotlinx.coroutines.withContext(io) {
             val selected = preferences.values.toSet()
             installed.filter { it.packageName in selected }.associate { app ->
                 app.packageName to fr.sygix.sygixos.model.UpNextSourceEntry(app.packageName, app.label,

@@ -16,7 +16,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -45,13 +45,14 @@ class TrackingSyncCoordinator(
     private val repository: TrackingRepository,
     private val provider: TrackingContentProvider,
     private val store: TrackingSessionStore,
+    private val io: CoroutineDispatcher,
     private val allowed: (String) -> Boolean = { true },
     private val clock: () -> Long = System::currentTimeMillis,
     private val departure: (String, String, () -> Unit) -> Unit = repository::depart,
 ) {
     private val mutex = Mutex()
 
-    suspend fun drain(incarnation: String): Boolean = withContext(Dispatchers.IO) { mutex.withLock {
+    suspend fun drain(incarnation: String): Boolean = withContext(io) { mutex.withLock {
         withTimeoutOrNull(180_000) {
             var capturedToken: String? = null
             try {
@@ -130,34 +131,6 @@ class TrackingSyncCoordinator(
     private suspend fun valid(incarnation: String, token: String) = allowed(incarnation) && repository.restore(token)?.let {
         it.incarnation == incarnation && !it.accessDenied
     } == true
-}
-
-class TrackingSyncServices private constructor(context: Context) {
-    val repository = TrackingRepository(TrackingDatabase.open(context))
-    val session = CoordinatedTrackingSessionStore(KeystoreTrackingSession(context))
-    val scheduler: TrackingWorkScheduler = AndroidTrackingScheduler(context)
-    private val lifecycle = TrackingAccountLifecycle(repository, session, scheduler,
-        FileTrackingPurgeMarker(context.noBackupFilesDir.resolve("tracking-invalidated")))
-    private val transport = BoundedTrackingTransport(TrackingHttpsTransport())
-    internal val api = BetaSeriesApi(transport, BetaSeriesConfigurationSource(transport,
-        context.noBackupFilesDir.resolve("tracking-configuration"), System::currentTimeMillis, Dispatchers.Default))
-    internal val betaProvider = BetaSeriesProvider(api) { java.time.LocalDate.now() }
-    internal val traktApi = TraktApi(transport, TraktConfigurationSource(transport,
-        context.noBackupFilesDir.resolve("tracking-configuration-trakt"), System::currentTimeMillis, Dispatchers.Default), session)
-    internal val traktProvider = TraktProvider(traktApi)
-    val provider = TrackingProviderRegistry(betaProvider, traktProvider)
-    val coordinator = TrackingSyncCoordinator(repository, provider, session, allowed = { lifecycle.allowed },
-        departure = { incarnation, token, block -> lifecycle.depart { repository.depart(incarnation, token, block) } })
-
-    fun invalidate() = lifecycle.invalidate()
-    suspend fun recoverPurge(): Boolean = lifecycle.recoverPurge()
-
-    companion object {
-        @Volatile private var instance: TrackingSyncServices? = null
-        fun get(context: Context): TrackingSyncServices = instance ?: synchronized(this) {
-            instance ?: TrackingSyncServices(context.applicationContext).also { instance = it }
-        }
-    }
 }
 
 class TrackingSyncWorker internal constructor(context: Context, parameters: WorkerParameters,
