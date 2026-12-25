@@ -38,17 +38,13 @@ android {
         versionName = ciVersion ?: "0.1.0"
     }
 
+    val storePath = System.getenv("SYGIXOS_STORE_FILE")
     signingConfigs {
-        create("release") {
-            val storePath = System.getenv("SYGIXOS_STORE_FILE")
-            if (storePath != null) {
-                storeFile = file(storePath)
-                storePassword = System.getenv("SYGIXOS_STORE_PASSWORD")
-                keyAlias = System.getenv("SYGIXOS_KEY_ALIAS")
-                keyPassword = System.getenv("SYGIXOS_KEY_PASSWORD")
-            } else {
-                initWith(getByName("debug"))
-            }
+        if (storePath != null) create("release") {
+            storeFile = file(storePath)
+            storePassword = System.getenv("SYGIXOS_STORE_PASSWORD")
+            keyAlias = System.getenv("SYGIXOS_KEY_ALIAS")
+            keyPassword = System.getenv("SYGIXOS_KEY_PASSWORD")
         }
     }
     buildTypes {
@@ -56,7 +52,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (storePath != null) "release" else "debug")
         }
         create("perf") {
             initWith(getByName("release"))
