@@ -74,6 +74,8 @@ class TrackingHttpsTransport(private val client: Call.Factory = trackingHttpClie
                             TrackingResponse(it.code, bytes.toString(Charsets.UTF_8), retryAfter, it.headers.toMultimap().mapValues { (_, values) -> values.joinToString(",") })
                         }
                         if (continuation.isActive) continuation.resume(result)
+                    } catch (error: IOException) {
+                        onFailure(call, error)
                     } catch (_: Exception) {
                         if (continuation.isActive) continuation.resumeWithException(TrackingException(TrackingFailure.PROTOCOL))
                     }
