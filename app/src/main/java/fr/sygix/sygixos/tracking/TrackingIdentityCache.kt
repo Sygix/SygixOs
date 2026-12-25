@@ -36,7 +36,8 @@ class TrackingIdentityCache(private val file: File?, private val dispatcher: Cor
         while (data.length() > 200) data.remove(data.keys().next())
         file?.let {
             val atomic = android.util.AtomicFile(it)
-            val output = atomic.startWrite()
+            val output = try { atomic.startWrite() }
+            catch (_: Exception) { throw TrackingException(TrackingFailure.STORAGE) }
             try { output.write(JSONObject().put("version", VERSION).put("entries", data).toString().toByteArray()); atomic.finishWrite(output) }
             catch (error: Exception) { atomic.failWrite(output); throw TrackingException(TrackingFailure.STORAGE) }
         }
