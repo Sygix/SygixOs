@@ -271,6 +271,36 @@ class DefaultLauncherControllerTest {
         assertEquals(SetupScreen.FALLBACK, f.controller.state.value.screen)
     }
 
+    @Test fun aDisableBeyondItsDeadlineRestoresThePackagesAlreadyDisabled() = runTest {
+        val f = Fixture(backgroundScope)
+        val restored = mutableListOf<String>()
+        val transport = object : LocalAdbTransport {
+            override suspend fun reachable() = true
+            override suspend fun authenticate() = "uid=2000(shell)"
+            override suspend fun command(command: String): String {
+                val packageName = command.substringAfterLast(' ')
+                if (command == PrivilegedCommands.disable(0, StockHomePackages.last())) awaitCancellation()
+                val restoring = command == PrivilegedCommands.restore(0, packageName)
+                if (restoring) restored += packageName
+                f.snapshot = f.snapshot.copy(stock = f.snapshot.stock + (packageName to if (restoring) StockHomeState.ACTIVE else StockHomeState.DISABLED_USER))
+                return ""
+            }
+            override fun close() = Unit
+        }
+        val access = AdbAccessGateway({ true }, transport, authorized = { true })
+        val controller = DefaultLauncherController(access, PrivilegedShell(access, f, 0, { null }, { false }), f, f, backgroundScope, {}, { true }, verificationMs = 300)
+        runCurrent()
+        controller.requestReplace()
+        controller.disable(); runCurrent()
+        assertEquals(StockHomeState.DISABLED_USER, f.snapshot.stock[StockHomePackages.first()])
+        advanceTimeBy(10_001); runCurrent()
+        assertEquals(StockHomePackages.dropLast(1).asReversed(), restored)
+        assertTrue(f.snapshot.stock.values.all { it == StockHomeState.ACTIVE })
+        assertEquals(SetupScreen.FAILED, controller.state.value.screen)
+        assertEquals(SetupStepState.FAILED, controller.state.value.steps[SetupStep.STOCK])
+        assertFalse(controller.state.value.busy)
+    }
+
     @Test fun restoreWithoutPreviousDoesNotInventHomeOrRevokePermissions() = runTest {
         val f = Fixture(backgroundScope)
         f.snapshot = f.snapshot.copy(stock = StockHomePackages.associateWith { StockHomeState.DISABLED_USER }, overlay = true, accessibilityEnabled = true)

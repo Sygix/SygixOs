@@ -13,6 +13,7 @@ import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -104,7 +105,7 @@ class AdbAccessGateway(
         } catch (cancelled: CancellationException) {
             transport.close()
             if (cancelled.message != "Local ADB deadline") throw cancelled
-            Result.failure(cancelled)
+            Result.failure(TimeoutException("Local ADB deadline"))
         } catch (failure: Exception) {
             Result.failure(failure)
         } finally {
