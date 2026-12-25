@@ -37,7 +37,6 @@ class TvProviderHeroSource(
     private val context: Context,
     private val clock: () -> Long = System::currentTimeMillis,
     private val installed: (String) -> Boolean = { pkg -> runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess },
-    private val onConfirmed: () -> Unit = {},
     private val onSnapshot: suspend (String, List<HeroItem>) -> Unit = { _, _ -> },
     private val query: (Uri, Array<String>, android.os.CancellationSignal) -> Cursor? = { uri, projection, signal ->
         context.contentResolver.query(uri, projection, null, null, null, signal)
@@ -76,7 +75,6 @@ class TvProviderHeroSource(
                     val confirmed = items.map { it.copy(expiresAt = clock() + ArtworkAge.FRESH_MS) }
                     snapshots[table.name] = confirmed
                     onSnapshot(table.name, items)
-                    onConfirmed()
                     persist(table.name, confirmed)
                 }.onFailure { error ->
                     errors += error
