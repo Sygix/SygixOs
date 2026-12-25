@@ -72,6 +72,7 @@ class DefaultLauncherController(
     private var snapshotRequest = 0L
     private var resultPending = false
     private var tsuyuJob: Job? = null
+    private var portJob: Job? = null
     private var repairJob: Job? = null
     private var retryInstall = false
 
@@ -185,6 +186,7 @@ class DefaultLauncherController(
     }
 
     private fun next() {
+        portJob?.cancel()
         val current = state.value
         val debug = runCatching(access::debugEnabled).getOrDefault(false)
         if (current.route == SetupRoute.ADB || tsuyu == null) {
@@ -197,8 +199,12 @@ class DefaultLauncherController(
         mutableState.update { it.copy(tsuyu = probe) }
         if (state.value.tsuyuState == TsuyuState.ACTIVE) { configure(); return }
         if (!debug) { show(SetupScreen.DEBUG); return }
-        tsuyuJob = scope.launch {
-            if (!runCatching { tsuyu.portReachable() }.getOrDefault(false)) {
+        val asked = state.value.screen
+        portJob = scope.launch {
+            val reachable = runCatching { tsuyu.portReachable() }.getOrDefault(false)
+            ensureActive()
+            if (state.value.screen != asked) return@launch
+            if (!reachable) {
                 mutableState.update { it.copy(portUnreachable = true) }
                 show(if (state.value.fromPanel) SetupScreen.PANEL else SetupScreen.CHOICE)
                 return@launch
@@ -422,6 +428,7 @@ class DefaultLauncherController(
 
     private fun runSequence(clearErrors: Boolean = false, block: suspend () -> Unit) {
         if (job?.isActive == true) return
+        portJob?.cancel()
         mutableState.update { it.copy(busy = true, error = if (clearErrors) false else it.error) }
         job = scope.launch {
             try {
