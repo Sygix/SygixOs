@@ -60,7 +60,7 @@ class TrackingSettingsTest : RemoteKeys {
             press(Key.Enter); runCurrent(); compose.waitForIdle()
             compose.onNodeWithTag("tracking-device-code").assertExists()
             assertEquals(account, fixture.runtime.controller.state.value.account)
-            assertEquals("fixture-token", fixture.savedToken)
+            assertEquals("fixture-token", fixture.session.value)
             assertEquals(0, fixture.revocations)
             assertEquals(1, fixture.associations)
             press(Key.Back, "tracking-device")
@@ -125,7 +125,7 @@ class TrackingSettingsTest : RemoteKeys {
     @Test fun restoringAndRetryingIdentityKeepsFocusAndNeverStartsAnAssociation() = runTest {
         val fixture = Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), { testScheduler.currentTime })
         try {
-            fixture.savedToken = "fixture-token"
+            fixture.session.value = "fixture-token"
             val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
             fixture.accountGate = gate
             fixture.runtime.controller.restore(); runCurrent()
@@ -149,8 +149,8 @@ class TrackingSettingsTest : RemoteKeys {
             compose.onNodeWithTag("tracking-device-code").assertDoesNotExist()
             compose.onNodeWithTag("tracking-device-qr").assertDoesNotExist()
             assertEquals(2, fixture.accountReads)
-            assertEquals(1, fixture.sessionReads)
-            assertEquals(0, fixture.sessionWrites)
+            assertEquals(1, fixture.session.reads)
+            assertEquals(0, fixture.session.writes)
             assertEquals(0, fixture.revocations)
             assertEquals(0, fixture.associations)
         } finally { fixture.close() }
@@ -159,7 +159,7 @@ class TrackingSettingsTest : RemoteKeys {
     @Test fun retryAfterTemporaryStorageFailureReadsTheSavedSessionWithoutQr() = runTest {
         val fixture = Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), { testScheduler.currentTime })
         try {
-            fixture.savedToken = "fixture-token"
+            fixture.session.value = "fixture-token"
             fixture.storageFailure = true
             fixture.runtime.controller.restore(); runCurrent()
             show(fixture)
@@ -169,8 +169,8 @@ class TrackingSettingsTest : RemoteKeys {
             press(Key.Enter); runCurrent(); compose.waitForIdle()
             assertNotNull(fixture.runtime.controller.state.value.account)
             compose.onNodeWithTag("tracking-sync").assertIsFocused()
-            assertEquals(2, fixture.sessionReads)
-            assertEquals(0, fixture.sessionWrites)
+            assertEquals(2, fixture.session.reads)
+            assertEquals(0, fixture.session.writes)
             assertEquals(0, fixture.revocations)
             assertEquals(0, fixture.associations)
         } finally { fixture.close() }
@@ -329,14 +329,13 @@ class TrackingSettingsTest : RemoteKeys {
     private class Fixture(scope: CoroutineScope, clock: () -> Long, private val episodeMode: Boolean = false) : AutoCloseable {
         private val harness = SettingsHarness()
         private val store = ViewModelStore()
+        private val dispatcher = scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor] as kotlinx.coroutines.CoroutineDispatcher
         val preferences = TrackingPreferencesFixture()
         var polls = 0
-        var savedToken: String? = null
         var storageFailure = false
+        val session = MemorySession(null) { if (storageFailure) throw TrackingException(TrackingFailure.STORAGE) }
         var accountFailure: TrackingFailure? = null
         var accountGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
-        var sessionReads = 0
-        var sessionWrites = 0
         var accountReads = 0
         var revocations = 0
         var associations = 0
@@ -373,11 +372,8 @@ class TrackingSettingsTest : RemoteKeys {
                     request.url.contains("movies/member") -> TrackingResponse(200, "{\"movies\":[],\"total\":0,\"totalMissingMovies\":0}")
                     else -> error("Unexpected fixture endpoint")
                 }
-            }, sessionStore = object : TrackingSessionStore {
-                override suspend fun read(): String? { ++sessionReads; if (storageFailure) throw TrackingException(TrackingFailure.STORAGE); return savedToken }
-                override suspend fun write(token: String?) { ++sessionWrites; savedToken = token }
-            }, preferences = preferences, clock = clock, nanoTime = { clock() * 1_000_000 }, wallClock = { 1_800_000_000_000L },
-            parserDispatcher = scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor] as kotlinx.coroutines.CoroutineDispatcher, configurationFile = null)
+            }, sessionStore = session, preferences = preferences, clock = clock, nanoTime = { clock() * 1_000_000 }, wallClock = { 1_800_000_000_000L },
+            parserDispatcher = dispatcher, configurationFile = null)
         val viewModel = ViewModelProvider(store, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = TrackingViewModel(runtime) {} as T

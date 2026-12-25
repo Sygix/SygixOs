@@ -160,14 +160,7 @@ class PlaybackCoordinatorTest {
             override suspend fun remember(content: TrackingIdentity, packageName: String) = remember(packageName)
         }, controller, TrackingActions(controller, { _, _, _ -> fail() }, scope), scope, publishers = publishers)
 
-    private fun controller(scope: kotlinx.coroutines.CoroutineScope) = TrackingController(object : WatchTrackingProvider {
-        override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-        override suspend fun snapshot(token: String) = TrackingSnapshot(listOf(content))
-        override suspend fun revoke(token: String) {}
-    }, object : TrackingSessionStore {
-        override suspend fun read() = "fixture-token"
-        override suspend fun write(token: String?) {}
-    }, scope)
+    private fun controller(scope: kotlinx.coroutines.CoroutineScope) = TrackingController(FakeTrackingProvider { TrackingSnapshot(listOf(content)) }, MemorySession(), scope)
 
     @Test fun installedAppChangesUpdateAnOpenPickerWithoutLaunchingOrRememberingGoneApp() = runTest {
         val controller = controller(backgroundScope)

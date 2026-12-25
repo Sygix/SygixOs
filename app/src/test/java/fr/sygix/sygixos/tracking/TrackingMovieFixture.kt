@@ -26,7 +26,8 @@ internal class TrackingMovieFixture(scope: CoroutineScope, savedToken: String? =
     var storageFailure: TrackingFailure? = null
     var accountFailure: TrackingFailure? = null
     var movieListResponse: TrackingResponse? = null
-    var sessionWrites = 0
+    private val session = MemorySession(savedToken) { storageFailure?.let { throw TrackingException(it) } }
+    val sessionWrites get() = session.writes
     var revocations = 0
     val requests = mutableListOf<TrackingRequest>()
     val artworkCalls = mutableListOf<List<Pair<fr.sygix.sygixos.model.ProgramArtwork, String>>>()
@@ -64,10 +65,7 @@ internal class TrackingMovieFixture(scope: CoroutineScope, savedToken: String? =
                 }
                 else -> error("Unexpected movie fixture endpoint")
             }
-        }, sessionStore = object : TrackingSessionStore {
-            override suspend fun read(): String? { storageFailure?.let { throw TrackingException(it) }; return savedToken }
-            override suspend fun write(token: String?) { ++sessionWrites }
-        }, preferences = TrackingPreferencesFixture(), playbackApps = object : PlaybackAppResolver {
+        }, sessionStore = session, preferences = TrackingPreferencesFixture(), playbackApps = object : PlaybackAppResolver {
             override suspend fun installed() = playbackApps.value
             override fun changes() = playbackApps.map { Unit }
         }, playbackLauncher = object : PlaybackLauncher {

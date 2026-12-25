@@ -29,14 +29,7 @@ class TrackingIdentityFallbackTest {
         "Les Veilleurs de Brumeval - S1 E3", seriesTitle = "Les Veilleurs de Brumeval", season = "1", episode = "3", episodeTitle = title, year = year)
 
     private fun TestScope.identify(item: UpNextItem, shows: String, titles: Map<String, String>): TrackingContent? {
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("A", "Fixture")
-            override suspend fun snapshot(token: String) = TrackingSnapshot(listOf(followed))
-            override suspend fun revoke(token: String) = Unit
-        }, object : TrackingSessionStore {
-            override suspend fun read() = "fixture-token"
-            override suspend fun write(token: String?) = Unit
-        }, backgroundScope, { testScheduler.currentTime })
+        val controller = TrackingController(FakeTrackingProvider(account = { TrackingAccount("A", "Fixture") }) { TrackingSnapshot(listOf(followed)) }, MemorySession(), backgroundScope, { testScheduler.currentTime })
         controller.restore(); runCurrent()
         val api = trackingApi(TrackingTransport { request ->
             val fields = java.net.URI(request.url).rawQuery.orEmpty().split('&').filter { it.isNotEmpty() }

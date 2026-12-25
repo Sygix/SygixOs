@@ -51,14 +51,7 @@ class BetaSeriesIdentityTest {
         val parent = TrackingIdentity("betaseries", TrackingType.SHOW, "1")
         val next = TrackingContent(TrackingIdentity("betaseries", TrackingType.EPISODE, "21"), parent, "Brumeval Witches", season = 2, episode = 1,
             aliases = setOf("Les Sorcières de Brumeval"))
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-            override suspend fun snapshot(token: String) = TrackingSnapshot(listOf(next))
-            override suspend fun revoke(token: String) = Unit
-        }, object : TrackingSessionStore {
-            override suspend fun read() = "fixture-token"
-            override suspend fun write(token: String?) = Unit
-        }, backgroundScope, { testScheduler.currentTime })
+        val controller = TrackingController(FakeTrackingProvider { TrackingSnapshot(listOf(next)) }, MemorySession(), backgroundScope, { testScheduler.currentTime })
         controller.restore(); runCurrent()
         val enrichment = TrackingEnrichment(controller, provider, backgroundScope, { testScheduler.currentTime })
         enrichment.local(listOf(localized)); runCurrent()
@@ -76,14 +69,7 @@ class BetaSeriesIdentityTest {
         })) { today }
         val parent = TrackingIdentity("betaseries", TrackingType.SHOW, "1")
         val next = TrackingContent(TrackingIdentity("betaseries", TrackingType.EPISODE, "21"), parent, "Brumeval Witches", season = 2, episode = 1)
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-            override suspend fun snapshot(token: String) = TrackingSnapshot(listOf(next))
-            override suspend fun revoke(token: String) = Unit
-        }, object : TrackingSessionStore {
-            override suspend fun read() = "fixture-token"
-            override suspend fun write(token: String?) = Unit
-        }, backgroundScope, { testScheduler.currentTime })
+        val controller = TrackingController(FakeTrackingProvider { TrackingSnapshot(listOf(next)) }, MemorySession(), backgroundScope, { testScheduler.currentTime })
         controller.restore(); runCurrent()
         val enrichment = TrackingEnrichment(controller, provider, backgroundScope, { testScheduler.currentTime })
         enrichment.local(listOf(localized, localized.copy(id = 8, episodeTitle = "Autre titre"))); runCurrent()

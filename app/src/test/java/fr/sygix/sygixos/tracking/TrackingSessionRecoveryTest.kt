@@ -30,9 +30,9 @@ class TrackingSessionRecoveryTest {
             assertNotNull(fixture.controller.state.value.account)
             assertEquals(1, fixture.controller.state.value.contents.size)
             assertFalse(fixture.controller.state.value.actionRequired)
-            assertEquals(0, fixture.writes)
+            assertEquals(0, fixture.session.writes)
             assertEquals(0, fixture.revocations)
-            assertEquals(1, fixture.reads)
+            assertEquals(1, fixture.session.reads)
         }
     }
 
@@ -48,7 +48,7 @@ class TrackingSessionRecoveryTest {
         fixture.controller.setForeground(true); runCurrent()
         assertNotNull(fixture.controller.state.value.account)
         assertEquals(2, fixture.accountTokens.size)
-        assertEquals(0, fixture.writes)
+        assertEquals(0, fixture.session.writes)
         assertEquals(0, fixture.revocations)
     }
 
@@ -61,9 +61,9 @@ class TrackingSessionRecoveryTest {
         assertTrue(fixture.controller.state.value.hasSession)
         fixture.storageFailure = false
         fixture.controller.retry(); runCurrent()
-        assertEquals(2, fixture.reads)
+        assertEquals(2, fixture.session.reads)
         assertNotNull(fixture.controller.state.value.account)
-        assertEquals(0, fixture.writes)
+        assertEquals(0, fixture.session.writes)
         assertEquals(0, fixture.revocations)
     }
 
@@ -72,7 +72,7 @@ class TrackingSessionRecoveryTest {
         fixture.storageFailure = true
         fixture.controller.restore(); runCurrent()
         fixture.storageFailure = false
-        fixture.saved = null
+        fixture.session.value = null
         fixture.controller.retry(); runCurrent()
         assertEquals(TrackingSessionStatus.NONE, fixture.controller.state.value.sessionStatus)
         assertFalse(fixture.controller.state.value.hasSession)
@@ -92,7 +92,7 @@ class TrackingSessionRecoveryTest {
         fixture.controller.retry(); runCurrent()
         assertEquals(1, fixture.accountTokens.size)
         assertEquals(TrackingFailure.ACCESS, fixture.controller.state.value.failure)
-        assertEquals(0, fixture.writes)
+        assertEquals(0, fixture.session.writes)
         assertEquals(0, fixture.revocations)
     }
 
@@ -106,35 +106,25 @@ class TrackingSessionRecoveryTest {
         assertFalse(fixture.controller.state.value.hasSession)
         assertNull(fixture.controller.state.value.account)
         assertTrue(fixture.accountTokens.isEmpty())
-        assertNull(fixture.saved)
+        assertNull(fixture.session.value)
     }
 
     private class Fixture(scope: TestScope) {
-        var saved: String? = "fixture-token"
         var storageFailure = false
         var accountFailure: TrackingFailure? = null
         var readGate: CompletableDeferred<Unit>? = null
-        var reads = 0
-        var writes = 0
         var revocations = 0
         val accountTokens = mutableListOf<String>()
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String): TrackingAccount {
-                accountTokens += token
-                accountFailure?.let { throw TrackingException(it) }
-                return TrackingAccount("fixture", "Fixture")
-            }
-            override suspend fun snapshot(token: String) = TrackingSnapshot(listOf(TrackingContent(TrackingIdentity("fixture", TrackingType.MOVIE, "1"), title = "Fixture")))
-            override suspend fun revoke(token: String) { ++revocations }
-        }, object : TrackingSessionStore {
-            override suspend fun read(): String? {
-                ++reads
-                val value = saved
-                if (storageFailure) throw TrackingException(TrackingFailure.STORAGE)
-                readGate?.let { withContext(NonCancellable) { it.await() } }
-                return value
-            }
-            override suspend fun write(token: String?) { ++writes; saved = token }
-        }, scope.backgroundScope, { scope.testScheduler.currentTime })
+        val session = MemorySession {
+            if (storageFailure) throw TrackingException(TrackingFailure.STORAGE)
+            readGate?.let { withContext(NonCancellable) { it.await() } }
+        }
+        val controller = TrackingController(FakeTrackingProvider(account = { token ->
+            accountTokens += token
+            accountFailure?.let { throw TrackingException(it) }
+            TrackingAccount("fixture", "Fixture")
+        }, revoke = { ++revocations }) {
+            TrackingSnapshot(listOf(TrackingContent(TrackingIdentity("fixture", TrackingType.MOVIE, "1"), title = "Fixture")))
+        }, session, scope.backgroundScope, { scope.testScheduler.currentTime })
     }
 }

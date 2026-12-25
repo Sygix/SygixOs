@@ -88,14 +88,7 @@ class BetaSeriesDeviceTest {
     private fun kotlinx.coroutines.test.TestScope.device(api: BetaSeriesApi, controller: TrackingController) =
         TrackingDeviceFlow({ BetaSeriesDeviceProtocol(api) { testScheduler.currentTime } }, controller, backgroundScope) { testScheduler.currentTime }
 
-    private fun controller(scope: kotlinx.coroutines.CoroutineScope) = TrackingController(object : WatchTrackingProvider {
-        override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-        override suspend fun snapshot(token: String) = TrackingSnapshot(emptyList())
-        override suspend fun revoke(token: String) {}
-    }, object : TrackingSessionStore {
-        override suspend fun read(): String? = null
-        override suspend fun write(token: String?) {}
-    }, scope)
+    private fun controller(scope: kotlinx.coroutines.CoroutineScope) = TrackingController(FakeTrackingProvider(), MemorySession(null), scope)
 
     @Test fun confirmedAccountFinishesAssociationAndStopsPolling() = runTest {
         var polls = 0
