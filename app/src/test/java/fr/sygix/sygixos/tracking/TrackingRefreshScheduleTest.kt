@@ -14,14 +14,7 @@ class TrackingRefreshScheduleTest {
         var lists = 0
         var details = 0
         val content = TrackingContent(TrackingIdentity("fixture", TrackingType.MOVIE, "1"), title = "Fixture")
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-            override suspend fun snapshot(token: String): TrackingSnapshot { ++lists; return TrackingSnapshot(listOf(content)) }
-            override suspend fun revoke(token: String) {}
-        }, object : TrackingSessionStore {
-            override suspend fun read() = "fixture-token"
-            override suspend fun write(token: String?) {}
-        }, backgroundScope, { testScheduler.currentTime })
+        val controller = TrackingController(FakeTrackingProvider { ++lists; TrackingSnapshot(listOf(content)) }, MemorySession(), backgroundScope, { testScheduler.currentTime })
         controller.restore(); runCurrent()
         assertEquals(1, lists)
         controller.setForeground(true); runCurrent()
@@ -40,21 +33,13 @@ class TrackingRefreshScheduleTest {
     }
 
     @Test fun transientStorageFailureRetriesOnNextForegroundWithoutDeletingSession() = runTest {
-        var reads = 0
-        var writes = 0
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-            override suspend fun snapshot(token: String) = TrackingSnapshot(emptyList())
-            override suspend fun revoke(token: String) {}
-        }, object : TrackingSessionStore {
-            override suspend fun read(): String { if (++reads == 1) throw TrackingException(TrackingFailure.STORAGE); return "fixture-token" }
-            override suspend fun write(token: String?) { ++writes }
-        }, backgroundScope, { testScheduler.currentTime })
+        val session = MemorySession { if (it == 1) throw TrackingException(TrackingFailure.STORAGE) }
+        val controller = TrackingController(FakeTrackingProvider(), session, backgroundScope, { testScheduler.currentTime })
         controller.restore(); runCurrent()
         assertEquals(TrackingFailure.STORAGE, controller.state.value.failure)
         controller.setForeground(true); runCurrent()
-        assertEquals(2, reads)
-        assertEquals(0, writes)
+        assertEquals(2, session.reads)
+        assertEquals(0, session.writes)
         assertNotNull(controller.state.value.account)
     }
 }

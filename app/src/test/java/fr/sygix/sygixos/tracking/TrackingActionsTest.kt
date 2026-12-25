@@ -99,26 +99,12 @@ class TrackingActionsTest {
         assertNull(actions.notice.value)
     }
 
-    private fun controller(scope: kotlinx.coroutines.CoroutineScope) = TrackingController(object : WatchTrackingProvider {
-        override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-        override suspend fun snapshot(token: String) = TrackingSnapshot(listOf(content))
-        override suspend fun revoke(token: String) {}
-    }, object : TrackingSessionStore {
-        override suspend fun read() = "fixture-token"
-        override suspend fun write(token: String?) {}
-    }, scope)
+    private fun controller(scope: kotlinx.coroutines.CoroutineScope) = TrackingController(FakeTrackingProvider { TrackingSnapshot(listOf(content)) }, MemorySession(), scope)
 
     @Test fun confirmedRemovalOnlyPatchesItsContentWithoutAnotherSnapshot() = runTest {
         var lists = 0
         var writes = 0
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-            override suspend fun snapshot(token: String): TrackingSnapshot { ++lists; return TrackingSnapshot(listOf(content)) }
-            override suspend fun revoke(token: String) {}
-        }, object : TrackingSessionStore {
-            override suspend fun read() = "fixture-token"
-            override suspend fun write(token: String?) {}
-        }, backgroundScope)
+        val controller = TrackingController(FakeTrackingProvider { ++lists; TrackingSnapshot(listOf(content)) }, MemorySession(), backgroundScope)
         controller.restore(); runCurrent()
         val confirmed = kotlinx.coroutines.CompletableDeferred<Unit>()
         val actions = TrackingActions(controller, { _, entry, _ -> ++writes; confirmed.await(); controller.patch(entry.copy(membership = AccountMembership.ABSENT)) }, backgroundScope) { testScheduler.currentTime * 1_000_000 }

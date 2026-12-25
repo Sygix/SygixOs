@@ -27,12 +27,12 @@ class TrackingRuntimeProviderTest {
             fixture.preferences.selectProvider("trakt")
             fixture.runtime.device.open(); runCurrent()
             assertTrue(fixture.runtime.device.state.value is DeviceAssociationState.Waiting)
-            assertNull(fixture.saved)
+            assertNull(fixture.session.value)
             advanceTimeBy(5_000); runCurrent()
             assertEquals(DeviceAssociationState.Connected, fixture.runtime.device.state.value)
             assertEquals("trakt:fixture-account", fixture.runtime.controller.state.value.account?.id)
-            assertEquals("trakt", TraktSessionEnvelope.provider(fixture.saved))
-            assertEquals(1, fixture.writes)
+            assertEquals("trakt", TraktSessionEnvelope.provider(fixture.session.value))
+            assertEquals(1, fixture.session.writes)
             assertEquals(1, fixture.requests.count { it.url == "https://auth.trakt.tv/oauth/device/token" })
         } finally { fixture.close() }
     }
@@ -51,7 +51,7 @@ class TrackingRuntimeProviderTest {
     @Test fun aSavedTraktSessionOverridesTheChoiceWithoutRediscoveringItsClient() = runTest {
         val fixture = Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), { testScheduler.currentTime })
         try {
-            fixture.saved = TraktSessionEnvelope.create("a".repeat(64), "fixture-access", "fixture-refresh", fixture.now() + 604_800_000).encode()
+            fixture.session.value = TraktSessionEnvelope.create("a".repeat(64), "fixture-access", "fixture-refresh", fixture.now() + 604_800_000).encode()
             fixture.runtime.controller.restore(); runCurrent()
             assertEquals("trakt", fixture.runtime.selectedProvider.value)
             assertEquals("trakt:fixture-account", fixture.runtime.controller.state.value.account?.id)
@@ -60,7 +60,7 @@ class TrackingRuntimeProviderTest {
             assertTrue(fixture.requests.isNotEmpty())
             assertTrue(fixture.requests.all { it.url.startsWith("https://api.trakt.tv/") })
             assertTrue(fixture.requests.all { it.headers["Authorization"] == "Bearer fixture-access" })
-            assertEquals(0, fixture.writes)
+            assertEquals(0, fixture.session.writes)
         } finally { fixture.close() }
     }
 
@@ -68,33 +68,33 @@ class TrackingRuntimeProviderTest {
         val fixture = Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), { testScheduler.currentTime })
         try {
             fixture.preferences.selectProvider("trakt")
-            fixture.saved = "fixture-legacy-beta"
+            fixture.session.value = "fixture-legacy-beta"
             fixture.runtime.controller.restore(); runCurrent()
             assertEquals("betaseries", fixture.runtime.selectedProvider.value)
             assertEquals("fixture-beta", fixture.runtime.controller.state.value.account?.id)
             assertFalse(fixture.requests.any { "oauth/" in it.url || "trakt.tv" in it.url })
-            assertEquals(0, fixture.writes)
+            assertEquals(0, fixture.session.writes)
         } finally { fixture.close() }
     }
 
     @Test fun unsupportedTraktEnvelopeDoesNotGetSentAsABetaSeriesCredential() = runTest {
         val fixture = Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), { testScheduler.currentTime })
         try {
-            fixture.saved = "trakt:v9:fixture-unsupported"
+            fixture.session.value = "trakt:v9:fixture-unsupported"
             fixture.runtime.controller.restore(); runCurrent()
             assertEquals(TrackingFailure.STORAGE, fixture.runtime.controller.state.value.failure)
             assertTrue(fixture.runtime.controller.state.value.hasSession)
             assertTrue(fixture.requests.isEmpty())
-            assertEquals("trakt:v9:fixture-unsupported", fixture.saved)
+            assertEquals("trakt:v9:fixture-unsupported", fixture.session.value)
         } finally { fixture.close() }
     }
 
     private class Fixture(scope: CoroutineScope, private val clock: () -> Long) : AutoCloseable {
         private val harness = SettingsHarness()
+        private val dispatcher = scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor] as kotlinx.coroutines.CoroutineDispatcher
         val preferences = TrackingPreferencesFixture()
         val requests = mutableListOf<TrackingRequest>()
-        var saved: String? = null
-        var writes = 0
+        val session = MemorySession(null)
         fun now() = 1_800_000_000_000L + clock()
         val runtime = TrackingRuntime(ApplicationProvider.getApplicationContext(), harness.repo, scope,
             transport = TrackingTransport { request ->
@@ -114,11 +114,8 @@ class TrackingRuntimeProviderTest {
                     request.url.startsWith("https://api.trakt.tv/sync/") || request.url.startsWith("https://api.trakt.tv/users/hidden/") -> "[]"
                     else -> error("Unexpected provider fixture endpoint")
                 })
-            }, sessionStore = object : TrackingSessionStore {
-                override suspend fun read() = saved
-                override suspend fun write(token: String?) { writes++; saved = token }
-            }, preferences = preferences, clock = clock, wallClock = ::now, nanoTime = { clock() * 1_000_000 },
-            parserDispatcher = scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor] as kotlinx.coroutines.CoroutineDispatcher,
+            }, sessionStore = session, preferences = preferences, clock = clock, wallClock = ::now, nanoTime = { clock() * 1_000_000 },
+            parserDispatcher = dispatcher,
             configurationFile = null, identityFile = null)
         override fun close() { harness.clear() }
     }

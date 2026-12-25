@@ -19,14 +19,7 @@ class TrackingEnrichmentTest {
     @Test fun restoredIdentityReusesFreshSnapshotButReadsAgainAfterItsFreshnessExpires() = runTest {
         var details = 0
         val content = TrackingContent(TrackingIdentity("betaseries", TrackingType.MOVIE, "42"), title = "Fixture")
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("A", "Fixture")
-            override suspend fun snapshot(token: String) = TrackingSnapshot(listOf(content))
-            override suspend fun revoke(token: String) = Unit
-        }, object : TrackingSessionStore {
-            override suspend fun read() = "fixture"
-            override suspend fun write(token: String?) = Unit
-        }, backgroundScope, { testScheduler.currentTime })
+        val controller = TrackingController(FakeTrackingProvider(account = { TrackingAccount("A", "Fixture") }) { TrackingSnapshot(listOf(content)) }, MemorySession("fixture"), backgroundScope, { testScheduler.currentTime })
         controller.restore(); runCurrent()
         val item = UpNextItem(7, UpNextSourceEntry("fixture.player"), UpNextContentType.MOVIE, "Fixture")
         val cache = TrackingIdentityCache(null, kotlinx.coroutines.Dispatchers.Unconfined)
@@ -80,14 +73,7 @@ class TrackingEnrichmentTest {
             request.url.contains("movies/movie") -> { ++details; TrackingResponse(200, """{"movie":{"id":42,"title":"Fixture","user":{"in_account":true,"status":1}}}""") }
             else -> error("Unexpected identity fixture endpoint")
         } })
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-            override suspend fun snapshot(token: String) = TrackingSnapshot(emptyList(), TrackingFailure.INCOMPLETE)
-            override suspend fun revoke(token: String) {}
-        }, object : TrackingSessionStore {
-            override suspend fun read() = "fixture-token"
-            override suspend fun write(token: String?) {}
-        }, backgroundScope, { testScheduler.currentTime })
+        val controller = TrackingController(FakeTrackingProvider { TrackingSnapshot(emptyList(), TrackingFailure.INCOMPLETE) }, MemorySession(), backgroundScope, { testScheduler.currentTime })
         controller.restore(); runCurrent()
         val enrichment = TrackingEnrichment(controller, BetaSeriesProvider(api) { java.time.LocalDate.of(2026, 1, 1) }, backgroundScope, { testScheduler.currentTime })
         val item = UpNextItem(7, UpNextSourceEntry("fixture.player"), UpNextContentType.MOVIE, "Fixture", year = 2020)
@@ -114,14 +100,7 @@ class TrackingEnrichmentTest {
             request.url.contains("movies/movie") -> TrackingResponse(200, """{"movie":{"id":42,"title":"Fixture","user":{"in_account":true,"status":0}}}""")
             else -> error("Unexpected identity fixture endpoint")
         } })
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-            override suspend fun snapshot(token: String) = TrackingSnapshot(emptyList())
-            override suspend fun revoke(token: String) {}
-        }, object : TrackingSessionStore {
-            override suspend fun read() = "fixture-token"
-            override suspend fun write(token: String?) {}
-        }, backgroundScope, { testScheduler.currentTime })
+        val controller = TrackingController(FakeTrackingProvider(), MemorySession(), backgroundScope, { testScheduler.currentTime })
         controller.restore(); runCurrent()
         controller.holdSync()
         val enrichment = TrackingEnrichment(controller, BetaSeriesProvider(api) { java.time.LocalDate.of(2026, 1, 1) }, backgroundScope, { testScheduler.currentTime })

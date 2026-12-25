@@ -67,14 +67,7 @@ class BetaSeriesApiTest {
             }
             else -> error("Unexpected mutation fixture endpoint")
         } }) { java.time.LocalDate.of(2026, 1, 1) }
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-            override suspend fun snapshot(token: String): TrackingSnapshot { ++snapshots; return TrackingSnapshot(listOf(original)) }
-            override suspend fun revoke(token: String) {}
-        }, object : TrackingSessionStore {
-            override suspend fun read() = "fixture-token"
-            override suspend fun write(token: String?) {}
-        }, backgroundScope, { testScheduler.currentTime })
+        val controller = TrackingController(FakeTrackingProvider { ++snapshots; TrackingSnapshot(listOf(original)) }, MemorySession(), backgroundScope, { testScheduler.currentTime })
         controller.restore(); runCurrent()
         val actions = TrackingActions(controller, { token, content, action -> provider.mutate(token, content, action).forEach(controller::patch) }, backgroundScope, clock = { testScheduler.currentTime * 1_000_000 })
         actions.perform(original, TrackingAction.SEEN); runCurrent()
@@ -277,14 +270,7 @@ class BetaSeriesApiTest {
             val requested = TrackingContent(TrackingIdentity("betaseries", TrackingType.EPISODE, "5"), TrackingIdentity("betaseries", TrackingType.SHOW, "1"), "Fixture")
             val mapped = provider.episodes("fixture-token", requested).single()
             assertEquals(initial, mapped.archived)
-            val controller = TrackingController(object : WatchTrackingProvider {
-                override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-                override suspend fun snapshot(token: String) = TrackingSnapshot(emptyList())
-                override suspend fun revoke(token: String) {}
-            }, object : TrackingSessionStore {
-                override suspend fun read() = "fixture-token"
-                override suspend fun write(token: String?) {}
-            }, backgroundScope)
+            val controller = TrackingController(FakeTrackingProvider(), MemorySession(), backgroundScope)
             controller.restore(); runCurrent()
             val actions = TrackingActions(controller, provider::mutate, backgroundScope)
             actions.perform(mapped, if (initial) TrackingAction.UNARCHIVE else TrackingAction.ARCHIVE); runCurrent()

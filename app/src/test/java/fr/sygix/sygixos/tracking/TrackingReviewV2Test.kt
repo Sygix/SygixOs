@@ -164,14 +164,7 @@ class TrackingReviewV2Test {
     }
 
     @Test fun rejectedCandidateDoesNotReportAUserSessionRevocationFailure() = runTest {
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String): TrackingAccount = throw TrackingException(TrackingFailure.NETWORK)
-            override suspend fun snapshot(token: String) = TrackingSnapshot(emptyList())
-            override suspend fun revoke(token: String): Unit = throw TrackingException(TrackingFailure.NETWORK)
-        }, object : TrackingSessionStore {
-            override suspend fun read(): String? = null
-            override suspend fun write(token: String?) {}
-        }, backgroundScope, { testScheduler.currentTime })
+        val controller = TrackingController(FakeTrackingProvider(account = { throw TrackingException(TrackingFailure.NETWORK) }, revoke = { throw TrackingException(TrackingFailure.NETWORK) }), MemorySession(null), backgroundScope, { testScheduler.currentTime })
         controller.connect("fixture-token"); runCurrent()
         assertFalse(controller.state.value.revocationUnconfirmed)
         assertEquals(TrackingFailure.NETWORK, controller.state.value.failure)

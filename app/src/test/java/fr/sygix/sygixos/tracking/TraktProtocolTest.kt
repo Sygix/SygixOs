@@ -118,7 +118,8 @@ class TraktProtocolTest {
 
     @Test fun receivedRotatedPairCanRepairStorageWithoutExchangingAgain() = runTest {
         val original = TraktSessionEnvelope("client", "old", "refresh", 1, "binding")
-        val base = MemorySession(original.encode()).apply { failWriteNumber = 2 }
+        var failing = true
+        val base = MemorySession(original.encode(), onWrite = { if (failing && it == 2) throw IllegalStateException() })
         val store = CoordinatedTrackingSessionStore(base)
         var refreshes = 0
         val transport = ScriptedTransport { request ->
@@ -130,7 +131,7 @@ class TraktProtocolTest {
         val api = api(transport, store)
         try { api.request("users/settings", original.encode()); throw AssertionError() }
         catch (error: TrackingException) { assertEquals(TrackingFailure.STORAGE, error.failure) }
-        base.failWriteNumber = null
+        failing = false
         api.request("users/settings", original.encode())
         assertEquals(1, refreshes)
         assertEquals("new", TraktSessionEnvelope.decode(store.read())?.accessToken)
@@ -592,14 +593,7 @@ class TraktProtocolTest {
         val identified = provider.identify(envelope, local, LocalTrackingIdentity(identity, identity))!!
         assertTrue(identified.seen)
         assertEquals(AccountMembership.ABSENT, identified.membership)
-        val controller = TrackingController(object : WatchTrackingProvider {
-            override suspend fun account(token: String) = TrackingAccount("fixture", "Fixture")
-            override suspend fun snapshot(token: String) = TrackingSnapshot(emptyList())
-            override suspend fun revoke(token: String) = Unit
-        }, object : TrackingSessionStore {
-            override suspend fun read() = envelope
-            override suspend fun write(token: String?) = Unit
-        }, backgroundScope)
+        val controller = TrackingController(FakeTrackingProvider(), MemorySession(envelope), backgroundScope)
         controller.restore(); runCurrent()
         val actions = mutableListOf<TrackingAction>()
         val mutations = TrackingActions(controller, { token, content, action ->
@@ -838,18 +832,6 @@ class TraktProtocolTest {
     private fun api(transport: ScriptedTransport, store: CoordinatedTrackingSessionStore) = TraktApi(transport,
         TraktConfigurationSource(transport, null, { 10_000 }, kotlinx.coroutines.Dispatchers.Unconfined), store,
         kotlinx.coroutines.Dispatchers.Unconfined, { 10_000 })
-
-    private class MemorySession(var value: String?) : TrackingSessionStore {
-        var writes = 0
-        var reads = 0
-        var failWriteNumber: Int? = null
-        override suspend fun read(): String? { reads++; return value }
-        override suspend fun write(token: String?) {
-            writes++
-            if (writes == failWriteNumber) throw IllegalStateException()
-            value = token
-        }
-    }
 
     private class ScriptedTransport(private val responder: (TrackingRequest) -> TrackingResponse) : TrackingTransport {
         val requests = mutableListOf<TrackingRequest>()
