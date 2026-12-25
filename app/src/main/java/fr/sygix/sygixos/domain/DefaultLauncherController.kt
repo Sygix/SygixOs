@@ -9,7 +9,6 @@ import fr.sygix.sygixos.model.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,7 +72,7 @@ class DefaultLauncherController(
 
     init {
         scope.launch { access.state.collect { value -> mutableState.update { it.copy(access = value) } } }
-        tsuyu?.let { support -> scope.launch { runCatching { support.releases.lastKnown() }.getOrNull()?.let { known -> mutableState.update { it.copy(tsuyuRelease = known) } } } }
+        tsuyu?.let { support -> scope.launch { attempt { support.releases.lastKnown() }.getOrNull()?.let { known -> mutableState.update { it.copy(tsuyuRelease = known) } } } }
         onResume()
     }
 
@@ -109,8 +108,8 @@ class DefaultLauncherController(
     fun refreshTsuyu() {
         val support = tsuyu ?: return
         scope.launch {
-            runCatching { support.releases.lastKnown() }.getOrNull()?.let { known -> mutableState.update { it.copy(tsuyuRelease = known) } }
-            val include = runCatching { support.includePrereleases() }.getOrDefault(false)
+            attempt { support.releases.lastKnown() }.getOrNull()?.let { known -> mutableState.update { it.copy(tsuyuRelease = known) } }
+            val include = attempt { support.includePrereleases() }.getOrDefault(false)
             support.releases.refresh(include).onSuccess { fresh -> mutableState.update { it.copy(tsuyuRelease = fresh) } }
             probeTsuyu()?.let { probe -> mutableState.update { it.copy(tsuyu = probe) } }
         }
@@ -196,7 +195,7 @@ class DefaultLauncherController(
         if (!debug) { show(SetupScreen.DEBUG); return }
         val asked = state.value.screen
         portJob = scope.launch {
-            val reachable = runCatching { tsuyu.portReachable() }.getOrDefault(false)
+            val reachable = attempt { tsuyu.portReachable() }.getOrDefault(false)
             ensureActive()
             if (state.value.screen != asked) return@launch
             if (!reachable) {
@@ -470,12 +469,7 @@ class DefaultLauncherController(
             SetupStep.BOOT -> !state.value.bootEnabled
             else -> true
         }
-        val result = try {
-            block()
-        } catch (failure: Exception) {
-            currentCoroutineContext().ensureActive()
-            Result.failure(failure)
-        }
+        val result = attempt { block() }.getOrElse { Result.failure(it) }
         val vendor = result.getOrNull() as? VendorBootOutcome
         if (hideIfAbsent && vendor?.present == false) {
             mutableState.update { it.copy(steps = it.steps - step) }
