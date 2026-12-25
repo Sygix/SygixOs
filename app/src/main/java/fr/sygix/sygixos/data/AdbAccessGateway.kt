@@ -8,6 +8,7 @@ package fr.sygix.sygixos.data
 import android.content.Context
 import android.provider.Settings
 import dadb.AdbKeyPair
+import fr.sygix.sygixos.domain.AdbAccess
 import fr.sygix.sygixos.model.AdbAccessState
 import java.io.File
 import java.net.InetAddress
@@ -34,15 +35,6 @@ interface LocalAdbTransport : AutoCloseable {
 }
 
 class ShellOperationFailure(val output: String) : Exception("Shell operation rejected")
-
-interface AdbAccess {
-    val state: StateFlow<AdbAccessState>
-    fun debugEnabled(): Boolean
-    fun previouslyAuthorized(): Boolean = false
-    suspend fun connect(): Result<Unit>
-    suspend fun execute(command: String): Result<String>
-    fun close()
-}
 
 class AdbAccessGateway(
     private val debug: () -> Boolean,

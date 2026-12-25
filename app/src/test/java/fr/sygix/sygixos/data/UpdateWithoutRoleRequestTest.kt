@@ -70,7 +70,7 @@ class UpdateWithoutRoleRequestTest {
         launcher.onResume()
         advanceUntilIdle()
         assertEquals(299L, (h.store as MemoryUpdateStore).relaunch)
-        runBlocking { UpdateRelaunchReceiver.relaunchIfRequested(context, h.store, 299L) }
+        runBlocking { UpdateRelaunchReceiver.relaunchIfRequested(context, h.store, 299L, LauncherSystemIntents { Intent(context, MainActivity::class.java) }) }
         val relaunch = application.nextStartedActivity
         assertEquals(MainActivity::class.java.name, relaunch?.component?.className)
         val relaunched = LauncherSystemController(Store(), system, backgroundScope, UnconfinedTestDispatcher(testScheduler))

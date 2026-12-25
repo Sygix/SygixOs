@@ -32,6 +32,7 @@ import fr.sygix.sygixos.data.AndroidLauncherSystemGateway
 import fr.sygix.sygixos.data.LauncherSystemIntents
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.domain.AccessibilityCheck
+import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.ImageBounds
 import fr.sygix.sygixos.domain.BootStartDispatcher
 import fr.sygix.sygixos.data.AppArtworkSource
@@ -41,7 +42,6 @@ import fr.sygix.sygixos.data.ContextSystemScreenLauncher
 import fr.sygix.sygixos.data.ForegroundTracker
 import fr.sygix.sygixos.data.GitHubReleaseSource
 import fr.sygix.sygixos.data.HomeScreenStateReader
-import fr.sygix.sygixos.data.HomeStateReader
 import fr.sygix.sygixos.data.HttpsUrlTransport
 import fr.sygix.sygixos.data.InstalledAppsSource
 import fr.sygix.sygixos.data.LauncherPrefs
@@ -56,6 +56,7 @@ import fr.sygix.sygixos.data.UpdateRepository
 import fr.sygix.sygixos.data.ProgramArtworkInterceptor
 import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.domain.StartupSession
+import fr.sygix.sygixos.ui.MainActivity
 
 open class SygixOsApp : Application(), ImageLoaderFactory, fr.sygix.sygixos.data.InstallStatusRouting {
 
@@ -73,6 +74,7 @@ open class SygixOsApp : Application(), ImageLoaderFactory, fr.sygix.sygixos.data
     val startupSession = StartupSession()
     val heroOrder = fr.sygix.sygixos.domain.HeroSessionOrder()
     val foregroundTracker = ForegroundTracker()
+    val launcherIntents = LauncherSystemIntents { Intent(this, MainActivity::class.java) }
     private val imageDisk by lazy { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(256L * 1024 * 1024).build() }
     private val imageHttp by lazy { okhttp3.OkHttpClient.Builder().followRedirects(true).followSslRedirects(true).build() }
     private val programArtworkInstance = lazy {
@@ -174,7 +176,7 @@ open class SygixOsApp : Application(), ImageLoaderFactory, fr.sygix.sygixos.data
             bootCount = ::bootCount,
             sinceBootMs = SystemClock::elapsedRealtime,
             foreground = { foregroundTracker.isForeground },
-            openHome = { runCatching { startActivity(LauncherSystemIntents.boot(this)) }.isSuccess },
+            openHome = { runCatching { startActivity(launcherIntents.boot()) }.isSuccess },
         )
     }
     val accessibilityCheck: AccessibilityCheck by lazy {

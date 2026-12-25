@@ -5,11 +5,6 @@
 
 package fr.sygix.sygixos.domain
 
-import fr.sygix.sygixos.data.AdbAccess
-import fr.sygix.sygixos.data.HomeOperations
-import fr.sygix.sygixos.data.HomeStateReader
-import fr.sygix.sygixos.data.StockHomePackages
-import fr.sygix.sygixos.data.SygixHomeComponent
 import fr.sygix.sygixos.model.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -481,7 +476,7 @@ class DefaultLauncherController(
             currentCoroutineContext().ensureActive()
             Result.failure(failure)
         }
-        val vendor = result.getOrNull() as? fr.sygix.sygixos.data.VendorBootOutcome
+        val vendor = result.getOrNull() as? VendorBootOutcome
         if (hideIfAbsent && vendor?.present == false) {
             mutableState.update { it.copy(steps = it.steps - step) }
             return true

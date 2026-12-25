@@ -12,14 +12,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Process
 import android.provider.Settings
+import fr.sygix.sygixos.domain.HomeStateReader
+import fr.sygix.sygixos.domain.StockHomePackages
 import fr.sygix.sygixos.model.HomeScreenSnapshot
 import fr.sygix.sygixos.model.StockHomeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-fun interface HomeStateReader {
-    suspend fun read(): Result<HomeScreenSnapshot>
-}
 
 class HomeScreenStateReader(private val context: Context) : HomeStateReader {
     override suspend fun read(): Result<HomeScreenSnapshot> = withContext(Dispatchers.IO) { snapshot() }
@@ -64,10 +62,6 @@ class HomeScreenStateReader(private val context: Context) : HomeStateReader {
         fun currentUser(): Int = Process.myUid() / 100_000
     }
 }
-
-val StockHomePackages = listOf("com.google.android.tungsten.setupwraith", "com.google.android.apps.tv.launcherx")
-const val SygixHomeComponent = "fr.sygix.sygixos/.ui.MainActivity"
-const val SygixHomeService = "fr.sygix.sygixos/.data.HomeAccessibilityService"
 
 fun isEffectiveHome(resolved: String?, homes: List<Pair<String, Int>>, ownPackage: String): Boolean {
     if (resolved?.substringBefore('/') != ownPackage) return false

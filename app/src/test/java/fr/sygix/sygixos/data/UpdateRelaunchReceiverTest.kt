@@ -28,6 +28,7 @@ class UpdateRelaunchReceiverTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val prefs = UpdatePrefs(context)
+    private val intents = LauncherSystemIntents { Intent(context, MainActivity::class.java) }
     private val application get() = shadowOf(context as Application)
 
     @Before
@@ -52,7 +53,7 @@ class UpdateRelaunchReceiverTest {
     @Test
     fun `relaunch flag for the installed version starts the home in a new task and is cleared`() = runBlocking {
         prefs.setRelaunch(299L)
-        UpdateRelaunchReceiver.relaunchIfRequested(context, UpdatePrefs(context), installedVersionCode = 299L)
+        UpdateRelaunchReceiver.relaunchIfRequested(context, UpdatePrefs(context), installedVersionCode = 299L, intents)
         val started = application.nextStartedActivity
         assertEquals(MainActivity::class.java.name, started?.component?.className)
         assertTrue(started!!.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
@@ -62,14 +63,14 @@ class UpdateRelaunchReceiverTest {
     @Test
     fun `flag left for another version starts nothing and is cleared`() = runBlocking {
         prefs.setRelaunch(299L)
-        UpdateRelaunchReceiver.relaunchIfRequested(context, UpdatePrefs(context), installedVersionCode = 399L)
+        UpdateRelaunchReceiver.relaunchIfRequested(context, UpdatePrefs(context), installedVersionCode = 399L, intents)
         assertNull(application.nextStartedActivity)
         assertFalse(relaunchKeyPresent())
     }
 
     @Test
     fun `missing flag starts nothing`() = runBlocking {
-        UpdateRelaunchReceiver.relaunchIfRequested(context, UpdatePrefs(context), installedVersionCode = 299L)
+        UpdateRelaunchReceiver.relaunchIfRequested(context, UpdatePrefs(context), installedVersionCode = 299L, intents)
         assertNull(application.nextStartedActivity)
     }
 

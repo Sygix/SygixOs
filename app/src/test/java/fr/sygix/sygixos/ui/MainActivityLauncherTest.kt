@@ -18,7 +18,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.SygixOsApp
 import fr.sygix.sygixos.TestSygixOsApp
-import fr.sygix.sygixos.data.LauncherSystemIntents
 import fr.sygix.sygixos.data.dataStore
 import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.ui.home.HomeViewModel
@@ -55,6 +54,7 @@ import org.robolectric.annotation.Config
 class MainActivityLauncherTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val prefs get() = (context as SygixOsApp).launcherPrefs
+    private val intents get() = (context as SygixOsApp).launcherIntents
     private val homeIntent get() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
 
     private val launched = mutableListOf<ActivityController<MainActivity>>()
@@ -165,9 +165,9 @@ class MainActivityLauncherTest {
         val controller = launch()
         val launcher = launcherOf(controller)
         launcher.onStartupFinished()
-        controller.deliverFromBackground(LauncherSystemIntents.home(context, wasForeground = false))
+        controller.deliverFromBackground(intents.home(wasForeground = false))
         assertEquals(0L, launcher.state.value.homeRequest)
-        controller.deliverFromBackground(LauncherSystemIntents.home(context, wasForeground = true))
+        controller.deliverFromBackground(intents.home(wasForeground = true))
         assertEquals(1L, launcher.state.value.homeRequest)
         val forged = Intent(context, MainActivity::class.java)
             .putExtra("fr.sygix.sygixos.LAUNCHER_SOURCE", "accessibility")
@@ -181,9 +181,9 @@ class MainActivityLauncherTest {
         val controller = launch()
         val launcher = launcherOf(controller)
         launcher.onStartupFinished()
-        controller.deliverInFront(LauncherSystemIntents.boot(context))
+        controller.deliverInFront(intents.boot())
         assertEquals(0L, launcher.state.value.homeRequest)
-        controller.deliverInFront(LauncherSystemIntents.home(context, wasForeground = true))
+        controller.deliverInFront(intents.home(wasForeground = true))
         assertEquals(1L, launcher.state.value.homeRequest)
     }
 
@@ -197,10 +197,10 @@ class MainActivityLauncherTest {
                 observed += currentBoot
             }
         }
-        val controller = launch(intent = LauncherSystemIntents.boot(context))
+        val controller = launch(intent = intents.boot())
         assertEquals(listOf(5), observed)
         app.boot = 6
-        controller.deliverFromBackground(LauncherSystemIntents.boot(context))
+        controller.deliverFromBackground(intents.boot())
         assertEquals(listOf(5, 6), observed)
     }
 

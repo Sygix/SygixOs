@@ -20,6 +20,7 @@ import fr.sygix.sygixos.domain.UpdateStatusText
 import fr.sygix.sygixos.domain.UpdateStep
 import fr.sygix.sygixos.domain.asset
 import fr.sygix.sygixos.domain.release
+import fr.sygix.sygixos.ui.MainActivity
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
 import kotlinx.coroutines.runBlocking
@@ -583,7 +584,7 @@ class UpdateRepositoryTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val app = shadowOf(context as Application)
         app.clearNextStartedActivities()
-        UpdateRelaunchReceiver.relaunchIfRequested(context, h.store, installed)
+        UpdateRelaunchReceiver.relaunchIfRequested(context, h.store, installed, LauncherSystemIntents { Intent(context, MainActivity::class.java) })
         app.nextStartedActivity != null
     }
 

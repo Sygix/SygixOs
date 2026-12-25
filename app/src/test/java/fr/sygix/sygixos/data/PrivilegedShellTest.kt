@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.data
 
+import fr.sygix.sygixos.domain.*
 import fr.sygix.sygixos.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest

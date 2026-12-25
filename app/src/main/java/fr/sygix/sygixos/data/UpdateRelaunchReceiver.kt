@@ -9,7 +9,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import fr.sygix.sygixos.SygixOsApp
-import fr.sygix.sygixos.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,7 +21,7 @@ class UpdateRelaunchReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                relaunchIfRequested(app, app.updatePrefs, installedVersionCode(app))
+                relaunchIfRequested(app, app.updatePrefs, installedVersionCode(app), app.launcherIntents)
             } finally {
                 pending.finish()
             }
@@ -33,11 +32,9 @@ class UpdateRelaunchReceiver : BroadcastReceiver() {
         fun installedVersionCode(context: Context): Long? =
             runCatching { context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode }.getOrNull()
 
-        suspend fun relaunchIfRequested(context: Context, store: UpdateStore, installedVersionCode: Long?) {
+        suspend fun relaunchIfRequested(context: Context, store: UpdateStore, installedVersionCode: Long?, intents: LauncherSystemIntents) {
             val target = store.takeRelaunch()
-            if (target != null && target == installedVersionCode) {
-                context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
+            if (target != null && target == installedVersionCode) context.startActivity(intents.relaunch())
         }
     }
 }
