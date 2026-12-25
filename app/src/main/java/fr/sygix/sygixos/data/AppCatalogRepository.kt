@@ -29,14 +29,14 @@ class AppCatalogRepository(
 ) {
     private val installed = MutableStateFlow<List<TvApp>?>(null)
 
-    val hidden: Flow<Set<String>> = prefs.hidden
+    val hidden: Flow<Set<String>> = prefs.hidden.retryingReads()
 
-    val hiddenWithDates: Flow<Map<String, Long?>> = prefs.hiddenWithDates
+    val hiddenWithDates: Flow<Map<String, Long?>> = prefs.hiddenWithDates.retryingReads()
 
-    val disabledSources: Flow<Set<String>> = prefs.disabledSources
-    val upNextVisible: Flow<Boolean> = prefs.upNextVisible
-    val upNextPosition: Flow<UpNextPosition> = prefs.upNextPosition
-    val visualMotion: Flow<Boolean> = prefs.visualMotion
+    val disabledSources: Flow<Set<String>> = prefs.disabledSources.retryingReads()
+    val upNextVisible: Flow<Boolean> = prefs.upNextVisible.retryingReads()
+    val upNextPosition: Flow<UpNextPosition> = prefs.upNextPosition.retryingReads()
+    val visualMotion: Flow<Boolean> = prefs.visualMotion.retryingReads()
 
     val upNextRemoved: Flow<List<RemovedUpNextContent>> = prefs.removed
 
@@ -48,7 +48,7 @@ class AppCatalogRepository(
 
     val allApps: Flow<List<TvApp>> = installed.filterNotNull()
 
-    val catalog: Flow<Catalog> = combine(prefs.pinned, prefs.gridOrder, prefs.hidden, installed.filterNotNull()) { pinned, order, hidden, apps ->
+    val catalog: Flow<Catalog> = combine(prefs.pinned.retryingReads(), prefs.gridOrder.retryingReads(), hidden, installed.filterNotNull()) { pinned, order, hidden, apps ->
         val visible = apps.filter { it.packageName !in hidden }
         Catalog(
             dock = AppCatalog.dock(visible, pinned.toList()),
@@ -58,7 +58,7 @@ class AppCatalogRepository(
 
     suspend fun refreshApps() {
         if (installed.value == null) {
-            prefs.cachedApps.first().takeIf { it.isNotEmpty() }?.let { installed.value = it }
+            prefs.cachedApps.retryingReads().first().takeIf { it.isNotEmpty() }?.let { installed.value = it }
         }
         val fresh = withContext(io) { runCatching { appsSource.load() }.getOrDefault(emptyList()) }
         if (fresh != installed.value && (fresh.isNotEmpty() || installed.value == null)) {
