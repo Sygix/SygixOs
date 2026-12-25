@@ -30,7 +30,7 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 - [ ] 4.4 Ouverture directe d'un écran de SygixOs et reprise de la lecture ; vérifié par « écrans de SygixOs et reprise de la lecture » (`ui-testing`)
 - [ ] 4.5 `KeyCapture` ; vérifié par un test par résultat de la décision 10
 - [ ] 4.6 `OtherKeyApps` et ses changements en direct ; vérifié par « autre application de touches » (`ui-testing`) et, sur l'émulateur, par une seconde app qui filtre les touches, activée puis retirée
-- [ ] 4.7 Aide du volume : règle pure du maintien, lecture des périphériques, service utilisateur de Tsuyu et son état ; vérifié par « aide du volume » (`ui-testing`) et, sur l'émulateur, par le tableau de `design.md` retrouvé, mémoire et repos mesurés
+- [ ] 4.7 Aide des touches, seul service Tsuyu de la télécommande : lecture des périphériques, règle pure du maintien de Volume, liaison partagée avec `PrivilegedOpsService` et état ; vérifié par « aide des touches » (`ui-testing`) et, sur l'émulateur, par le tableau de `design.md` retrouvé, mémoire et repos mesurés
 
 ## 5. Réglages (après 2.2 et le groupe 4 de `code-refactor`)
 

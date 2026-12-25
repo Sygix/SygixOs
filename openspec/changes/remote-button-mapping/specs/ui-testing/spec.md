@@ -29,12 +29,12 @@ Les règles des touches SHALL être testées en JUnit sans Android réel, et la 
 - **THEN** les deux lignes et les deux panneaux ont les mêmes textes et la même coche, la touche est laissée au système après le choix, et son action revient après le rétablissement
 
 #### Scenario: suspension du filtrage
-- **WHEN** le test connecte puis perd l'aide du volume, connecte une manette, touche relâchée puis enfoncée, déconnecte la manette, présente une télécommande qui déclare un joystick, vide la liste des touches à traiter, ouvre l'ajout d'une touche et rend l'écran d'accueil effectif, non effectif puis inconnu
+- **WHEN** le test connecte puis perd l'aide des touches, connecte une manette, touche relâchée puis enfoncée, déconnecte la manette, présente une télécommande qui déclare un joystick, vide la liste des touches à traiter, ouvre l'ajout d'une touche et rend l'écran d'accueil effectif, non effectif puis inconnu
 - **THEN** le filtrage suit « Volume maintenu et manettes préservés » de `remote-buttons`, et un appui commencé avant la suspension se termine avec une seule action
 
-#### Scenario: aide du volume
+#### Scenario: aide des touches
 - **WHEN** le test transmet à l'aide un appui court, un maintien, une télécommande qui répète elle-même, des appuis rapides, une télécommande débranchée pendant un maintien, un filtrage arrêté, une fin de connexion et une TV qui refuse le réglage du volume, avec une horloge contrôlée
-- **THEN** crans et rythme suivent « Aide du volume par Tsuyu » de `tsuyu-access`, aucun cran n'est compté deux fois, aucun défilement ne survit au relâchement, et aucune autre touche n'est lue
+- **THEN** crans et rythme suivent « Aide des touches par Tsuyu » de `tsuyu-access`, aucun cran n'est compté deux fois, aucun défilement ne survit au relâchement, et aucune autre touche n'est lue
 
 #### Scenario: panneau des sources
 - **WHEN** le test fournit des ports HDMI avec et sans appareil, une entrée masquée, une entrée nommée par l'utilisateur, aucune entrée, une lecture en échec et trop longue, une ouverture refusée, une entrée retirée pendant l'affichage, puis presse Home et la touche d'ouverture

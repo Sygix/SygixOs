@@ -33,8 +33,8 @@ La catégorie « Télécommande » SHALL afficher l'en-tête des autres catégor
 - **WHEN** Tsuyu n'est pas « Actif »
 - **THEN** le volet montre la ligne « Installer Tsuyu », « Mettre à jour Tsuyu », « Démarrer Tsuyu » ou « Autoriser SygixOs dans Tsuyu » selon « États de Tsuyu » (`tsuyu-access`), où OK ouvre l'écran correspondant ; « Ajouter une touche », grisée et non focalisable, avec « Nécessite Tsuyu » ; et le texte « Tsuyu permet à SygixOs de reconnaître les touches sans gêner le volume. Il n'enregistre aucun appui. Sans Tsuyu, chaque touche garde sa fonction d'origine. »
 
-#### Scenario: Tsuyu ou aide du volume indisponible
-- **WHEN** Tsuyu est « Indisponible sur cette TV », ou que cette TV refuse l'aide du volume
+#### Scenario: Tsuyu ou aide des touches indisponible
+- **WHEN** Tsuyu est « Indisponible sur cette TV », ou que cette TV refuse l'aide des touches
 - **THEN** la ligne est « Indisponible » avec « Cette TV ne permet pas de changer les touches sans gêner le volume. », OK sans effet, et « Ajouter une touche » reste grisée
 
 #### Scenario: service non activé

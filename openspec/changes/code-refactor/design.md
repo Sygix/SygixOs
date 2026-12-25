@@ -121,7 +121,7 @@ Un orchestrateur répartit le travail entre des sous-agents, un par PR, chacun d
 | E | 3, socle | C, D |
 | F | 4, réglages | E |
 | G | `remote-button-mapping` 3, règles et stockage | E |
-| V | `remote-button-mapping` 4.7, aide du volume | – |
+| V | `remote-button-mapping` 4.7, aide des touches | – |
 | H | `remote-button-mapping` 4, service, actions et sources | G, V |
 | I | `remote-button-mapping` 5 et 6, écrans | F, H, maquette validée |
 | J | `remote-button-mapping` 7 et 8, accueil d'origine et documentation | I |
