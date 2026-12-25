@@ -55,18 +55,23 @@ class AndroidShizukuApi(private val context: Context) : ShizukuApi {
         return AutoCloseable { Shizuku.removeRequestPermissionResultListener(result) }
     }
 
-    override fun bindOps(connected: (PrivilegedOpsRemote) -> Unit, lost: () -> Unit): AutoCloseable {
-        val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, PrivilegedOpsService::class.java.name))
+    override fun bindOps(connected: (PrivilegedOpsRemote) -> Unit, lost: () -> Unit): AutoCloseable =
+        bind(PrivilegedOpsService::class.java, "privileged", lost) { service ->
+            val ops = IPrivilegedOps.Stub.asInterface(service)
+            connected(PrivilegedOpsRemote { ops.run(it) })
+        }
+
+    private fun bind(type: Class<*>, suffix: String, lost: () -> Unit, connected: (IBinder) -> Unit): AutoCloseable {
+        val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, type.name))
             .daemon(false)
-            .processNameSuffix("privileged")
+            .processNameSuffix(suffix)
             .debuggable(context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
             .version(versionCode())
         val connection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
                 if (service == null || !service.pingBinder()) { lost(); return }
                 runCatching { service.linkToDeath({ lost() }, 0) }.onFailure { lost(); return }
-                val ops = IPrivilegedOps.Stub.asInterface(service)
-                connected(PrivilegedOpsRemote { ops.run(it) })
+                connected(service)
             }
 
             override fun onServiceDisconnected(name: ComponentName?) = lost()
