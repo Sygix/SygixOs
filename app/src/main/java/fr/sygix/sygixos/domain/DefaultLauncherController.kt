@@ -240,8 +240,8 @@ class DefaultLauncherController(
             val probe = probeTsuyu()
             mutableState.update { it.copy(tsuyuInstall = null, tsuyu = probe ?: it.tsuyu) }
             result.onSuccess {
-                record(SetupStep.TSUYU)
                 show(if (state.value.tsuyu.binder && state.value.tsuyuState != TsuyuState.OUTDATED) SetupScreen.TSUYU_AUTHORIZE else SetupScreen.TSUYU_START)
+                record(SetupStep.TSUYU)
             }.onFailure { failure ->
                 val error = (failure as? fr.sygix.sygixos.domain.TsuyuInstallException)?.error ?: fr.sygix.sygixos.domain.TsuyuInstallError.REFUSED
                 if (error == fr.sygix.sygixos.domain.TsuyuInstallError.REFUSED && !sourceAllowed && runCatching(support.canInstallPackages).getOrDefault(false)) {

@@ -9,9 +9,12 @@ import fr.sygix.sygixos.data.*
 import fr.sygix.sygixos.model.*
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.*
 import kotlinx.coroutines.withContext
@@ -28,6 +31,7 @@ class DefaultLauncherTsuyuTest {
         var port = true
         val portReplies = ArrayDeque<CompletableDeferred<Boolean>>()
         var connection: CompletableDeferred<AdbAccessState>? = null
+        var recordFailure: Exception? = null
         var probe = TsuyuProbe()
         var release: TsuyuRelease? = TsuyuRelease("v1.0.0", false, "https://github.com/Sygix/Tsuyu/releases/download/v1.0.0/tsuyu.apk", 10, "a".repeat(64))
         var installResult: Result<Unit> = Result.success(Unit)
@@ -58,7 +62,7 @@ class DefaultLauncherTsuyuTest {
         override suspend fun read(): Result<HomeScreenSnapshot> = Result.success(snapshot)
         override suspend fun loadMemory() = memory
         override suspend fun rememberPrevious(component: String) = Unit
-        override suspend fun record(step: SetupStep) { memory = memory.copy(modifications = memory.modifications + step) }
+        override suspend fun record(step: SetupStep) { recordFailure?.let { throw it }; memory = memory.copy(modifications = memory.modifications + step) }
         override suspend fun markRepairAttempt(step: SetupStep, boot: Int) { memory = memory.copy(repairBoots = memory.repairBoots + (step to boot)) }
         override suspend fun recordRepair(record: RepairRecord) { memory = memory.copy(lastRepair = record) }
         override suspend fun grantVendorBoot(): Result<VendorBootOutcome> { calls += "vendor"; return Result.success(VendorBootOutcome(true, vendorModified)) }
@@ -208,6 +212,23 @@ class DefaultLauncherTsuyuTest {
         assertFalse(interrupted.busy)
         reply.complete(true); runCurrent()
         assertEquals(interrupted, f.controller.state.value)
+    }
+
+    @Test fun anInstallationThatCannotBeRecordedStillLeadsToTheNextStep() = runTest {
+        val failures = mutableListOf<Throwable>()
+        val context = backgroundScope.coroutineContext
+        val scope = CoroutineScope(context + SupervisorJob(context[Job]) + CoroutineExceptionHandler { _, failure -> failures += failure })
+        val f = Fixture(scope).apply { debug = true; recordFailure = IOException("No space left on device") }
+        runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        f.controller.installTsuyu(); runCurrent()
+        assertEquals(SetupScreen.TSUYU_START, f.controller.state.value.screen)
+        assertNull(f.controller.state.value.tsuyuInstall)
+        assertFalse(SetupStep.TSUYU in f.controller.state.value.modifications)
+        assertTrue(failures.single() is IOException)
+        f.probe = f.probe.copy(binder = true, apiVersion = 13)
+        f.controller.onResume(); runCurrent()
+        assertEquals(SetupScreen.TSUYU_AUTHORIZE, f.controller.state.value.screen)
     }
 
     @Test fun aNewStartKeepsTheInstallationInProgress() = runTest {
