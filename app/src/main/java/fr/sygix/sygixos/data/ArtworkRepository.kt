@@ -99,7 +99,7 @@ internal class ArtworkRepository(
                 }
             }
         }
-        scope.launch {
+        launchLogged("schedule-failed") {
             initialized.await()
             for (request in scheduleRequests) {
                 delay(SCHEDULE_DEBOUNCE_MS)
@@ -329,7 +329,13 @@ internal class ArtworkRepository(
 
     @Synchronized private fun refreshInBackground(source: ProgramArtwork, uri: String) {
         if (!foreground || refreshes[source.identity]?.isActive == true) return
-        refreshes[source.identity] = scope.launch { try { fetch(source, uri, true) } catch (_: ArtworkBusyException) { schedule() } }
+        refreshes[source.identity] = launchLogged("refresh-failed") { try { fetch(source, uri, true) } catch (_: ArtworkBusyException) { schedule() } }
+    }
+
+    private fun launchLogged(cause: String, block: suspend () -> Unit): Job = scope.launch {
+        try { block() } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
+            android.util.Log.w("ProgramArtwork", "cause=$cause", error)
+        }
     }
 
     private fun schedule() {
@@ -345,7 +351,7 @@ internal class ArtworkRepository(
         }.minOrNull() ?: return
         synchronized(this) {
             timer?.cancel()
-            timer = scope.launch {
+            timer = launchLogged("expiry-failed") {
                 delay((next - clock()).coerceAtLeast(1))
                 synchronized(this@ArtworkRepository) { timer = null }
                 checkExpiry()
@@ -364,7 +370,7 @@ internal class ArtworkRepository(
         schedule()
     }
 
-    fun onForeground() { foreground = true; scope.launch { initialized.await(); checkExpiry() } }
+    fun onForeground() { foreground = true; launchLogged("foreground-failed") { initialized.await(); checkExpiry() } }
     @Synchronized fun onBackground() { foreground = false; refreshes.values.forEach { it.cancel() }; refreshes.clear() }
 
     fun submit(table: String, programs: List<Pair<ProgramArtwork, String>>) {
