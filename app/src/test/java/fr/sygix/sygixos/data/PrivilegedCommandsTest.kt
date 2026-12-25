@@ -5,6 +5,12 @@
 
 package fr.sygix.sygixos.data
 
+import fr.sygix.sygixos.domain.AdbAccess
+import fr.sygix.sygixos.domain.HomeStateReader
+import fr.sygix.sygixos.domain.StockHomePackages
+import fr.sygix.sygixos.domain.SygixHomeComponent
+import fr.sygix.sygixos.domain.SygixHomeService
+import fr.sygix.sygixos.domain.VendorBootOutcome
 import fr.sygix.sygixos.model.AdbAccessState
 import fr.sygix.sygixos.model.HomeScreenSnapshot
 import fr.sygix.sygixos.model.StockHomeState

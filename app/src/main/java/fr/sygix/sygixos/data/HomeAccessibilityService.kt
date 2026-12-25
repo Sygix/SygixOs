@@ -14,10 +14,11 @@ import fr.sygix.sygixos.domain.HomeKeyEvent
 import fr.sygix.sygixos.domain.HomeKeyFilter
 
 class HomeAccessibilityService : AccessibilityService() {
+    private val app get() = application as SygixOsApp
     private val filter by lazy {
         HomeKeyFilter(
-            foreground = { (application as SygixOsApp).foregroundTracker.isForeground },
-            openHome = { wasForeground -> runCatching { startActivity(LauncherSystemIntents.home(this, wasForeground)) } },
+            foreground = { app.foregroundTracker.isForeground },
+            openHome = { wasForeground -> runCatching { startActivity(app.launcherIntents.home(wasForeground)) } },
         )
     }
 

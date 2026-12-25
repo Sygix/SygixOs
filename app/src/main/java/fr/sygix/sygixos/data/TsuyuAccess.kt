@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.data
 
+import fr.sygix.sygixos.domain.AdbAccess
 import fr.sygix.sygixos.domain.TsuyuMinimumApi
 import fr.sygix.sygixos.model.AdbAccessState
 import kotlinx.coroutines.CancellationException

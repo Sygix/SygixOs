@@ -17,6 +17,7 @@ import android.content.pm.ResolveInfo
 import android.os.Looper
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.sygixos.domain.StockHomePackages
 import fr.sygix.sygixos.model.StockHomeState
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*

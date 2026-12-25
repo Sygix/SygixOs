@@ -11,7 +11,7 @@ import fr.sygix.sygixos.domain.DefaultLauncherController
 import fr.sygix.sygixos.domain.DefaultLauncherMemory
 import fr.sygix.sygixos.domain.DefaultLauncherStore
 import fr.sygix.sygixos.data.AdbAccessGateway
-import fr.sygix.sygixos.data.HomeStateReader
+import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.data.LocalAdbTransport
 import fr.sygix.sygixos.data.PrivilegedShell
 import fr.sygix.sygixos.model.HomeScreenSnapshot

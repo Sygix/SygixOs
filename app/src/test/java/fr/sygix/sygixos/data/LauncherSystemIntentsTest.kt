@@ -17,17 +17,18 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class LauncherSystemIntentsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val intents = LauncherSystemIntents { Intent(context, MainActivity::class.java) }
 
     @Test
     fun `internal boot and Home requests are distinct and explicitly targeted`() {
-        val boot = LauncherSystemIntents.boot(context)
-        assertTrue(LauncherSystemIntents.isBoot(boot))
-        assertFalse(LauncherSystemIntents.isForegroundHome(boot))
+        val boot = intents.boot()
+        assertTrue(intents.isBoot(boot))
+        assertFalse(intents.isForegroundHome(boot))
         assertEquals(MainActivity::class.java.name, boot.component?.className)
-        val home = LauncherSystemIntents.home(context, true)
-        assertTrue(LauncherSystemIntents.isForegroundHome(home))
-        assertFalse(LauncherSystemIntents.isBoot(home))
-        assertFalse(LauncherSystemIntents.isForegroundHome(LauncherSystemIntents.home(context, false)))
+        val home = intents.home(true)
+        assertTrue(intents.isForegroundHome(home))
+        assertFalse(intents.isBoot(home))
+        assertFalse(intents.isForegroundHome(intents.home(false)))
     }
 
     @Test
@@ -36,9 +37,9 @@ class LauncherSystemIntentsTest {
             .putExtra("fr.sygix.sygixos.LAUNCHER_SOURCE", "boot")
             .putExtra("fr.sygix.sygixos.LAUNCHER_TOKEN", "forged")
             .putExtra("fr.sygix.sygixos.LAUNCHER_FOREGROUND", true)
-        assertFalse(LauncherSystemIntents.isBoot(forged))
+        assertFalse(intents.isBoot(forged))
         forged.putExtra("fr.sygix.sygixos.LAUNCHER_SOURCE", "accessibility")
-        assertFalse(LauncherSystemIntents.isForegroundHome(forged))
-        assertFalse(LauncherSystemIntents.isBoot(Intent(Intent.ACTION_MAIN)))
+        assertFalse(intents.isForegroundHome(forged))
+        assertFalse(intents.isBoot(Intent(Intent.ACTION_MAIN)))
     }
 }

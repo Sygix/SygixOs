@@ -5,7 +5,7 @@
 
 package fr.sygix.sygixos
 
-import fr.sygix.sygixos.data.HomeStateReader
+import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.model.HomeScreenSnapshot
 

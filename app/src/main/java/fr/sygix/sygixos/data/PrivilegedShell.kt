@@ -5,20 +5,14 @@
 
 package fr.sygix.sygixos.data
 
+import fr.sygix.sygixos.domain.AdbAccess
+import fr.sygix.sygixos.domain.HomeOperations
+import fr.sygix.sygixos.domain.HomeStateReader
+import fr.sygix.sygixos.domain.StockHomePackages
+import fr.sygix.sygixos.domain.SygixHomeComponent
+import fr.sygix.sygixos.domain.SygixHomeService
+import fr.sygix.sygixos.domain.VendorBootOutcome
 import fr.sygix.sygixos.model.StockHomeState
-
-data class VendorBootOutcome(val present: Boolean, val modified: Boolean = false)
-
-interface HomeOperations {
-    suspend fun grantVendorBoot(): Result<VendorBootOutcome>
-    suspend fun previousHome(): Result<String?>
-    suspend fun setHome(component: String = SygixHomeComponent): Result<Unit>
-    suspend fun disable(packageName: String): Result<Unit>
-    suspend fun restore(packageName: String): Result<Unit>
-    suspend fun grantOverlay(): Result<Unit>
-    suspend fun enableAccessibility(): Result<Unit>
-    suspend fun rebindAccessibility(): Result<Unit> = Result.failure(UnsupportedOperationException("Rebind unavailable"))
-}
 
 class PrivilegedShell(
     private val access: AdbAccess,

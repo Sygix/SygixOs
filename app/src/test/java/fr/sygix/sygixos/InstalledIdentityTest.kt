@@ -20,8 +20,8 @@ import fr.sygix.sygixos.data.AndroidLauncherSystemGateway
 import fr.sygix.sygixos.data.HomeAccessibilityService
 import fr.sygix.sygixos.data.PrivilegedCommands
 import fr.sygix.sygixos.data.PrivilegedShell
-import fr.sygix.sygixos.data.SygixHomeComponent
-import fr.sygix.sygixos.data.SygixHomeService
+import fr.sygix.sygixos.domain.SygixHomeComponent
+import fr.sygix.sygixos.domain.SygixHomeService
 import fr.sygix.sygixos.tracking.AndroidTrackingScheduler
 import fr.sygix.sygixos.tracking.TrackingSyncWorker
 import fr.sygix.sygixos.ui.MainActivity

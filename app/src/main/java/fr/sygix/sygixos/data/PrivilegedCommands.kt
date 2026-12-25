@@ -5,6 +5,8 @@
 
 package fr.sygix.sygixos.data
 
+import fr.sygix.sygixos.domain.StockHomePackages
+
 object PrivilegedCommands {
     const val OwnPackage = "fr.sygix.sygixos"
     const val ComponentPattern = "[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+/\\.?[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*"
