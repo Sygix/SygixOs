@@ -22,6 +22,7 @@ import fr.sygix.sygixos.data.ProgramArtworkInterceptor
 import fr.sygix.sygixos.data.ProgramImageFetcher
 import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.LauncherSystemStore
+import fr.sygix.sygixos.domain.PackageChange
 import fr.sygix.sygixos.ui.hero.HeroPlayer
 import fr.sygix.sygixos.ui.hero.HeroVideo
 import kotlinx.coroutines.CoroutineDispatcher
@@ -51,9 +52,10 @@ open class SygixOsApp : Application(), ImageLoaderFactory, InstallStatusRouting 
     }
 
     private fun watchPackageChanges() {
+        graph.scope.launch { graph.packageChanges.events.collect { graph.appArtwork.invalidate(it) } }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                graph.appArtwork.invalidate(intent.data?.schemeSpecificPart)
+                graph.packageChanges.publish(intent.data?.schemeSpecificPart?.let(PackageChange::One) ?: PackageChange.All)
             }
         }
         val filter = IntentFilter().apply {

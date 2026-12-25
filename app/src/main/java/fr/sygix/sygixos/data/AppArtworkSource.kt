@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import fr.sygix.sygixos.domain.ImageBounds
+import fr.sygix.sygixos.domain.PackageChange
 import fr.sygix.sygixos.domain.PixelSize
 import fr.sygix.sygixos.model.TvApp
 import kotlinx.coroutines.CoroutineDispatcher
@@ -55,8 +56,11 @@ open class AppArtworkSource(
         }
     }
 
-    fun invalidate(packageName: String?) {
-        if (packageName == null) cache.evictAll() else cache.remove(packageName)
+    fun invalidate(change: PackageChange) {
+        when (change) {
+            is PackageChange.One -> cache.remove(change.packageName)
+            PackageChange.All -> cache.evictAll()
+        }
         invalidations.update { it + 1 }
     }
 
