@@ -15,6 +15,7 @@ import fr.sygix.sygixos.domain.AccessibilityCheckStatus
 import fr.sygix.sygixos.domain.LauncherSystemGateway
 import fr.sygix.sygixos.model.SystemControlState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOf
@@ -25,7 +26,7 @@ class AndroidLauncherSystemGateway(
     private val resolves: (Intent) -> Boolean = { context.packageManager.resolveActivity(it, PackageManager.MATCH_DEFAULT_ONLY) != null },
     private val open: (Intent) -> Boolean = { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess },
     private val serviceEnabled: () -> Boolean = { serviceEnabledIn(context) },
-    private val serviceRunning: () -> Boolean = { AccessibilityConnection.connected.value },
+    private val serviceConnected: StateFlow<Boolean>,
     private val overlayGranted: () -> Boolean = { Settings.canDrawOverlays(context) },
     private val readBootCount: () -> Int?,
     private val check: AccessibilityCheck? = null,
@@ -36,7 +37,7 @@ class AndroidLauncherSystemGateway(
 
     override fun accessibilityState(): SystemControlState {
         val enabled = runCatching(serviceEnabled).getOrDefault(false)
-        if (enabled && runCatching(serviceRunning).getOrDefault(false)) return SystemControlState.ACTIVE
+        if (enabled && serviceConnected.value) return SystemControlState.ACTIVE
         if (enabled) return if (check?.status?.value == AccessibilityCheckStatus.BLOCKED) SystemControlState.BLOCKED else SystemControlState.PENDING
         return if (resolved(accessibilityIntent())) SystemControlState.INACTIVE else SystemControlState.UNAVAILABLE
     }
@@ -51,7 +52,7 @@ class AndroidLauncherSystemGateway(
         check?.check()
     }
     override fun accessibilityChanges(): Flow<Unit> =
-        combine(AccessibilityConnection.connected, check?.status ?: flowOf(AccessibilityCheckStatus.IDLE)) { connected, status -> connected to status }
+        combine(serviceConnected, check?.status ?: flowOf(AccessibilityCheckStatus.IDLE)) { connected, status -> connected to status }
             .drop(1)
             .map { }
     private fun openResolved(intent: Intent): Boolean = resolved(intent) && runCatching { open(intent) }.getOrDefault(false)

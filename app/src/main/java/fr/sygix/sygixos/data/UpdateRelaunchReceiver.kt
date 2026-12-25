@@ -21,7 +21,7 @@ class UpdateRelaunchReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                relaunchIfRequested(app, app.updatePrefs, installedVersionCode(app), app.launcherIntents)
+                relaunchIfRequested(app, app.graph.updatePrefs, installedVersionCode(app), app.graph.launcherIntents)
             } finally {
                 pending.finish()
             }

@@ -14,18 +14,19 @@ import fr.sygix.sygixos.domain.HomeKeyEvent
 import fr.sygix.sygixos.domain.HomeKeyFilter
 
 class HomeAccessibilityService : AccessibilityService() {
-    private val app get() = application as SygixOsApp
+    private val app get() = application as? SygixOsApp
+    private val graph get() = app?.graph
     private val filter by lazy {
         HomeKeyFilter(
-            foreground = { app.foregroundTracker.isForeground },
-            openHome = { wasForeground -> runCatching { startActivity(app.launcherIntents.home(wasForeground)) } },
+            foreground = { graph?.foregroundTracker?.isForeground == true },
+            openHome = { wasForeground -> runCatching { graph?.let { startActivity(it.launcherIntents.home(wasForeground)) } } },
         )
     }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        AccessibilityConnection.update(true)
-        (application as? SygixOsApp)?.onAccessibilityConnected()
+        graph?.accessibilityConnection?.update(true)
+        app?.onAccessibilityConnected()
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean = filter.filter(
@@ -35,7 +36,7 @@ class HomeAccessibilityService : AccessibilityService() {
             repeatCount = event.repeatCount,
             canceled = event.isCanceled,
         ),
-        AccessibilityConnection.connected.value,
+        graph?.accessibilityConnection?.connected?.value == true,
     )
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -53,7 +54,7 @@ class HomeAccessibilityService : AccessibilityService() {
     }
 
     private fun disconnect() {
-        AccessibilityConnection.update(false)
+        graph?.accessibilityConnection?.update(false)
         filter.reset()
     }
 }

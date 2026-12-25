@@ -53,8 +53,8 @@ import org.robolectric.annotation.Config
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class MainActivityLauncherTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val prefs get() = (context as SygixOsApp).launcherPrefs
-    private val intents get() = (context as SygixOsApp).launcherIntents
+    private val prefs get() = (context as SygixOsApp).graph.launcherPrefs
+    private val intents get() = (context as SygixOsApp).graph.launcherIntents
     private val homeIntent get() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
 
     private val launched = mutableListOf<ActivityController<MainActivity>>()
@@ -65,7 +65,7 @@ class MainActivityLauncherTest {
         Dispatchers.setMain(Handler(Looper.getMainLooper()).asCoroutineDispatcher("activity-main"))
         onIo {
             context.dataStore.edit { it.clear() }
-            (context as SygixOsApp).updatePrefs.setLastCheckAt(System.currentTimeMillis())
+            (context as SygixOsApp).graph.updatePrefs.setLastCheckAt(System.currentTimeMillis())
         }
     }
 

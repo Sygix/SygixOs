@@ -109,8 +109,9 @@ class LauncherSystemViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val app = context.applicationContext as SygixOsApp
-            val gateway = AndroidLauncherSystemGateway(app, readBootCount = app::bootCount, check = app.accessibilityCheck)
-            return LauncherSystemViewModel(app.createLauncherSystemStore(), gateway, app.defaultLauncherController) as T
+            val gateway = AndroidLauncherSystemGateway(app, serviceConnected = app.graph.accessibilityConnection.connected, readBootCount = app::bootCount,
+                check = app.graph.accessibilityCheck)
+            return LauncherSystemViewModel(app.createLauncherSystemStore(), gateway, app.graph.defaultLauncherController) as T
         }
     }
 }

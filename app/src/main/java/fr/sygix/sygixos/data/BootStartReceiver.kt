@@ -20,7 +20,7 @@ class BootStartReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                app.bootStartDispatcher.onBootCompleted()
+                app.graph.bootStartDispatcher.onBootCompleted()
             } finally {
                 pending.finish()
             }

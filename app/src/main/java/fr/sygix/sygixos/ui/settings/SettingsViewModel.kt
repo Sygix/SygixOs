@@ -333,11 +333,11 @@ class SettingsViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val app = context.applicationContext as SygixOsApp
             return SettingsViewModel(
-                apps = app.appCatalogRepository,
-                programCounts = app.tvProviderHeroSource.programCountsFlow(),
+                apps = app.graph.appCatalogRepository,
+                programCounts = app.graph.tvProviderHeroSource.programCountsFlow(),
                 pm = app.packageManager,
                 selfPackage = app.packageName,
-                updates = app.updateRepository,
+                updates = app.graph.updateRepository,
                 languages = AndroidAppLanguageGateway(app),
             ) as T
         }

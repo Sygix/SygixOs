@@ -71,14 +71,14 @@ class MascotAnimationSourceTest {
     @Test
     fun `test application never prefetches the animation`() {
         val app = ApplicationProvider.getApplicationContext<SygixOsApp>()
-        assertFalse(app.mascotAnimation.prefetched)
+        assertFalse(app.graph.mascotAnimation.prefetched)
     }
 
     @Test
     @Config(application = SygixOsApp::class)
     fun `background process startup does not prefetch the animation`() {
         val app = ApplicationProvider.getApplicationContext<SygixOsApp>()
-        assertFalse(app.mascotAnimation.prefetched)
+        assertFalse(app.graph.mascotAnimation.prefetched)
     }
 
     @Test
@@ -86,6 +86,6 @@ class MascotAnimationSourceTest {
     fun `first ui startup prefetches the animation`() {
         val app = ApplicationProvider.getApplicationContext<SygixOsApp>()
         app.onUiStarted()
-        assertTrue(app.mascotAnimation.prefetched)
+        assertTrue(app.graph.mascotAnimation.prefetched)
     }
 }

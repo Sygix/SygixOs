@@ -19,6 +19,7 @@ import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.sygixos.domain.StockHomePackages
 import fr.sygix.sygixos.model.StockHomeState
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -31,13 +32,14 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class HomeScreenStateReaderTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val disconnected = MutableStateFlow(false)
     private fun install(packageName: String) = shadowOf(context.packageManager).installPackage(PackageInfo().apply {
         this.packageName = packageName
         applicationInfo = ApplicationInfo().apply { this.packageName = packageName; enabled = true }
     })
 
     @Test fun missingStockPackagesAreAbsenceNotFailedReading() = runTest {
-        val state = HomeScreenStateReader(context).read().getOrThrow()
+        val state = HomeScreenStateReader(context, disconnected).read().getOrThrow()
         assertTrue(state.stock.values.all { it == StockHomeState.ABSENT })
         assertFalse(state.canDisable)
     }
@@ -46,7 +48,7 @@ class HomeScreenStateReaderTest {
         StockHomePackages.forEach(::install)
         context.packageManager.setApplicationEnabledSetting(StockHomePackages.first(), PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0)
         context.packageManager.setApplicationEnabledSetting(StockHomePackages.last(), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, 0)
-        val state = HomeScreenStateReader(context).read().getOrThrow()
+        val state = HomeScreenStateReader(context, disconnected).read().getOrThrow()
         assertEquals(StockHomeState.DISABLED_USER, state.stock[StockHomePackages.first()])
         assertEquals(StockHomeState.OUT_OF_REACH, state.stock[StockHomePackages.last()])
         assertTrue(state.canRestore)
@@ -57,7 +59,7 @@ class HomeScreenStateReaderTest {
         val denied = object : ContextWrapper(context) {
             override fun getPackageManager(): PackageManager = throw SecurityException()
         }
-        val result = HomeScreenStateReader(denied).read()
+        val result = HomeScreenStateReader(denied, disconnected).read()
         assertTrue(result.isFailure)
         assertNull(result.getOrNull())
     }
@@ -67,7 +69,7 @@ class HomeScreenStateReaderTest {
         context.packageManager.setComponentEnabledSetting(ComponentName(context.packageName, "fr.sygix.sygixos.ui.MainActivity"), PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0)
         Settings.Global.putInt(context.contentResolver, Settings.Global.DEVICE_PROVISIONED, 1)
         Settings.Secure.putInt(context.contentResolver, "user_setup_complete", 1)
-        val state = HomeScreenStateReader(context).read().getOrThrow()
+        val state = HomeScreenStateReader(context, disconnected).read().getOrThrow()
         assertTrue(state.provisioned)
         assertFalse(state.ownHomeEnabled)
         assertFalse(state.canDisable)
@@ -96,7 +98,7 @@ class HomeScreenStateReaderTest {
                 priority = resolved.priority
             })
         }
-        assertFalse(HomeScreenStateReader(context).read().getOrThrow().effective)
+        assertFalse(HomeScreenStateReader(context, disconnected).read().getOrThrow().effective)
     }
 
     @Test fun packageReadsRunOffTheMainThread() = runTest {
@@ -107,7 +109,7 @@ class HomeScreenStateReaderTest {
                 return super.getPackageManager()
             }
         }
-        HomeScreenStateReader(observed).read().getOrThrow()
+        HomeScreenStateReader(observed, disconnected).read().getOrThrow()
         assertEquals(false, mainThread)
     }
 }

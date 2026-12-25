@@ -527,29 +527,30 @@ class HomeViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val app = context.applicationContext as SygixOsApp
+            val graph = app.graph
             return HomeViewModel(
-                apps = app.appCatalogRepository,
-                hero = HeroRepository(fr.sygix.sygixos.tracking.TrackingHeroSource(app.tvProviderHeroSource), NatureFallbackProvider()),
-                artwork = app.appArtwork,
-                validator = VisualValidator(app).also { it.repository = app.programArtwork },
+                apps = graph.appCatalogRepository,
+                hero = HeroRepository(fr.sygix.sygixos.tracking.TrackingHeroSource(graph.tvProviderHeroSource), NatureFallbackProvider()),
+                artwork = graph.appArtwork,
+                validator = VisualValidator(app).also { it.repository = graph.programArtwork },
                 clockSource = SystemClockSource(app),
-                updates = app.updateRepository,
-                session = app.startupSession,
+                updates = graph.updateRepository,
+                session = graph.startupSession,
                 motion = SettingsMotionSource(app.contentResolver),
-                mascot = app.mascotAnimation,
-                upNextSource = TvProviderUpNextSource(app, onSnapshot = { items -> app.tracking.enrichment.local(items); app.programArtwork.confirm(fr.sygix.sygixos.data.UP_NEXT_ARTWORK_TABLE, items.map { it.artwork to it.toString() }) }),
-                upNextMemory = app.launcherPrefs,
-                onArtworkForeground = app.programArtwork::onForeground,
-                onArtworkBackground = app.programArtwork::onBackground,
-                order = app.heroOrder,
-                tracking = app.tracking,
+                mascot = graph.mascotAnimation,
+                upNextSource = TvProviderUpNextSource(app, onSnapshot = { items -> graph.tracking.enrichment.local(items); graph.programArtwork.confirm(fr.sygix.sygixos.data.UP_NEXT_ARTWORK_TABLE, items.map { it.artwork to it.toString() }) }),
+                upNextMemory = graph.launcherPrefs,
+                onArtworkForeground = graph.programArtwork::onForeground,
+                onArtworkBackground = graph.programArtwork::onBackground,
+                order = graph.heroOrder,
+                tracking = graph.tracking,
                 projectionDispatcher = Dispatchers.Default,
                 upNextOpener = UpNextOpener { item, source ->
                     if (source == null) AppLauncher.open(app, item) else AppLauncher.openWith(app, item, source)
                 },
             ).also { vm ->
                 vm.setShelfWidth(((app.resources.configuration.screenWidthDp - 2 * fr.sygix.sygixos.core.designsystem.Dimens.ScreenMarginH.value) * app.resources.displayMetrics.density).toInt())
-                vm.observeArtwork(app.programArtwork.events)
+                vm.observeArtwork(graph.programArtwork.events)
             } as T
         }
     }
