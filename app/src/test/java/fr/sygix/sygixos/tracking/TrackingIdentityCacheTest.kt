@@ -47,4 +47,11 @@ class TrackingIdentityCacheTest {
         val file = temporary.newFile().apply { writeText("""{"version":2,"entries":{"betaseries:local":{"provider":"betaseries","fingerprint":"fingerprint","type":"SHOW","id":"1","parent":"1"}}}""") }
         assertNull(TrackingIdentityCache(file, Dispatchers.Unconfined).get("local", "fingerprint", "betaseries"))
     }
+
+    @Test fun aFileInPlaceOfTheFolderIsAStorageFailure() = runTest {
+        val cache = TrackingIdentityCache(temporary.newFile().resolve("identities.json"), Dispatchers.Unconfined)
+        val content = TrackingContent(TrackingIdentity("betaseries", TrackingType.MOVIE, "42"), title = "Fixture")
+        val failure = runCatching { cache.put("local", "fingerprint", content) }.exceptionOrNull() as Exception
+        assertEquals(TrackingFailure.STORAGE, failure.trackingFailure())
+    }
 }
