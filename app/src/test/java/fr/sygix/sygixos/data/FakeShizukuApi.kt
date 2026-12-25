@@ -53,9 +53,34 @@ class FakeShizukuApi : ShizukuApi {
         return AutoCloseable { unbinds++ }
     }
 
+    val remoteKeys = mutableListOf<FakeRemoteKeys>()
+    var remoteKeysStarts: () -> Boolean = { true }
+
+    override fun bindRemoteKeys(connected: (RemoteKeysRemote) -> Unit, lost: () -> Unit): AutoCloseable {
+        check(binder)
+        val service = FakeRemoteKeys(connected, lost, remoteKeysStarts)
+        remoteKeys += service
+        if (connectOnBind) service.connect()
+        return AutoCloseable { service.closed = true }
+    }
+
     fun connect() = connected?.invoke(PrivilegedOpsRemote { sent += it; reply(it) })
 
     fun receive() { binder = true; received.toList().forEach { it() } }
     fun die() { binder = false; dead.toList().forEach { it() } }
     fun answer(code: Int, granted: Boolean) = results.toList().forEach { it(code, granted) }
+}
+
+class FakeRemoteKeys(
+    private val connected: (RemoteKeysRemote) -> Unit,
+    val lose: () -> Unit,
+    private val starts: () -> Boolean,
+) : RemoteKeysRemote {
+    var closed = false
+    var refuse: () -> Unit = {}
+    val filtering = mutableListOf<Boolean>()
+
+    fun connect() = connected(this)
+    override fun start(unavailable: () -> Unit): Boolean { refuse = unavailable; return starts() }
+    override fun setFiltering(active: Boolean) { filtering += active }
 }
