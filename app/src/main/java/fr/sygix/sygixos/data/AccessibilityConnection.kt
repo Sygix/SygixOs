@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-object AccessibilityConnection {
+class AccessibilityConnection {
     private val mutableConnected = MutableStateFlow(false)
     val connected: StateFlow<Boolean> = mutableConnected.asStateFlow()
 

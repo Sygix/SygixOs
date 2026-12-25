@@ -17,9 +17,10 @@ import fr.sygix.sygixos.domain.StockHomePackages
 import fr.sygix.sygixos.model.HomeScreenSnapshot
 import fr.sygix.sygixos.model.StockHomeState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
-class HomeScreenStateReader(private val context: Context) : HomeStateReader {
+class HomeScreenStateReader(private val context: Context, private val accessibilityConnected: StateFlow<Boolean>) : HomeStateReader {
     override suspend fun read(): Result<HomeScreenSnapshot> = withContext(Dispatchers.IO) { snapshot() }
 
     private fun snapshot(): Result<HomeScreenSnapshot> = runCatching {
@@ -51,7 +52,7 @@ class HomeScreenStateReader(private val context: Context) : HomeStateReader {
                 Settings.Secure.getInt(context.contentResolver, "user_setup_complete", 0) == 1,
             ownHomeEnabled = own?.activityInfo?.enabled == true,
             accessibilityEnabled = AndroidLauncherSystemGateway.serviceEnabledIn(context),
-            accessibilityConnected = AccessibilityConnection.connected.value,
+            accessibilityConnected = accessibilityConnected.value,
             overlay = Settings.canDrawOverlays(context),
             vendorManager = try { pm.getApplicationInfo("com.tcl.guard", 0); true } catch (_: PackageManager.NameNotFoundException) { false },
             enabledHomes = homes.map { ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToShortString() }.toSet(),

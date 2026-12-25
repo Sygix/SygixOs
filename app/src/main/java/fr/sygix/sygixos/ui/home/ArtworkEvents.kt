@@ -21,7 +21,7 @@ internal val LocalProgramArtwork = androidx.compose.runtime.staticCompositionLoc
 @Composable
 internal fun artworkEvent(source: ProgramArtwork?, uri: String? = null): ArtworkEvent? {
     val app = LocalContext.current.applicationContext as? SygixOsApp
-    val repository = LocalProgramArtwork.current ?: app?.programArtwork ?: return null
+    val repository = LocalProgramArtwork.current ?: app?.graph?.programArtwork ?: return null
     DisposableEffect(repository, source?.identity) {
         val watch = source?.let { repository.watch(it, fr.sygix.sygixos.domain.ArtworkPolicy.Card(1)) }
         onDispose { watch?.close() }

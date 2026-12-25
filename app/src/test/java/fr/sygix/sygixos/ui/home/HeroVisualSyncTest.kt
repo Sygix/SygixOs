@@ -112,7 +112,7 @@ class HeroVisualSyncTest : RemoteKeys {
         val loader = GatedImageLoader(slow.imageUrl!!)
         Coil.setImageLoader(loader)
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<fr.sygix.sygixos.SygixOsApp>()
-        app.programArtwork.onForeground()
+        app.graph.programArtwork.onForeground()
         compose.mainClock.autoAdvance = false
         compose.setContent {
             TestHome(catalog = catalogOf(dock = emptyList(), grid = emptyList()),

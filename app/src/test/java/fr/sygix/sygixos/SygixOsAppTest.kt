@@ -30,17 +30,17 @@ class SygixOsAppTest {
     @Test
     fun `a storage error nobody handles is logged and leaves the launcher running`() = runTest {
         val failures = listOf(IOException("No space left on device"), SQLiteFullException("database or disk is full"))
-        failures.forEach { failure -> app.appScope.launch { throw failure }.join() }
+        failures.forEach { failure -> app.graph.scope.launch { throw failure }.join() }
         assertEquals(failures, ShadowLog.getLogsForTag("SygixOs").map { it.throwable })
         var alive = false
-        app.appScope.launch { alive = true }.join()
+        app.graph.scope.launch { alive = true }.join()
         assertEquals(true, alive)
     }
 
     @Test
     fun `a programming error in the application scope still crashes`() {
         assertThrows(IllegalStateException::class.java) {
-            runTest { app.appScope.launch { error("bug") }.join() }
+            runTest { app.graph.scope.launch { error("bug") }.join() }
         }
     }
 

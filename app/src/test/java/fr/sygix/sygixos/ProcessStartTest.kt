@@ -23,8 +23,8 @@ class ProcessStartTest {
     private val app: SygixOsApp = ApplicationProvider.getApplicationContext()
 
     private fun built(name: String): Boolean {
-        val field = SygixOsApp::class.java.getDeclaredField(name).apply { isAccessible = true }
-        return (field.get(app) as Lazy<*>).isInitialized()
+        val field = AppGraph::class.java.getDeclaredField(name).apply { isAccessible = true }
+        return (field.get(app.graph) as Lazy<*>).isInitialized()
     }
 
     private fun assertHeavyObjectsWait() =
@@ -42,7 +42,7 @@ class ProcessStartTest {
 
     @Test
     fun `the accessibility service opening the home after boot does not build them`() = runTest {
-        app.bootStartDispatcher.onServiceConnected()
+        app.graph.bootStartDispatcher.onServiceConnected()
         assertHeavyObjectsWait()
     }
 

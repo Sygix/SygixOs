@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         splashScreen.setOnExitAnimationListener { it.remove() }
         viewModel = ViewModelProvider(this, HomeViewModel.Factory(applicationContext))[HomeViewModel::class.java]
         launcher = ViewModelProvider(this, LauncherSystemViewModel.Factory(applicationContext))[LauncherSystemViewModel::class.java]
-        if (app.launcherIntents.isBoot(intent)) launcher.onBootObserved()
+        if (app.graph.launcherIntents.isBoot(intent)) launcher.onBootObserved()
         val glassBlur = !intent.getBooleanExtra(EXTRA_NO_GLASS, false)
         setContent {
             SygixOsTheme {
@@ -78,9 +78,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (app.launcherIntents.isBoot(intent)) launcher.onBootObserved()
+        if (app.graph.launcherIntents.isBoot(intent)) launcher.onBootObserved()
         val homeKey = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
-        if ((homeKey && shownSinceStop) || app.launcherIntents.isForegroundHome(intent)) launcher.onHome()
+        if ((homeKey && shownSinceStop) || app.graph.launcherIntents.isForegroundHome(intent)) launcher.onHome()
     }
 
     private fun requestTvListingsPermissionIfNeeded() {

@@ -60,7 +60,7 @@ internal class HeroPlayer(
     private val onEnded: () -> Unit,
     private val onError: (itemId: String) -> Unit,
     private val dataSource: suspend () -> DataSource.Factory = {
-        (context.applicationContext as? fr.sygix.sygixos.SygixOsApp)?.videoCache?.dataSource() ?: DefaultDataSource.Factory(context)
+        (context.applicationContext as? fr.sygix.sygixos.SygixOsApp)?.graph?.videoCache?.dataSource() ?: DefaultDataSource.Factory(context)
     },
 ) : HeroVideo {
     override var firstFrameRendered by mutableStateOf(false)

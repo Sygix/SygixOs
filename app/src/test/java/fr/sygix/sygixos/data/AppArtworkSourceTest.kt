@@ -107,7 +107,7 @@ class AppArtworkSourceTest {
     }
 
     @Test fun packageAndLocaleBroadcastsInvalidateTheSharedSource() {
-        val source = (context as SygixOsApp).appArtwork
+        val source = (context as SygixOsApp).graph.appArtwork
         val app = apps(1).single()
         val packageData = Uri.parse("package:" + app.packageName)
         listOf(
