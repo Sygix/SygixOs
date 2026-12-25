@@ -39,6 +39,7 @@ import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.data.VisualValidator
 import fr.sygix.sygixos.data.dataStore
 import fr.sygix.sygixos.domain.HeroContentProvider
+import fr.sygix.sygixos.domain.PackageChange
 import fr.sygix.sygixos.domain.StartupSession
 import fr.sygix.sygixos.domain.ShelfPosters
 import fr.sygix.sygixos.domain.VisualQuality
@@ -352,7 +353,7 @@ class HomeRefreshTest {
                 activityInfo = ActivityInfo().apply { packageName = "com.new"; name = "com.new.Main"; applicationInfo = ApplicationInfo().apply { packageName = "com.new" } }
             },
         )
-        home.artwork.invalidate("com.new")
+        home.artwork.invalidate(PackageChange.One("com.new"))
         home.state.await { (it as? HomeState.Ready)?.catalog?.grid?.map(TvApp::packageName) == listOf("com.new") }
         feed = listOf(heroItem("b", "B").copy(videoUrl = "https://example.invalid/b.mp4"))
         home.refreshHero()

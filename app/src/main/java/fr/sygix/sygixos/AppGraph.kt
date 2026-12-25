@@ -35,6 +35,7 @@ import fr.sygix.sygixos.data.InstallStatusRouter
 import fr.sygix.sygixos.data.InstalledAppsSource
 import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.data.LauncherSystemIntents
+import fr.sygix.sygixos.data.PackageChanges
 import fr.sygix.sygixos.data.PackageManagerApkInspector
 import fr.sygix.sygixos.data.PrivilegedShell
 import fr.sygix.sygixos.data.ProgramImageReader
@@ -79,6 +80,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
         Log.w("SygixOs", "cause=storage-failed", failure)
     })
     val foregroundTracker = ForegroundTracker()
+    val packageChanges = PackageChanges()
     val launcherIntents by lazy { LauncherSystemIntents { Intent(app, MainActivity::class.java) } }
 
     val launcherPrefs by lazy { LauncherPrefs(app) }

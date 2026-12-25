@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.data.AppArtwork
 import fr.sygix.sygixos.data.AppArtworkSource
+import fr.sygix.sygixos.domain.PackageChange
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -96,12 +97,12 @@ class AppTileArtworkTest {
         assertNull(artwork)
 
         installWithIcon("com.c")
-        source.invalidate("com.c")
+        source.invalidate(PackageChange.One("com.c"))
         compose.waitForIdle()
         val initial = requireNotNull(artwork)
 
         installWithIcon("com.c", side = 16)
-        source.invalidate("com.c")
+        source.invalidate(PackageChange.One("com.c"))
         compose.waitForIdle()
         assertNotSame(initial, artwork)
         assertEquals(16, artwork?.bitmap?.width)

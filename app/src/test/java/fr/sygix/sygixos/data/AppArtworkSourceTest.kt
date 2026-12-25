@@ -15,6 +15,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.sygixos.SygixOsApp
 import fr.sygix.sygixos.domain.ImageBounds
+import fr.sygix.sygixos.domain.PackageChange
 import fr.sygix.sygixos.domain.PixelSize
 import fr.sygix.sygixos.model.TvApp
 import org.junit.Assert.assertEquals
@@ -98,7 +99,7 @@ class AppArtworkSourceTest {
         val app = apps(1).single()
         val stale = requireNotNull(source.load(app))
         install(app.packageName, side = ICON_SIDE * 2)
-        source.invalidate(app.packageName)
+        source.invalidate(PackageChange.One(app.packageName))
         assertNull(source.cached(app))
         assertEquals(1, source.changes.value)
         val fresh = requireNotNull(source.load(app))
