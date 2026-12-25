@@ -41,7 +41,7 @@ Les archives historiques (`openspec/changes/archive/`) conservent leur numérota
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`...) ; branches `feat/`, `fix/`, `chore/` — pas de commit direct sur main après l'init du projet
 - Commits signés et author cohérent avec le compte GitHub
 - Namespace Android : `fr.sygix.<appname>` — launcher : `fr.sygix.sygixos`
-- Cible : Android 14+ (minSdk 34, compileSdk 37)
+- Cible : Android 14+ (minSdk 34, compileSdk 37.1)
 - Dépendances externes : uniquement des libs éprouvées/maintenues (Room, Retrofit, Coil...), sous licence compatible AGPL-3.0 (Apache-2.0, MIT, BSD, LGPL, GPL-3.0…)
 - Licence : AGPL-3.0-or-later. Tout fichier `.kt` / `.kts` créé commence par cet en-tête, puis une ligne vide (y compris les tests) :
   ```

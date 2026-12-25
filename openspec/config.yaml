@@ -9,7 +9,7 @@ context: |
   Priorités : 1) design fidèle à tvOS (verre givré, focus, animations) ; 2) zéro bug : états loading/empty/error partout, pas de crash silencieux.
 
   Stack : Kotlin 2.4, Jetpack Compose (BOM 2026.09), Haze 2 (flou du verre givré), Coil, DataStore, media3 (ExoPlayer).
-  Aucun backend, tout en local. Namespace fr.sygix.sygixos, minSdk 34, compileSdk 37. Langues UI : anglais (repli), français (référence des textes cités par les specs), allemand, espagnol, italien ; la langue suit la TV par défaut et se règle dans Réglages › Langue.
+  Aucun backend, tout en local. Namespace fr.sygix.sygixos, minSdk 34, compileSdk 37.1. Langues UI : anglais (repli), français (référence des textes cités par les specs), allemand, espagnol, italien ; la langue suit la TV par défaut et se règle dans Réglages › Langue.
   Dépendances externes : uniquement des libs éprouvées et maintenues.
 
   Architecture : SOLID/KISS/DRY, interfaces aux frontières (repos, sources de données), aucune logique dans les composables.

@@ -148,7 +148,7 @@ Data and attribution: [BetaSeries](https://www.betaseries.com/) and [Trakt](http
 
 ## Building from source
 
-Requirements: JDK 21, Android SDK with platform and build-tools 37.
+Requirements: JDK 21, Android SDK with platform 37.1 and build-tools 37.0.0.
 ```
 ./gradlew testDebugUnitTest      # JUnit / Robolectric tests
 ./gradlew assembleRelease        # APK to test on the TV
@@ -158,7 +158,7 @@ Without a local SDK, use a throwaway container (Docker or Podman; amd64 is requi
 ```
 docker run -d --name sygixos-build --platform linux/amd64 -v "$PWD":/work -w /work \
   -v sygixos-gradle:/root/.gradle ghcr.io/cirruslabs/android-sdk:34 sleep infinity
-docker exec sygixos-build sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+docker exec sygixos-build sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
 docker exec sygixos-build ./gradlew testDebugUnitTest assembleRelease
 ```
 On Fedora or any other SELinux system, add `:z` to the mount (`-v "$PWD":/work:z`). Give the container about 4 GB of memory. Run `./gradlew --stop` before a build session, so leftover Gradle daemons don't get the build killed.
