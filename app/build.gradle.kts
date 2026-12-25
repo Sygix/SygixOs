@@ -11,6 +11,7 @@ plugins {
     alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.ksp)
 }
+apply(from = rootProject.file("gradle/robolectric.gradle.kts"))
 
 fun versionCodeOf(version: String): Int {
     val match = requireNotNull(
