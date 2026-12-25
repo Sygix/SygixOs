@@ -15,8 +15,6 @@ import fr.sygix.sygixos.domain.ArtworkPolicy
 import fr.sygix.sygixos.model.ProgramArtwork
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.async
@@ -56,7 +54,7 @@ internal class ArtworkFixture(directory: java.io.File, val read: ImageBytesReade
     }.build()
     val repository = if (dispatcher == null) ArtworkRepository(context, db, disk, read, scheduler = ArtworkScheduler(capacity = capacity, executors = executors ?: ArtworkExecutors.threads(3)), clock = now::get, requestTimeoutMillis = timeoutMillis,
         scope = scope, localReader = localReader ?: LocalProgramImageReader(context.contentResolver))
-    else ArtworkRepository(context, db, disk, read, scheduler = ArtworkScheduler(executors = virtualExecutors(dispatcher)), clock = now::get,
+    else ArtworkRepository(context, db, disk, read, scheduler = ArtworkScheduler(capacity = capacity, executors = executors ?: virtualExecutors(dispatcher)), clock = now::get,
         io = dispatcher, decode = kotlinx.coroutines.Dispatchers.Unconfined, scope = scope,
         requestTimeoutMillis = timeoutMillis, localReader = localReader ?: LocalProgramImageReader(context.contentResolver))
     val loader = coil.ImageLoader.Builder(context).diskCache(disk).allowHardware(false).apply { dispatcher?.let(::dispatcher) }.eventListener(object : coil.EventListener {
@@ -93,6 +91,7 @@ class ArtworkRepositoryTest {
     @get:Rule val folder = TemporaryFolder()
     private val source = ProgramArtwork("app", listOf("content://fixture/poster"), "film", "preview-1", "film")
     private val pixels by lazy { artworkBytes() }
+    private val test = StandardTestDispatcher(main.dispatcher.scheduler)
 
     @Test fun aBurstOfResolvesReadsTheImageTableOnceInsteadOfOncePerResolve() = runTest(main.dispatcher) {
         val tableReads = java.util.concurrent.atomic.AtomicInteger()
@@ -135,8 +134,8 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun aNeverValidImageDoesNotEmitAnExpirationOnForegroundChecks() = runBlocking {
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> throw java.io.FileNotFoundException("Unavailable fixture") }).use { fixture ->
+    @Test fun aNeverValidImageDoesNotEmitAnExpirationOnForegroundChecks() = runTest(test) {
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> throw java.io.FileNotFoundException("Unavailable fixture") }, dispatcher = test).use { fixture ->
             fixture.repository.watch(source, ArtworkPolicy.Hero).use {
                 fixture.repository.resolve(source, ArtworkPolicy.Hero)
                 val failure = fixture.repository.signal(source.identity).value
@@ -148,52 +147,48 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun concurrentPublicationsOfTheSameHashBecomeGenericRegardlessOfTheirCompletionOrder() = runBlocking {
+    @Test fun concurrentPublicationsOfTheSameHashBecomeGenericRegardlessOfTheirCompletionOrder() = runTest(test) {
         repeat(6) { order ->
-            ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }).use { fixture ->
+            ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }, dispatcher = test).use { fixture ->
                 val sources = (1..3).shuffled(kotlin.random.Random(order)).map { n ->
                     source.copy(candidates = listOf("content://fixture/image$n"), identity = "film$n", sharedIdentity = "film$n")
                 }
                 val jobs = sources.map { item -> async { fixture.repository.resolve(item, ArtworkPolicy.Hero) } }
-                withTimeout(30_000) { jobs.forEach { it.await() } }
+                jobs.awaitAll()
                 assertEquals(3, fixture.db.artwork().images().count { it.state == "generic" })
                 sources.forEach { assertNull(fixture.repository.resolve(it, ArtworkPolicy.Hero).first) }
             }
         }
     }
 
-    @Test fun aVerifiedImageIsServedFromTheIndexWithoutWaitingForAnEarlierUnreachableCandidate() = runBlocking {
+    @Test fun aVerifiedImageIsServedFromTheIndexWithoutWaitingForAnEarlierUnreachableCandidate() = runTest(test) {
         val first = "content://fixture/first"
         val second = "content://fixture/second"
-        val reads = java.util.concurrent.ConcurrentHashMap<String, Int>()
-        val offline = AtomicInteger()
-        val release = CountDownLatch(1)
-        val entered = CountDownLatch(1)
+        val reads = mutableMapOf<String, Int>()
+        val held = HeldReads(test)
         ArtworkFixture(folder.newFolder(), ImageBytesReader { uri, _ ->
             reads.merge(uri.toString(), 1, Int::plus)
-            if (uri.toString() == first) {
-                if (offline.getAndIncrement() == 0) throw java.io.IOException("unreachable")
-                entered.countDown()
-                release.await(30, TimeUnit.SECONDS)
-                throw java.io.IOException("still unreachable")
-            }
+            if (uri.toString() == first) throw java.io.IOException("unreachable")
             pixels
-        }).use { f ->
+        }, dispatcher = test, executors = held.executors).use { f ->
             val program = source.copy(candidates = listOf(first, second))
             f.repository.confirm("preview", listOf(program to "full"))
             assertEquals(second, f.repository.resolve(program, ArtworkPolicy.Hero).first?.uri)
             f.now.addAndGet(60_000)
-            try {
-                assertEquals(second, withTimeout(5_000) { f.repository.resolve(program, ArtworkPolicy.Hero) }.first?.uri)
-                assertEquals(1, reads[second])
-                assertTrue(entered.await(30, TimeUnit.SECONDS))
-            } finally { release.countDown() }
+            held.holding = true
+            val answer = async { f.repository.resolve(program, ArtworkPolicy.Hero) }
+            runCurrent()
+            assertEquals(second, answer.getCompleted().first?.uri)
+            assertEquals(mapOf(first to 1, second to 1), reads)
+            held.release()
+            runCurrent()
+            assertEquals(mapOf(first to 2, second to 1), reads)
         }
     }
 
-    @Test fun anUpNextConfirmationOfTheSameRowKeepsTheHeroImageLink() = runBlocking {
+    @Test fun anUpNextConfirmationOfTheSameRowKeepsTheHeroImageLink() = runTest(test) {
         val reads = AtomicInteger()
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }).use { f ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, dispatcher = test).use { f ->
             val hero = ProgramArtwork("app", listOf("content://fixture/episode"), "hero-identity", "watchnext-5")
             val card = ProgramArtwork("app", listOf("content://fixture/episode"), "card-identity", "watchnext-5")
             f.repository.confirm("watchnext", listOf(hero to "hero"))
@@ -204,9 +199,9 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun theIndexAnswersFromVerifiedImagesWithoutAnyNetworkRead() = runBlocking {
+    @Test fun theIndexAnswersFromVerifiedImagesWithoutAnyNetworkRead() = runTest(test) {
         val reads = AtomicInteger()
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }).use { f ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, dispatcher = test).use { f ->
             val verified = source.copy(candidates = listOf("content://fixture/verified"))
             val unknown = source.copy(identity = "other", publicationId = "preview-2", candidates = listOf("content://fixture/unknown"))
             f.repository.confirm("preview", listOf(verified to "verified", unknown to "unknown"))
@@ -219,9 +214,9 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun aFullArtworkQueueIsNeitherAFailureNorRecorded() = runBlocking {
+    @Test fun aFullArtworkQueueIsNeitherAFailureNorRecorded() = runTest(test) {
         val reads = AtomicInteger()
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, capacity = 0).use { busy ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, capacity = 0, dispatcher = test).use { busy ->
             assertEquals(null to ArtworkFailure.BUSY, busy.repository.resolve(source, ArtworkPolicy.Hero))
             assertEquals(VisualCheck(null, retryable = false, busy = true),
                 VisualValidator(busy.context).also { it.repository = busy.repository }.validate(source, ArtworkPolicy.Hero, visible = true))
@@ -230,46 +225,43 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun submittedConfirmationsRunInTheBackgroundKeepingTheLatestOfEachTable() = runBlocking {
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }).use { f ->
+    @Test fun submittedConfirmationsRunInTheBackgroundKeepingTheLatestOfEachTable() = runTest(test) {
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }, dispatcher = test).use { f ->
             val latest = source.copy(identity = "film-2", publicationId = "preview-2")
             val changed = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                 f.repository.events.first { it is ArtworkEvent.ProgramsChanged && fingerprint(latest) in it.identities }
             }
             f.repository.submit("preview", listOf(source to "first"))
             f.repository.submit("preview", listOf(latest to "latest"))
-            withTimeout(30_000) { changed.await() }
+            runCurrent()
+            assertTrue(changed.isCompleted)
             assertEquals(listOf(fingerprint(latest)), f.db.artwork().programs("preview").map { it.imageFingerprint })
         }
     }
 
-    @Test fun localReadIsClosedOnTimeoutAndTheOtherAppStillProgresses() = runBlocking {
-        val entered = CountDownLatch(1)
-        val closed = CountDownLatch(1)
-        val exited = CountDownLatch(1)
+    @Test fun localReadIsClosedOnTimeoutAndTheOtherAppStillProgresses() = runTest(test) {
         val closes = AtomicInteger()
+        var closedWhileReading = false
+        val timer = ManualArtworkTimer()
         val local = ImageBytesReader { uri, cancellation ->
             val input = if (uri.path == "/blocked") object : java.io.InputStream() {
-                override fun read(): Int { entered.countDown(); closed.await(30, java.util.concurrent.TimeUnit.SECONDS); exited.countDown(); return -1 }
-                override fun close() { closes.incrementAndGet(); closed.countDown() }
+                override fun read(): Int { timer.advance(100); closedWhileReading = closes.get() == 1; return -1 }
+                override fun close() { closes.incrementAndGet() }
             } else java.io.ByteArrayInputStream(pixels)
             try { readImageBytes(cancellation.own(input), cancellation) } finally { cancellation.release() }
         }
-        val timer = ManualArtworkTimer()
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> error("Local fetch only") }, localReader = local, timeoutMillis = 100, executors = timer.executors(3)).use { f ->
+        val virtual = virtualExecutors(test)
+        val executors = ArtworkExecutors(virtual.workers, Runnable::run, timer::schedule, virtual.shutdown)
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> error("Local fetch only") }, localReader = local, timeoutMillis = 100, dispatcher = test, executors = executors).use { f ->
             val blocked = source.copy(candidates = listOf("file:///blocked"))
-            val pending = async(kotlinx.coroutines.Dispatchers.IO) { f.repository.resolve(blocked, ArtworkPolicy.Hero) }
-            assertTrue(entered.await(30, TimeUnit.SECONDS))
-            timer.awaitScheduled(1)
-            timer.advance(100)
-            assertEquals(ArtworkFailure.TIMEOUT, withTimeout(30_000) { pending.await() }.second)
-            assertTrue(exited.await(30, TimeUnit.SECONDS))
+            assertEquals(ArtworkFailure.TIMEOUT, f.repository.resolve(blocked, ArtworkPolicy.Hero).second)
+            assertTrue(closedWhileReading)
             assertEquals(1, closes.get())
             assertNotNull(f.repository.resolve(blocked.copy(packageName = "other", candidates = listOf("file:///ready")), ArtworkPolicy.Hero).first)
         }
     }
 
-    @Test fun oversizedLocalSourcesAreBoundedAndClosed() = runBlocking {
+    @Test fun oversizedLocalSourcesAreBoundedAndClosed() = runTest(test) {
         val closes = AtomicInteger()
         val local = ImageBytesReader { _, cancellation ->
             val input = object : java.io.ByteArrayInputStream(ByteArray(16 * 1024 * 1024 + 1)) {
@@ -277,47 +269,48 @@ class ArtworkRepositoryTest {
             }
             try { readImageBytes(cancellation.own(input), cancellation) } finally { cancellation.release() }
         }
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> error("Local fetch only") }, localReader = local).use { f ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> error("Local fetch only") }, localReader = local, dispatcher = test).use { f ->
             assertNull(f.repository.resolve(source.copy(candidates = listOf("file:///oversized")), ArtworkPolicy.Hero).first)
             assertEquals(1, closes.get())
         }
     }
 
-    @Test fun threeDestinationsShareOnePhysicalRead() = runBlocking {
+    @Test fun threeDestinationsShareOnePhysicalRead() = runTest(test) {
         val reads = AtomicInteger()
-        val entered = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); entered.countDown(); release.await(30, java.util.concurrent.TimeUnit.SECONDS); pixels }).use { f ->
+        val held = HeldReads(test).apply { holding = true }
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, dispatcher = test, executors = held.executors).use { f ->
             val hero = async { f.repository.resolve(source, ArtworkPolicy.Hero) }
             val card = async { f.repository.resolve(source, ArtworkPolicy.Card(396)) }
             val shelf = async { f.repository.resolve(source, ArtworkPolicy.Shelf(1728)) }
-            val unblock = async(kotlinx.coroutines.Dispatchers.IO) { assertTrue(entered.await(30, TimeUnit.SECONDS)); release.countDown() }
-            try {
-                unblock.await()
-                assertNotNull(withTimeout(30_000) { hero.await() }.first)
-                assertNotNull(card.await().first)
-                assertNotNull(shelf.await().first)
-                assertEquals(1, reads.get())
-            } finally { release.countDown() }
+            runCurrent()
+            assertEquals(1, held.waiting)
+            held.release()
+            assertNotNull(hero.await().first)
+            assertNotNull(card.await().first)
+            assertNotNull(shelf.await().first)
+            assertEquals(1, reads.get())
         }
     }
 
-    @Test fun cancellationOfOneSubscriberDoesNotCancelAnother() = runBlocking {
+    @Test fun cancellationOfOneSubscriberDoesNotCancelAnother() = runTest(test) {
         val reads = AtomicInteger()
-        val entered = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); entered.countDown(); release.await(30, java.util.concurrent.TimeUnit.SECONDS); pixels }).use { f ->
+        val held = HeldReads(test).apply { holding = true }
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, dispatcher = test, executors = held.executors).use { f ->
             val first = async { f.repository.resolve(source, ArtworkPolicy.Hero) }
             val second = async { f.repository.resolve(source, ArtworkPolicy.Card(396)) }
-            val unblock = async(kotlinx.coroutines.Dispatchers.IO) { assertTrue(entered.await(30, TimeUnit.SECONDS)); first.cancel(); release.countDown() }
-            try { unblock.await(); assertNotNull(withTimeout(30_000) { second.await() }.first); assertEquals(1, reads.get()) }
-            finally { release.countDown() }
+            runCurrent()
+            assertEquals(1, held.waiting)
+            first.cancel()
+            runCurrent()
+            held.release()
+            assertNotNull(second.await().first)
+            assertEquals(1, reads.get())
         }
     }
 
-    @Test fun knownUriRequiresReadForNewIdentityButSharedSeriesDoesNot() = runBlocking {
+    @Test fun knownUriRequiresReadForNewIdentityButSharedSeriesDoesNot() = runTest(test) {
         val reads = AtomicInteger()
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }).use { f ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, dispatcher = test).use { f ->
             assertNotNull(f.repository.resolve(source, ArtworkPolicy.Hero).first)
             assertNotNull(f.repository.resolve(source.copy(identity = "episode", sharedIdentity = "film"), ArtworkPolicy.Card(396)).first)
             assertEquals(1, reads.get())
@@ -326,9 +319,9 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun aSingleChangedUriDoesNotReloadOtherProgramsOrForegroundImages() = runBlocking {
+    @Test fun aSingleChangedUriDoesNotReloadOtherProgramsOrForegroundImages() = runTest(test) {
         val reads = mutableListOf<String>()
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { uri, _ -> synchronized(reads) { reads += uri.toString() }; pixels }).use { f ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { uri, _ -> reads += uri.toString(); pixels }, dispatcher = test).use { f ->
             val second = source.copy(candidates = listOf("content://fixture/second"), identity = "second", publicationId = "preview-2", sharedIdentity = "second")
             f.repository.confirm("preview", listOf(source to "full", second to "full2"))
             f.repository.resolve(source, ArtworkPolicy.Hero)
@@ -342,9 +335,9 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun onlyTheExpiredImageIsRefetchedWhileTheFreshNeighborKeepsItsVersionAndSignal() = runBlocking {
-        val reads = java.util.concurrent.CopyOnWriteArrayList<String>()
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { uri, _ -> reads += uri.toString(); pixels }).use { f ->
+    @Test fun onlyTheExpiredImageIsRefetchedWhileTheFreshNeighborKeepsItsVersionAndSignal() = runTest(test) {
+        val reads = mutableListOf<String>()
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { uri, _ -> reads += uri.toString(); pixels }, dispatcher = test).use { f ->
             val second = source.copy(candidates = listOf("content://fixture/second"), identity = "neighbor", sharedIdentity = "neighbor")
             val first = f.repository.resolve(source, ArtworkPolicy.Hero).first!!
             f.now.addAndGet(60 * 60_000)
@@ -353,7 +346,8 @@ class ArtworkRepositoryTest {
                 f.repository.watch(second, ArtworkPolicy.Hero).use {
                     f.now.set(first.fetchedAt + ArtworkAge.FRESH_MS)
                     f.repository.checkExpiry()
-                    withTimeout(30_000) { f.db.artwork().observeImages().first { images -> images.any { it.uri == first.uri && it.fetchedAt > first.fetchedAt } } }
+                    runCurrent()
+                    assertTrue(f.db.artwork().image("app", first.uri)!!.fetchedAt > first.fetchedAt)
                     assertEquals(neighbor, f.repository.resolve(second, ArtworkPolicy.Hero).first)
                     assertNull(f.repository.signal(second.identity).value)
                     assertEquals(listOf(source.candidates.single(), second.candidates.single(), source.candidates.single()), reads)
@@ -362,15 +356,16 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun ttlRefreshKeepsOldBytesUntilValidatedReplacementAndDoesNotRenewFailedDate() = runBlocking {
+    @Test fun ttlRefreshKeepsOldBytesUntilValidatedReplacementAndDoesNotRenewFailedDate() = runTest(test) {
         var served = pixels
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> served }).use { f ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> served }, dispatcher = test).use { f ->
             val original = f.repository.resolve(source, ArtworkPolicy.Hero).first!!
             f.repository.watch(source, ArtworkPolicy.Hero).use {
                 f.now.addAndGet(ArtworkAge.FRESH_MS)
                 served = "error page".toByteArray()
                 assertEquals(original.hash, f.repository.resolve(source, ArtworkPolicy.Hero).first?.hash)
-                withTimeout(30_000) { f.db.artwork().observeImages().first { images -> images.any { it.retryAt > f.now.get() } } }
+                runCurrent()
+                assertTrue(f.db.artwork().image("app", source.candidates.first())!!.retryAt > f.now.get())
                 assertEquals(original.fetchedAt, f.db.artwork().image("app", source.candidates.first())?.fetchedAt)
                 assertNotNull(f.disk.openSnapshot(source.candidates.first())?.also { it.close() })
                 f.now.set(original.fetchedAt + ArtworkAge.RETAIN_MS)
@@ -379,21 +374,21 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun sameBytesAcrossThreeIdentitiesAreGenericButSeriesEpisodesCountOnce() = runBlocking {
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }).use { f ->
+    @Test fun sameBytesAcrossThreeIdentitiesAreGenericButSeriesEpisodesCountOnce() = runTest(test) {
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }, dispatcher = test).use { f ->
             repeat(2) { n -> assertNotNull(f.repository.resolve(source.copy(identity = "film$n", sharedIdentity = "film$n"), ArtworkPolicy.Hero).first) }
             assertNull(f.repository.resolve(source.copy(identity = "film2", sharedIdentity = "film2"), ArtworkPolicy.Hero).first)
             assertEquals("generic", f.db.artwork().image("app", source.candidates.first())?.state)
             assertEquals(f.now.get() + ArtworkRepository.GENERIC_RETRY_MS, f.db.artwork().image("app", source.candidates.first())?.retryAt)
         }
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }).use { f ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }, dispatcher = test).use { f ->
             repeat(5) { n -> assertNotNull(f.repository.resolve(source.copy(identity = "episode$n", sharedIdentity = "series"), ArtworkPolicy.Hero).first) }
             assertEquals("valid", f.db.artwork().image("app", source.candidates.first())?.state)
         }
     }
 
-    @Test fun publicationsWithoutASeriesIdDoNotProveDistinctSeries() = runBlocking {
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }).use { f ->
+    @Test fun publicationsWithoutASeriesIdDoNotProveDistinctSeries() = runTest(test) {
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }, dispatcher = test).use { f ->
             val series = source.copy(identity = "series-preview", sharedIdentity = "series")
             assertNotNull(f.repository.resolve(series, ArtworkPolicy.Hero).first)
             repeat(4) { n ->
@@ -407,9 +402,9 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun previouslyMisclassifiedPublicationsRecoverWithoutWaitingForGenericRetry() = runBlocking {
+    @Test fun previouslyMisclassifiedPublicationsRecoverWithoutWaitingForGenericRetry() = runTest(test) {
         val reads = AtomicInteger()
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }).use { f ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, dispatcher = test).use { f ->
             val episode = source.copy(sharedIdentity = null)
             val original = requireNotNull(f.repository.resolve(episode, ArtworkPolicy.Card(396)).first)
             repeat(3) { n -> f.db.artwork().associate(ArtworkAssociation(original.id, "unknown$n", null, f.now.get())) }
@@ -421,10 +416,10 @@ class ArtworkRepositoryTest {
         }
     }
 
-    @Test fun externalResourceIsNeverReadAndSmallIconNeverReplacesValidCopy() = runBlocking {
+    @Test fun externalResourceIsNeverReadAndSmallIconNeverReplacesValidCopy() = runTest(test) {
         var served = pixels
         val reads = AtomicInteger()
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); served }).use { f ->
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); served }, dispatcher = test).use { f ->
             assertNull(f.repository.resolve(source.copy(candidates = listOf("android.resource://other.app/drawable/tile")), ArtworkPolicy.Card(396)).first)
             assertEquals(0, reads.get())
             val original = f.repository.resolve(source, ArtworkPolicy.Hero).first!!
@@ -432,34 +427,38 @@ class ArtworkRepositoryTest {
                 served = artworkBytes(48, 48)
                 f.now.addAndGet(ArtworkAge.FRESH_MS)
                 f.repository.resolve(source, ArtworkPolicy.Hero)
-                withTimeout(30_000) { f.db.artwork().observeImages().first { images -> images.any { it.retryAt > f.now.get() } } }
+                runCurrent()
+                assertTrue(f.db.artwork().image("app", source.candidates.first())!!.retryAt > f.now.get())
                 assertEquals(original.hash, f.repository.resolve(source, ArtworkPolicy.Hero).first?.hash)
                 assertEquals(original.fetchedAt, f.db.artwork().image("app", source.candidates.first())?.fetchedAt)
             }
         }
     }
 
-    @Test fun corruptAndErrorResponsesAreNotCommitted() = runBlocking {
+    @Test fun corruptAndErrorResponsesAreNotCommitted() = runTest(test) {
         for (bytes in listOf("<html>error</html>".toByteArray(), byteArrayOf(1, 2, 3), pixels.copyOf(pixels.size - 16))) {
-            ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> bytes }).use { f ->
+            ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> bytes }, dispatcher = test).use { f ->
                 assertNull(f.repository.resolve(source, ArtworkPolicy.Hero).first)
                 assertNull(f.disk.openSnapshot(source.candidates.first()))
             }
         }
     }
 
-    @Test fun recreatedIndexServesDiskOfflineWithoutRenewingDimensionsOrDatesAndEvictionFetchesAgain() = runBlocking {
+    @Test fun recreatedIndexServesDiskOfflineWithoutRenewingDimensionsOrDatesAndEvictionFetchesAgain() = runTest(test) {
         val context: Context = ApplicationProvider.getApplicationContext()
         val disk = DiskCache.Builder().directory(folder.newFolder()).build()
         val now = AtomicLong(1_000)
-        val name = "artwork-persistence"
-        val first = ArtworkRepository(context, ArtworkDatabase.create(context, name), disk, ImageBytesReader { _, _ -> pixels }, clock = now::get)
+        fun repository(read: ImageBytesReader) = ArtworkRepository(context,
+            Room.databaseBuilder(context, ArtworkDatabase::class.java, "artwork-persistence").setQueryCoroutineContext(test).allowMainThreadQueries().build(),
+            disk, read, scheduler = ArtworkScheduler(executors = virtualExecutors(test)), clock = now::get, io = test, decode = kotlinx.coroutines.Dispatchers.Unconfined)
+        val first = repository { _, _ -> pixels }
         first.confirm("preview", listOf(source to "full"))
         val original = first.resolve(source, ArtworkPolicy.Hero).first!!
         first.close()
+        runCurrent()
         now.addAndGet(100)
         val reads = AtomicInteger()
-        ArtworkRepository(context, ArtworkDatabase.create(context, name), disk, ImageBytesReader { _, _ -> reads.incrementAndGet(); throw java.io.IOException() }, clock = now::get).use { repository ->
+        repository { _, _ -> reads.incrementAndGet(); throw java.io.IOException() }.use { repository ->
             assertEquals(original, repository.resolve(source, ArtworkPolicy.Hero).first)
             assertEquals(0, reads.get())
             disk.remove(source.candidates.first())
@@ -469,8 +468,8 @@ class ArtworkRepositoryTest {
         disk.clear()
     }
 
-    @Test fun alternativeSurvivesQualityRejection() = runBlocking {
-        ArtworkFixture(folder.newFolder(), ImageBytesReader { uri, _ -> if (uri.path == "/poster") artworkBytes(200, 100) else pixels }).use { f ->
+    @Test fun alternativeSurvivesQualityRejection() = runTest(test) {
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { uri, _ -> if (uri.path == "/poster") artworkBytes(200, 100) else pixels }, dispatcher = test).use { f ->
             val result = f.repository.resolve(source.copy(candidates = source.candidates + "content://fixture/thumbnail"), ArtworkPolicy.Hero)
             assertEquals("content://fixture/thumbnail", result.first?.uri)
         }

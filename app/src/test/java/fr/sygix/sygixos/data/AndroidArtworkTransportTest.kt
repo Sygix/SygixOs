@@ -61,7 +61,7 @@ class AndroidArtworkTransportTest {
             exchange.responseBody.write(bytes, 0, 1)
             exchange.responseBody.flush()
             entered.countDown()
-            release.await(5, TimeUnit.SECONDS)
+            release.await()
             exchange.close()
         }
         server.start()
