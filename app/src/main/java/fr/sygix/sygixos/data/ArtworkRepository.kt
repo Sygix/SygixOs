@@ -222,8 +222,8 @@ internal class ArtworkRepository(
         val image = try { flight.job.await() } finally {
             synchronized(this) {
                 flight.subscribers--
+                if ((flight.subscribers == 0 || flight.job.isCompleted) && pending[uri] === flight) pending.remove(uri)
                 if (flight.subscribers == 0 && !flight.job.isCompleted) flight.job.cancel()
-                if (flight.job.isCompleted && pending[uri] === flight) pending.remove(uri)
             }
         }
         if (image != null && (image.packageName != source.packageName || !compatible(image, source))) {

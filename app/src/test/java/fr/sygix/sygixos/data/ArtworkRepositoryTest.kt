@@ -43,9 +43,9 @@ internal fun artworkBytes(width: Int = 800, height: Int = 450, color: Int = andr
 
 internal class ArtworkFixture(directory: java.io.File, val read: ImageBytesReader, val now: AtomicLong = AtomicLong(1_000), localReader: ImageBytesReader? = null,
     timeoutMillis: Long = IMAGE_REQUEST_TIMEOUT_MS, onRendered: (coil.request.SuccessResult) -> Unit = {}, dispatcher: kotlinx.coroutines.CoroutineDispatcher? = null,
-    executors: ArtworkExecutors? = null, onQuery: ((String) -> Unit)? = null, capacity: Int = 64) : Closeable {
-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + (dispatcher ?: kotlinx.coroutines.Dispatchers.IO))
-    private val background = scope.coroutineContext[kotlinx.coroutines.Job].takeIf { dispatcher == null }
+    executors: ArtworkExecutors? = null, onQuery: ((String) -> Unit)? = null, capacity: Int = 64, background: kotlinx.coroutines.CoroutineDispatcher? = dispatcher) : Closeable {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + (background ?: kotlinx.coroutines.Dispatchers.IO))
+    private val backgroundWork = scope.coroutineContext[kotlinx.coroutines.Job].takeIf { dispatcher == null }
     val context: Context = ApplicationProvider.getApplicationContext()
     val disk = DiskCache.Builder().directory(directory).build()
     val db = Room.inMemoryDatabaseBuilder(context, ArtworkDatabase::class.java).apply {
@@ -68,7 +68,7 @@ internal class ArtworkFixture(directory: java.io.File, val read: ImageBytesReade
     @OptIn(coil.annotation.ExperimentalCoilApi::class)
     override fun close() {
         repository.close()
-        background?.let { runBlocking { withTimeout(30_000) { it.join() } } }
+        backgroundWork?.let { runBlocking { withTimeout(30_000) { it.join() } } }
         loader.shutdown()
         disk.clear()
     }
@@ -305,6 +305,34 @@ class ArtworkRepositoryTest {
             held.release()
             assertNotNull(second.await().first)
             assertEquals(1, reads.get())
+        }
+    }
+
+    @Test fun aRequestMadeWhileAnAbandonedReadIsStoppingStartsItsOwn() = runTest(test) {
+        val reads = AtomicInteger()
+        val stopping = mutableListOf<Runnable>()
+        var stalled = false
+        val background = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                if (stalled) stopping += block else test.dispatch(context, block)
+            }
+        }
+        val held = HeldReads(test).apply { holding = true }
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, dispatcher = test, executors = held.executors, background = background).use { f ->
+            f.repository.imageLoader = null
+            val first = async { f.repository.resolve(source, ArtworkPolicy.Hero) }
+            runCurrent()
+            assertEquals(1, held.waiting)
+            stalled = true
+            first.cancel()
+            runCurrent()
+            val second = async { f.repository.resolve(source, ArtworkPolicy.Card(396)) }
+            runCurrent()
+            held.release()
+            stalled = false
+            stopping.forEach { test.dispatch(kotlin.coroutines.EmptyCoroutineContext, it) }
+            assertNotNull(second.await().first)
+            assertEquals(2, reads.get())
         }
     }
 
