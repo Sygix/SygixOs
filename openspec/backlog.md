@@ -37,3 +37,19 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 **Constat** : la grille ne montre que les apps qui déclarent une icône pour TV (`LEANBACK_LAUNCHER`). Une app de téléphone installée à la main n'y apparaît donc jamais. Le propriétaire veut pouvoir l'ajouter lui-même, pour la prochaine version.
 
 **Piste** : une entrée « Ajouter une application » ouvre la liste des apps installées absentes de la grille, à partir de leur icône ordinaire (`LAUNCHER`, déjà visible par `<queries>`). Une app ajoutée se comporte comme les autres (dock, déplacer, cacher, désinstaller), s'ouvre par son activité ordinaire, et peut être retirée de la grille sans être désinstallée. Son choix est gardé après une mise à jour de l'app. À trancher : emplacement de l'entrée (fin de la grille ou réglages) et visuel de la tuile, ces apps n'ayant pas de bannière. Passer par la maquette avant le code.
+
+## 27. Petits défauts vus sur l'émulateur avant la v0.7.0
+
+**Constat** :
+- juste après un redémarrage de la TV, les noms et bannières des apps restent un moment dans la langue de la TV quand SygixOs en utilise une autre (déjà dans la v0.6.1) ;
+- « Rétablir l'accueil Google TV » ne connaît que le premier écran d'accueil relevé : s'il n'est plus actif, l'accueil Google TV est bien réactivé mais SygixOs reste l'écran d'accueil, alors que le texte promet le contraire (déjà dans la v0.6.1) ;
+- Bas pressé avant que le panneau d'une touche soit affiché descend d'une ligne dans la liste derrière ;
+- à partir de 7 appuis courts par seconde sur Volume, le volume avance par sauts d'environ une seconde. Le volume final est juste, et une autre app de touches fait pareil.
+
+**Piste** : relire les noms des apps quand Android applique la langue choisie ; choisir l'accueil Google TV quand l'ancien accueil n'est plus actif ; retenir les touches dès l'ouverture du panneau ; décider du volume après le retour de la TV.
+
+## 28. Kotlin 2.5, Compose 1.13 et Haze 2.3
+
+**Constat** : CodeQL refuse encore Kotlin 2.5 (versions sous 2.4.30 seulement). Compose 1.13 démarre les tests en mode tactile, ce qui fait échouer 20 tests de focus sans un réglage commun.
+
+**Piste** : une PR à part quand CodeQL accepte Kotlin 2.5, avec un contrôle du verre givré et du défilement sur une TV. Remplacer alors les `runCatching` au résultat ignoré par la forme que demande Kotlin.
