@@ -39,7 +39,7 @@ class LanguageSettingsTest : RemoteKeys {
     private fun openLanguage() {
         harness.install("Alpha")
         compose.showSettings(harness)
-        repeat(4) { press(Key.DirectionDown) }
+        repeat(5) { press(Key.DirectionDown) }
         compose.onNodeWithTag("settings-category-LANGUAGE").assertIsFocused()
         press(Key.DirectionRight)
     }

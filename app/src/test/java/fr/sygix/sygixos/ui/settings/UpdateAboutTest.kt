@@ -79,7 +79,7 @@ class UpdateAboutTest : RemoteKeys {
             }
         }
         compose.waitForIdle()
-        repeat(5) { press(Key.DirectionDown) }
+        repeat(6) { press(Key.DirectionDown) }
         compose.onNodeWithTag("settings-category-ABOUT").assertIsFocused()
     }
 
