@@ -42,6 +42,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -118,6 +120,8 @@ import fr.sygix.sygixos.model.HeroItem
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.model.UpNextItem
 import fr.sygix.sygixos.model.UpNextSourceEntry
+import fr.sygix.sygixos.domain.RemoteAction
+import fr.sygix.sygixos.domain.SygixScreen
 import fr.sygix.sygixos.domain.UpNextContent
 import fr.sygix.sygixos.tracking.TrackingBubblePlacement
 import fr.sygix.sygixos.ui.hero.AmbientGradient
@@ -177,6 +181,8 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
                 onUpNextReturnHandled = viewModel::onUpNextReturnHandled,
                 onRetryUpNext = viewModel::refreshUpNext,
                 upNextUpdates = viewModel.upNextUpdates,
+                firstUpNextCard = viewModel::firstUpNextCard,
+                resumeWatching = viewModel::resumeWatching,
                 onTogglePin = viewModel::togglePin,
                 onOpenApp = { AppLauncher.open(context, it) },
                 onOpenHero = { item -> viewModel.openHero(item) { AppLauncher.open(context, item) } },
@@ -402,6 +408,8 @@ internal fun LauncherHome(
     onRemoveUpNext: (UpNextItem) -> Unit = {},
     onUpNextReturnHandled: (Long) -> Unit = {},
     upNextUpdates: Flow<Unit> = emptyFlow(),
+    firstUpNextCard: suspend () -> String? = { null },
+    resumeWatching: suspend () -> Boolean = { false },
     launcherState: LauncherSystemState = LauncherSystemState(),
     launcherActions: LauncherSystemActions = LauncherSystemActions(),
     trackingViewModel: fr.sygix.sygixos.tracking.TrackingViewModel? = null,
@@ -410,6 +418,7 @@ internal fun LauncherHome(
 ) {
     var zone by rememberSaveable { mutableStateOf(initialZone) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsVisit by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(settingsOpen, trackingViewModel) { trackingViewModel?.settingsOpen(settingsOpen) }
     var movingApp by remember { mutableStateOf<String?>(null) }
     var orderBeforeMove by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -443,19 +452,55 @@ internal fun LauncherHome(
     val upNextCards = (upNext?.content as? UpNextContent.Items)?.items.orEmpty()
     val bubblePlacement = TrackingBubblePlacement.of(bubble, upNextCards.map { it.tracking?.parent }, bubbleFocus.anchor)
     TrackingBubbleRestoreEffect(bubbleFocus.update(bubblePlacement, bubble?.actions.orEmpty()), menuOpen || settingsOpen, gridFocus, heroFocus)
-    var handledHome by remember { mutableStateOf(launcherState.homeRequest) }
-    LaunchedEffect(launcherState.homeRequest) {
-        if (handledHome == launcherState.homeRequest) return@LaunchedEffect
-        handledHome = launcherState.homeRequest
+    var gridTarget by remember { mutableStateOf<String?>(null) }
+    fun closeOverlays() {
         trackingViewModel?.close()
         settingsOpen = false
         menuApp = null
         menuItem = null
         if (movingApp != null) onRestoreOrder(orderBeforeMove)
         movingApp = null
+        gridTarget = null
+    }
+    suspend fun showHero() {
         gearFocused = false
         zone = Zone.HERO
         heroFocus.requestAfterFrames()
+    }
+    var handledHome by remember { mutableStateOf(launcherState.homeRequest) }
+    LaunchedEffect(launcherState.homeRequest) {
+        if (handledHome == launcherState.homeRequest) return@LaunchedEffect
+        handledHome = launcherState.homeRequest
+        closeOverlays()
+        showHero()
+    }
+    val currentApps by rememberUpdatedState(catalog.grid)
+    suspend fun showInGrid(target: String?) {
+        if (target == null) return showHero()
+        gridTarget = target
+        zone = Zone.GRID
+    }
+    LaunchedEffect(launcherState.request, gridReady) {
+        val request = launcherState.request
+        if (request == null || !gridReady) return@LaunchedEffect
+        closeOverlays()
+        when (request) {
+            RemoteAction.ResumeWatching -> if (!resumeWatching()) showHero()
+            is RemoteAction.OpenScreen -> when (request.screen) {
+                SygixScreen.HOME -> showHero()
+                SygixScreen.UP_NEXT -> showInGrid(firstUpNextCard())
+                SygixScreen.APPS -> showInGrid(currentApps.firstOrNull()?.packageName)
+                SygixScreen.SETTINGS -> {
+                    gearFocused = false
+                    zone = Zone.HERO
+                    onSettingsOpened()
+                    settingsVisit++
+                    settingsOpen = true
+                }
+            }
+            else -> Unit
+        }
+        launcherActions.requestHandled(request)
     }
 
     LaunchedEffect(dockAvailable) {
@@ -644,6 +689,8 @@ internal fun LauncherHome(
                         onUpNextMenu = { if (trackingViewModel?.menu(it) != true) menuItem = it },
                         onRetryUpNext = onRetryUpNext,
                         onUpNextReturnHandled = onUpNextReturnHandled,
+                        target = gridTarget,
+                        onTargetFocused = { gridTarget = null },
                         trackingStatus = {
                             trackingUi?.tracking?.takeIf { it.actionRequired }?.failure?.let { failure -> Text(
                                 stringResource(fr.sygix.sygixos.ui.settings.trackingIndicatorLabel(failure)),
@@ -690,7 +737,7 @@ internal fun LauncherHome(
         }
         val overlayHaze = (if (settingsOpen) settingsHaze else haze).takeIf { glassBlur }
         if (settingsOpen) CompositionLocalProvider(LocalHazeState provides overlayHaze) {
-            settings(Modifier.hazeSource(settingsHaze)) { settingsOpen = false }
+            key(settingsVisit) { settings(Modifier.hazeSource(settingsHaze)) { settingsOpen = false } }
         }
         menuItem?.let { item ->
             UpNextContextMenu(

@@ -5,6 +5,8 @@
 
 package fr.sygix.sygixos.model
 
+import fr.sygix.sygixos.domain.RemoteAction
+
 enum class SystemControlState { ACTIVE, INACTIVE, UNAVAILABLE, PENDING, BLOCKED }
 
 enum class GuideStep { ACCESSIBILITY, BOOT, OVERLAY }
@@ -18,6 +20,7 @@ data class LauncherSystemState(
     val bootNotObserved: Boolean = false,
     val guide: GuideOrigin? = null,
     val homeRequest: Long = 0,
+    val request: RemoteAction? = null,
     val focusReturn: GuideStep? = null,
     val settingsFocus: Long = 0,
     val preferencesLoaded: Boolean = false,

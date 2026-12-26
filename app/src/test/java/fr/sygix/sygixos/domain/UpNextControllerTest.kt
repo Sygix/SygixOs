@@ -89,6 +89,28 @@ class UpNextControllerTest {
     }
 
     @Test
+    fun `the first program is the refreshed one, or the loaded one when the refresh is too slow`() = runTest {
+        val next = item.copy(id = 0, title = "Suite")
+        val source = Source(Result.success(listOf(item)))
+        val visible = MutableStateFlow(true)
+        val controller = UpNextController(source, visible, MutableStateFlow(UpNextPosition.BEFORE_APPS), MutableStateFlow(emptySet()), backgroundScope, clock = { testScheduler.currentTime })
+        source.gate = CompletableDeferred()
+        assertNull(controller.first(3_000))
+        assertEquals(3_000L, testScheduler.currentTime)
+        source.gate = null
+        assertEquals(item, controller.first(3_000))
+        source.result = Result.success(listOf(next, item))
+        assertEquals(next, controller.first(3_000))
+        source.result = Result.success(listOf(item))
+        source.gate = CompletableDeferred()
+        assertEquals(next, controller.first(3_000))
+        assertEquals(6_000L, testScheduler.currentTime)
+        visible.value = false
+        assertNull(controller.first(3_000))
+        assertEquals(6_000L, testScheduler.currentTime)
+    }
+
+    @Test
     fun `provider changes stay observed during a stop and are read once on return`() = runTest {
         val source = Source(Result.success(listOf(item)))
         val controller = UpNextController(source, MutableStateFlow(true), MutableStateFlow(UpNextPosition.BEFORE_APPS), MutableStateFlow(emptySet()), backgroundScope)
