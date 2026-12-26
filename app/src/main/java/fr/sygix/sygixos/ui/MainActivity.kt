@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         shownSinceStop = false
         viewModel.onBackground()
+        if (!isChangingConfigurations) launcher.onLeft()
         super.onStop()
     }
 

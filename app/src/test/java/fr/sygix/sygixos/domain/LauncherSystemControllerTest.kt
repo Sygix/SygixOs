@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -306,18 +307,25 @@ class LauncherSystemControllerTest {
         val controller = controller(store)
         val apps = RemoteAction.OpenScreen(SygixScreen.APPS)
         controller.onRequest(apps)
+        val first = checkNotNull(controller.state.value.request)
+        assertEquals(apps, first.action)
+        controller.onRequest(apps)
+        val second = checkNotNull(controller.state.value.request)
+        assertNotEquals(first, second)
         assertFalse(store.launcherSystem.value.guideSeen)
         controller.onStartupFinished()
         controller.onPermissionFinished()
-        assertEquals(apps, controller.state.value.request)
-        controller.requestHandled(RemoteAction.ResumeWatching)
-        assertEquals(apps, controller.state.value.request)
-        controller.requestHandled(apps)
+        controller.requestHandled(first)
+        assertEquals(second, controller.state.value.request)
+        controller.requestHandled(second)
         assertNull(controller.state.value.request)
         assertEquals(GuideOrigin.AUTOMATIC, controller.state.value.guide)
         controller.onRequest(apps)
         assertFalse(controller.state.value.guideShown)
         assertTrue(store.launcherSystem.value.guideSeen)
+        controller.cancelRequest()
+        assertNull(controller.state.value.request)
+        controller.onRequest(apps)
         controller.onHome()
         assertNull(controller.state.value.request)
         assertEquals(1L, controller.state.value.homeRequest)

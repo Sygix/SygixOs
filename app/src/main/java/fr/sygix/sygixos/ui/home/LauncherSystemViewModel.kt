@@ -45,6 +45,7 @@ class LauncherSystemViewModel(
         },
         focusReturned = controller::focusReturned,
         setup = ::setup,
+        requestPending = { controller.state.value.request == it },
         requestHandled = controller::requestHandled,
     )
 
@@ -104,6 +105,8 @@ class LauncherSystemViewModel(
     fun onHome() { defaultLauncher.onPanelClosed(); controller.onHome() }
 
     fun onRequest(action: RemoteAction) { defaultLauncher.onPanelClosed(); controller.onRequest(action) }
+
+    fun onLeft() = controller.cancelRequest()
 
     fun onBootObserved() = controller.recordBootObserved()
 }
