@@ -18,9 +18,10 @@ import org.junit.Test
 
 class RemoteKeysLoopTest {
     private var now = 0L
+    private var refused = false
     private val sent = mutableListOf<String>()
     private val steps = object : VolumeSteps {
-        override fun repeat(key: VolumeKey, count: Int, pressedAt: Long) { sent += "$key $count" }
+        override fun repeat(key: VolumeKey, count: Int, pressedAt: Long) { check(!refused); sent += "$key $count" }
         override fun end(key: VolumeKey, pressedAt: Long) { sent += "$key end" }
     }
     private val files = FakeInputFiles { now += it.coerceAtLeast(0) }
@@ -73,6 +74,17 @@ class RemoteKeysLoopTest {
         files.listed = listOf("event0")
         repeat(3) { loop.step() }
         assertEquals(listOf("UP 1", "UP end"), sent)
+    }
+
+    @Test fun refusedVolumeStopsTheLoopAndReportsItOnce() {
+        refused = true
+        var stops = 0
+        filter()
+        files.pending["event1"] = records(true, key(115, 1), sync())
+        loop.run { stops++ }
+        assertEquals(1, stops)
+        assertEquals(400L, now)
+        assertTrue(sent.isEmpty())
     }
 
     @Test fun filterStoppedDuringAHoldEndsIt() {
