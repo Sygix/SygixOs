@@ -86,6 +86,17 @@ class RemoteButtonStoreTest {
     }
 
     @Test
+    fun `removing a key erases it with its choice and nothing else`() = runTest {
+        opened { store ->
+            store.choose(key(190), netflix)
+            store.choose(key(190, 569), RemoteAction.KeepOriginal)
+            store.remove(key(190, 569))
+            assertEquals(mapOf(key(190) to netflix), store.buttons.first())
+        }
+        assertEquals(mapOf<String, Any>("key:190" to "app:com.netflix.ninja"), written())
+    }
+
+    @Test
     fun `a choice that cannot be read is ignored without being erased or losing the others`() = runTest {
         val unreadable = mapOf(
             "key:170" to "future:thing",
