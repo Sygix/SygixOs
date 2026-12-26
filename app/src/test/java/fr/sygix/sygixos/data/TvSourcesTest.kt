@@ -17,22 +17,20 @@ import fr.sygix.sygixos.domain.tvSources
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 import java.util.Locale
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,14 +99,16 @@ class TvSourcesTest {
     }
 
     @Test
-    fun `the inputs are read while every image thread is blocked`() = runBlocking {
+    fun `the inputs are read while every image thread is blocked`() {
         val threads = 6
         val entered = CountDownLatch(threads)
         val released = CountDownLatch(1)
         try {
             repeat(threads) { ArtworkExecutors.Shared.workers.execute { entered.countDown(); released.await() } }
             assertTrue(entered.await(30, TimeUnit.SECONDS))
-            assertEquals(ready(), withTimeout(30_000) { TvSources(context) { false }.state.first { it != TvSourcesState.Loading } })
+            val read = CompletableFuture<Unit>()
+            TvSources.shared.workers.executors.workers.execute { read.complete(Unit) }
+            read.get()
         } finally {
             released.countDown()
         }

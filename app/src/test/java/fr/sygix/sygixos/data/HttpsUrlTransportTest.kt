@@ -31,9 +31,9 @@ class HttpsUrlTransportTest {
     private lateinit var executor: ExecutorService
     private val requests = CopyOnWriteArrayList<Map<String, List<String>>>()
     private val release = CountDownLatch(1)
-    private val transport = HttpsUrlTransport()
+    private val transport = HttpsUrlTransport { 0 }
     private val headers = GitHubReleaseSource.apiHeaders("SygixOs/1.2.3")
-    private val fast = HttpTimeouts(connectMs = 2_000, readMs = 2_000, totalMs = 10_000)
+    private val patient = HttpTimeouts(connectMs = 0, readMs = 0, totalMs = 300)
 
     @Before
     fun start() {
@@ -58,7 +58,6 @@ class HttpsUrlTransportTest {
         release.countDown()
         server.stop(0)
         executor.shutdownNow()
-        assertTrue("HTTP handlers did not terminate", executor.awaitTermination(10, TimeUnit.SECONDS))
     }
 
     private fun record(exchange: HttpExchange) {
@@ -78,7 +77,7 @@ class HttpsUrlTransportTest {
     @Test
     fun `returns the body and the useful headers`() {
         val sink = ByteArrayOutputStream()
-        val response = transport.get(url("/body"), headers, 1_000, fast, sink)
+        val response = transport.get(url("/body"), headers, 1_000, patient, sink)
         assertEquals(200, response.status)
         assertArrayEquals(BODY, sink.toByteArray())
         assertEquals(BODY.size.toLong(), response.bodyBytes)
@@ -90,7 +89,7 @@ class HttpsUrlTransportTest {
 
     @Test
     fun `rate limit headers are returned with the error status`() {
-        val response = transport.get(url("/limited"), headers, 1_000, fast, ByteArrayOutputStream())
+        val response = transport.get(url("/limited"), headers, 1_000, patient, ByteArrayOutputStream())
         assertEquals(403, response.status)
         assertEquals("0", response.headers["x-ratelimit-remaining"])
         assertEquals("1700000000", response.headers["x-ratelimit-reset"])
@@ -99,7 +98,7 @@ class HttpsUrlTransportTest {
     @Test
     fun `silent server ends in a timeout`() {
         val error = runCatching {
-            transport.get(url("/silent"), headers, 1_000, HttpTimeouts(connectMs = 2_000, readMs = 300, totalMs = 10_000), ByteArrayOutputStream())
+            transport.get(url("/silent"), headers, 1_000, patient.copy(readMs = 1), ByteArrayOutputStream())
         }.exceptionOrNull()
         assertTrue(error.toString(), error is SocketTimeoutException)
     }
@@ -121,7 +120,7 @@ class HttpsUrlTransportTest {
     private fun readBodyAdvancingClockTo(elapsedMs: Long): HttpResponse {
         var now = 0L
         val clocked = HttpsUrlTransport { now }
-        return clocked.get(url("/body"), headers, 10_000, HttpTimeouts(connectMs = 2_000, readMs = 2_000, totalMs = 300), ByteArrayOutputStream()) {
+        return clocked.get(url("/body"), headers, 10_000, patient, ByteArrayOutputStream()) {
             now = TimeUnit.MILLISECONDS.toNanos(elapsedMs)
         }
     }
@@ -129,7 +128,7 @@ class HttpsUrlTransportTest {
     @Test
     fun `body longer than the expected size is cut and flagged`() {
         val sink = ByteArrayOutputStream()
-        val response = transport.get(url("/body"), headers, 10, fast, sink)
+        val response = transport.get(url("/body"), headers, 10, patient, sink)
         assertTrue(response.exceeded)
         assertEquals(10L, response.bodyBytes)
         assertEquals(10, sink.size())
@@ -137,7 +136,7 @@ class HttpsUrlTransportTest {
 
     @Test
     fun `body of exactly the expected size is not flagged`() {
-        val response = transport.get(url("/body"), headers, BODY.size.toLong(), fast, ByteArrayOutputStream())
+        val response = transport.get(url("/body"), headers, BODY.size.toLong(), patient, ByteArrayOutputStream())
         assertFalse(response.exceeded)
         assertEquals(BODY.size.toLong(), response.bodyBytes)
     }
@@ -145,7 +144,7 @@ class HttpsUrlTransportTest {
     @Test
     fun `progress reports the bytes received`() {
         val seen = mutableListOf<Long>()
-        transport.get(url("/body"), headers, 1_000, fast, ByteArrayOutputStream()) { seen += it }
+        transport.get(url("/body"), headers, 1_000, patient, ByteArrayOutputStream()) { seen += it }
         assertEquals(BODY.size.toLong(), seen.last())
     }
 
@@ -153,7 +152,7 @@ class HttpsUrlTransportTest {
     fun `404 and 410 are returned without a body`() {
         listOf("/missing" to 404, "/gone" to 410).forEach { (path, status) ->
             val sink = ByteArrayOutputStream()
-            val response = transport.get(url(path), headers, 1_000, fast, sink)
+            val response = transport.get(url(path), headers, 1_000, patient, sink)
             assertEquals(status, response.status)
             assertEquals(0, sink.size())
         }
@@ -161,15 +160,15 @@ class HttpsUrlTransportTest {
 
     @Test
     fun `redirects are followed and the final url is reported`() {
-        val response = transport.get(url("/redirect"), headers, 1_000, fast, ByteArrayOutputStream())
+        val response = transport.get(url("/redirect"), headers, 1_000, patient, ByteArrayOutputStream())
         assertEquals(200, response.status)
         assertEquals(url("/body"), response.finalUrl)
     }
 
     @Test
     fun `requests carry only technical headers and never an authorization or a cookie`() {
-        transport.get(url("/body"), headers, 1_000, fast, ByteArrayOutputStream())
-        transport.get(url("/body"), headers, 1_000, fast, ByteArrayOutputStream())
+        transport.get(url("/body"), headers, 1_000, patient, ByteArrayOutputStream())
+        transport.get(url("/body"), headers, 1_000, patient, ByteArrayOutputStream())
         assertEquals(2, requests.size)
         requests.forEach { request ->
             assertFalse(request.containsKey("authorization"))

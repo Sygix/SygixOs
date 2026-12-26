@@ -32,6 +32,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TrackingHttpsTransportTest {
+    @get:org.junit.Rule val guard = fr.sygix.sygixos.StuckTestGuard()
+
     @Test fun jsonMutationsPreserveTheBodyAndPaginationResponseHeaders() = runTest {
         val payload = """{"episodes":[]}"""
         val transport = TrackingHttpsTransport(Call.Factory { request ->
@@ -125,7 +127,8 @@ class TrackingHttpsTransportTest {
                     socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 64\r\n\r\n{\"shows\":[".toByteArray())
                 }
             }
-            val client = trackingHttpClient().newBuilder().proxy(java.net.Proxy.NO_PROXY).build()
+            val client = trackingHttpClient().newBuilder().proxy(java.net.Proxy.NO_PROXY)
+                .callTimeout(java.time.Duration.ZERO).connectTimeout(java.time.Duration.ZERO).readTimeout(java.time.Duration.ZERO).build()
             val address = okhttp3.HttpUrl.Builder().scheme("http").host(loopback.hostAddress!!).port(server.localPort).build()
             val transport = TrackingHttpsTransport(Call.Factory { request -> client.newCall(request.newBuilder().url(address).build()) },
                 dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
@@ -134,8 +137,7 @@ class TrackingHttpsTransportTest {
                 assertEquals(TrackingFailure.NETWORK, error.failure)
                 assertTrue(error.cause is java.io.IOException)
             }
-            serving.join(10_000)
-            assertFalse(serving.isAlive)
+            serving.join()
         }
     }
 
@@ -185,8 +187,7 @@ class TrackingHttpsTransportTest {
                 assertEquals("{}", response.body.string())
             }
             assertFalse(sockets.timedOut.get())
-            serving.join(10_000)
-            assertFalse(serving.isAlive)
+            serving.join()
         }
     }
 

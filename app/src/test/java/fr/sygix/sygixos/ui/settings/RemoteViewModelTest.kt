@@ -10,13 +10,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.MainDispatcherRule
 import fr.sygix.sygixos.SygixOsApp
-import fr.sygix.sygixos.await
 import fr.sygix.sygixos.chooseLanguage
 import fr.sygix.sygixos.coldStart
 import fr.sygix.sygixos.domain.KeyCodes
 import fr.sygix.sygixos.domain.TsuyuPackage
 import fr.sygix.sygixos.model.LauncherSystemState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -37,7 +37,7 @@ class RemoteViewModelTest {
         shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = TsuyuPackage })
         assertEquals(false, controller.state.value.tsuyu?.installed)
         model.actions.onSetup(RemoteSetupStep.ENABLE_SERVICE)
-        controller.state.await { it.tsuyu?.installed == true }
+        controller.state.first { it.tsuyu?.installed == true }
     }
 
     @Test
@@ -47,8 +47,8 @@ class RemoteViewModelTest {
         model.actions.onKey(RemoteHarness.key(KeyCodes.SETTINGS))
         assertEquals("Choisissez ce que fait cette touche.", model.shownPanel().description)
         chooseLanguage("de")
-        model.state.await { (it.panel as? RemotePanel.Actions)?.description == "Lege fest, was diese Taste tut." }
+        model.state.first { (it.panel as? RemotePanel.Actions)?.description == "Lege fest, was diese Taste tut." }
     }
 
-    private suspend fun RemoteViewModel.shownPanel() = state.await { it.panel is RemotePanel.Actions }.panel as RemotePanel.Actions
+    private suspend fun RemoteViewModel.shownPanel() = state.first { it.panel is RemotePanel.Actions }.panel as RemotePanel.Actions
 }
