@@ -154,9 +154,11 @@ class ArtworkSchedulerTest {
 
     @Test fun `blocking cancellation cannot stop later deadlines`() = runBlocking {
         scheduler(3).use { scheduler ->
+            val entered = CountDownLatch(3)
             val release = CountDownLatch(1)
             try {
-                val jobs = (1..3).map { app -> async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("$app", 100, cancel = { release.await(30, TimeUnit.SECONDS) }) { release.await(30, TimeUnit.SECONDS) } } }
+                val jobs = (1..3).map { app -> async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("$app", 100, cancel = { release.await(30, TimeUnit.SECONDS) }) { entered.countDown(); release.await(30, TimeUnit.SECONDS) } } }
+                assertTrue(entered.await(30, TimeUnit.SECONDS))
                 timer.awaitScheduled(3)
                 timer.advance(100)
                 withTimeout(30_000) { jobs.forEach { assertTrue(it.await().exceptionOrNull() is TimeoutException) } }
