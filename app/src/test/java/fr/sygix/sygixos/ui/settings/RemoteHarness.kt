@@ -182,7 +182,7 @@ internal class RemoteHarness(table: Boolean = true) {
 
     fun service(state: SystemControlState) { system.value = system.value.copy(accessibility = state) }
 
-    fun pressButton(keyCode: Int, scanCode: Int = 0): Boolean {
+    fun pressButton(keyCode: Int, scanCode: Int = SCAN_CODE): Boolean {
         val now = SystemClock.uptimeMillis()
         return capture.filter(RemoteKeyEvent(keyCode, scanCode, down = true, timeMs = now, downTimeMs = now)).also { settle() }
     }
@@ -210,6 +210,8 @@ internal class RemoteHarness(table: Boolean = true) {
     }
 
     companion object {
+        const val SCAN_CODE = 141
+
         fun key(keyCode: Int, scanCode: Int = 0): RemoteKey = checkNotNull(RemoteKey.of(keyCode, scanCode))
     }
 }

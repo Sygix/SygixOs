@@ -194,7 +194,7 @@ class RemoteTextsTest : RemoteKeys {
         press(Key.Enter)
         check("capture")
         listOf(KeyCodes.VOLUME_UP, KeyCodes.DPAD_LEFT, KeyCodes.UNKNOWN).forEach { keyCode ->
-            change { harness.pressButton(keyCode) }
+            change { harness.pressButton(keyCode, scanCode = 0) }
             compose.onNodeWithTag("remote-capture-message").assertExists()
             check("capture-$keyCode")
         }

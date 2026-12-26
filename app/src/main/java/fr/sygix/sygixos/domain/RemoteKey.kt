@@ -34,3 +34,6 @@ data class RemoteKey private constructor(val keyCode: Int, val scanCode: Int?) {
 }
 
 fun <T> Map<RemoteKey, T>.matching(key: RemoteKey): T? = this[key] ?: RemoteKey.of(key.keyCode)?.let(::get)
+
+fun RemoteKey.among(listed: Set<RemoteKey>): RemoteKey =
+    listed.filter { it.keyCode == keyCode }.singleOrNull()?.takeIf { it.scanCode == null } ?: this

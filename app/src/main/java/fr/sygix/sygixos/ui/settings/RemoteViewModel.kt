@@ -21,6 +21,7 @@ import fr.sygix.sygixos.domain.RemoteDecision
 import fr.sygix.sygixos.domain.RemoteKey
 import fr.sygix.sygixos.domain.RemoteKeysState
 import fr.sygix.sygixos.domain.TvSource
+import fr.sygix.sygixos.domain.among
 import fr.sygix.sygixos.domain.attempt
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.TvApp
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -54,7 +56,7 @@ class RemoteSignals(
 )
 
 class RemoteViewModel(
-    signals: RemoteSignals,
+    private val signals: RemoteSignals,
     private val choices: RemoteChoices,
     private val capture: KeyCapture,
     private val labels: RemoteLabels,
@@ -173,9 +175,11 @@ class RemoteViewModel(
             capture.start()
             when (val end = capture.state.first { it is KeyCaptureState.Captured || it == KeyCaptureState.Off }) {
                 is KeyCaptureState.Captured -> {
-                    open.value = Open.Key(end.key)
+                    val listed = signals.buttons.filterNotNull().first().buttons.keys
+                    val key = end.key.among(listed)
+                    open.value = Open.Key(key)
                     capture.stop()
-                    save(RemoteItem.keyOf(end.key)) { add(end.key) }
+                    if (key !in listed) save(RemoteItem.keyOf(key)) { add(key) }
                 }
                 else -> close()
             }

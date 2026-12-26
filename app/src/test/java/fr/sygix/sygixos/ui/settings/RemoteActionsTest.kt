@@ -305,13 +305,43 @@ class RemoteActionsTest : RemoteKeys {
     }
 
     @Test
-    fun `a button already listed opens its own actions`() {
+    fun `a button listed without its hardware code opens its own line`() {
         open()
         press(Key.Enter)
         change { harness.pressButton(KeyCodes.SETTINGS) }
         focused("remote-action-tv").assertIsSelected()
+        text("remote-key-code").assertTextEquals("Code 176")
+        assertTrue(harness.choices.stored.isEmpty())
+        inPanel(Key.DirectionDown)
+        inPanel(Key.Enter)
+        focused("remote-key-176").shows("Ne rien faire")
+        absent("remote-key-176-141")
+        assertEquals(mapOf(harness.settingsKey to RemoteAction.DoNothing), harness.choices.stored)
+    }
+
+    @Test
+    fun `a button already listed with its hardware code opens this line`() {
+        val exact = RemoteHarness.key(KeyCodes.SETTINGS, RemoteHarness.SCAN_CODE)
+        harness.choices.read(mapOf(exact to RemoteAction.ResumeWatching))
+        open()
+        press(Key.Enter)
+        change { harness.pressButton(KeyCodes.SETTINGS) }
+        focused("remote-action-resume").assertIsSelected()
         inPanel(Key.Back)
-        focused("remote-key-176")
+        focused("remote-key-176-141")
+        assertEquals(mapOf(exact to RemoteAction.ResumeWatching), harness.choices.stored)
+    }
+
+    @Test
+    fun `another button of the same Android code gets its own line`() {
+        val other = RemoteHarness.key(KeyCodes.SETTINGS, 200)
+        harness.choices.read(mapOf(other to null))
+        open()
+        press(Key.Enter)
+        change { harness.pressButton(KeyCodes.SETTINGS) }
+        inPanel(Key.Back)
+        focused("remote-key-176-141")
+        assertEquals(setOf(other, RemoteHarness.key(KeyCodes.SETTINGS, RemoteHarness.SCAN_CODE)), harness.choices.stored.keys)
     }
 
     @Test
@@ -324,7 +354,7 @@ class RemoteActionsTest : RemoteKeys {
         node("remote-capture-message").shows("Cette touche sert à naviguer")
         change { assertFalse(harness.pressButton(KeyCodes.VOLUME_UP)) }
         node("remote-capture-message").shows("Les touches de volume ne peuvent pas être modifiées")
-        change { harness.pressButton(KeyCodes.UNKNOWN) }
+        change { harness.pressButton(KeyCodes.UNKNOWN, scanCode = 0) }
         node("remote-capture-message").shows("Cette touche ne peut pas être reconnue")
         inCapture(Key.Back)
         absent("remote-capture", "remote-action-panel")

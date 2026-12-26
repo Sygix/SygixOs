@@ -63,6 +63,26 @@ class RemoteKeyTest {
     }
 
     @Test
+    fun `a pressed button already listed with its scan code is this line`() {
+        assertEquals(key(176, 141), key(176, 141).among(setOf(key(176), key(176, 141))))
+        assertEquals(key(176, 141), key(176, 141).among(setOf(key(176, 141))))
+    }
+
+    @Test
+    fun `a pressed button is the line of its Android code when no scan code tells them apart`() {
+        assertEquals(key(176), key(176, 141).among(setOf(key(176), key(191, 141))))
+        assertEquals(key(176), key(176).among(setOf(key(176))))
+    }
+
+    @Test
+    fun `a pressed button is a new key when nothing listed matches it`() {
+        assertEquals(key(176, 141), key(176, 141).among(emptySet()))
+        assertEquals(key(176, 141), key(176, 141).among(setOf(key(176, 200))))
+        assertEquals(key(176, 141), key(176, 141).among(setOf(key(176), key(176, 200))))
+        assertEquals(key(0, 377), key(0, 377).among(setOf(key(0, 378))))
+    }
+
+    @Test
     fun `key codes are the ones Android defines`() {
         assertEquals(
             listOf(
