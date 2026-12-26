@@ -349,7 +349,7 @@ Le remappage SHALL demander Tsuyu « Actif », pour garder le volume intact, et 
 - **THEN** « service des touches après la désactivation » de « Désactivation de l'accueil d'origine » (`launcher-shell`) s'applique
 
 #### Scenario: accueil déjà désactivé avant la mise à jour
-- **WHEN** SygixOs s'ouvre pour la première fois après la mise à jour, l'accueil d'origine étant désactivé et le service absent, sans que SygixOs l'ait déjà activé auparavant
+- **WHEN** SygixOs s'ouvre pour la première fois après la mise à jour, SygixOs étant l'écran d'accueil effectif, l'accueil d'origine désactivé et le service absent, sans que SygixOs l'ait déjà activé auparavant
 - **THEN** avec Tsuyu « Actif », le service est activé sans rien afficher ; sinon rien n'est activé et « Télécommande » propose Tsuyu
 
 #### Scenario: activation avec Tsuyu
