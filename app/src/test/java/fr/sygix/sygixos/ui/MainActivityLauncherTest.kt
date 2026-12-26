@@ -16,24 +16,19 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import fr.sygix.sygixos.SygixOsApp
 import fr.sygix.sygixos.TestSygixOsApp
+import fr.sygix.sygixos.awaitOnMain
 import fr.sygix.sygixos.data.dataStore
 import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.domain.SygixScreen
 import fr.sygix.sygixos.ui.home.HomeViewModel
 import fr.sygix.sygixos.ui.home.LauncherSystemViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.resetMain
@@ -42,7 +37,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,9 +49,10 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class MainActivityLauncherTest {
-    private val context: Context = ApplicationProvider.getApplicationContext()
-    private val prefs get() = (context as SygixOsApp).graph.launcherPrefs
-    private val intents get() = (context as SygixOsApp).graph.launcherIntents
+    private val app: TestSygixOsApp = ApplicationProvider.getApplicationContext()
+    private val context: Context = app
+    private val prefs get() = app.graph.launcherPrefs
+    private val intents get() = app.graph.launcherIntents
     private val homeIntent get() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
 
     private val launched = mutableListOf<ActivityController<MainActivity>>()
@@ -66,9 +61,9 @@ class MainActivityLauncherTest {
     @Before
     fun reset() {
         Dispatchers.setMain(Handler(Looper.getMainLooper()).asCoroutineDispatcher("activity-main"))
-        onIo {
+        app.awaitOnMain {
             context.dataStore.edit { it.clear() }
-            (context as SygixOsApp).graph.updatePrefs.setLastCheckAt(System.currentTimeMillis())
+            app.graph.updatePrefs.setLastCheckAt(System.currentTimeMillis())
         }
     }
 
@@ -80,8 +75,10 @@ class MainActivityLauncherTest {
             runCatching { controller.stop() }
             runCatching { controller.destroy() }
         }
-        awaitMain("view model cleanup") { viewModelJobs.all { it.isCompleted } }
-        onIo { context.dataStore.edit { } }
+        app.awaitOnMain {
+            viewModelJobs.joinAll()
+            context.dataStore.edit { }
+        }
         } finally { Dispatchers.resetMain() }
     }
 
@@ -93,30 +90,8 @@ class MainActivityLauncherTest {
         }
     }
 
-    private fun onIo(block: suspend () -> Unit) {
-        val scope = CoroutineScope(Dispatchers.IO)
-        val work = scope.async { block() }
-        try {
-            awaitMain("preference I/O") { work.isCompleted }
-            runBlocking { work.await() }
-        } finally {
-            runBlocking { work.cancelAndJoin() }
-            scope.cancel()
-        }
-    }
-
     private fun launcherOf(controller: ActivityController<MainActivity>) =
         ViewModelProvider(controller.get())[LauncherSystemViewModel::class.java]
-
-    private fun awaitMain(label: String = "activity condition", condition: () -> Boolean) = runBlocking {
-        try { withTimeout(30_000) {
-            while (true) {
-                shadowOf(Looper.getMainLooper()).idle()
-                if (condition()) break
-                delay(10)
-            }
-        } } catch (error: kotlinx.coroutines.TimeoutCancellationException) { throw AssertionError(label, error) }
-    }
 
     private fun ActivityController<MainActivity>.deliverInFront(intent: Intent) {
         pause()
@@ -192,7 +167,6 @@ class MainActivityLauncherTest {
 
     @Test
     fun `boot intents report the current boot at creation and on a new intent`() {
-        val app = context as TestSygixOsApp
         val observed = mutableListOf<Int?>()
         app.boot = 5
         app.launcherSystemStore = object : LauncherSystemStore by prefs {
@@ -237,17 +211,16 @@ class MainActivityLauncherTest {
 
     @Test
     fun `onboarding waits for the tv programs permission answer`() {
-        onIo { prefs.setBootStartEnabled(true, null) }
+        app.awaitOnMain { prefs.setBootStartEnabled(true, null) }
         val controller = launch(grant = false)
         val launcher = launcherOf(controller)
         launcher.onStartupFinished()
-        awaitMain { launcher.state.value.bootEnabled }
+        app.awaitOnMain { launcher.state.first { it.bootEnabled } }
         assertFalse(launcher.state.value.guideShown)
         val request = shadowOf(controller.get()).lastRequestedPermission
         assertNotNull(request)
         controller.get().activityResultRegistry.dispatchResult(request.requestCode, false)
-        awaitMain { launcher.state.value.guideShown }
-        assertTrue(launcher.state.value.guideShown)
+        app.awaitOnMain { launcher.state.first { it.guideShown } }
     }
 
     private companion object {

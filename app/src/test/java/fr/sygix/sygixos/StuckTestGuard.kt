@@ -15,9 +15,13 @@ class StuckTestGuard(private val schedule: (alarm: Runnable) -> Future<*> = ::ev
     private var test: Thread? = null
     private var alarm: Future<*>? = null
     val watching @Synchronized get() = test != null
+    var stuck = false
+        @Synchronized get
+        private set
 
     @Synchronized
     fun watch() {
+        stuck = false
         test = Thread.currentThread()
         alarm = schedule(::interrupt)
     }
@@ -31,6 +35,7 @@ class StuckTestGuard(private val schedule: (alarm: Runnable) -> Future<*> = ::ev
 
     @Synchronized
     private fun interrupt() {
+        stuck = watching
         test?.interrupt()
     }
 
