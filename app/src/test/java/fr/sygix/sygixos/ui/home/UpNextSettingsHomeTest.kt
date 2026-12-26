@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.domain.UpNextController
 import fr.sygix.sygixos.domain.UpNextSource
@@ -114,13 +115,13 @@ class UpNextSettingsHomeTest : RemoteKeys {
                 }
             }
         }
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("upnext-card-com.alpha:1").fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("upnext-card-com.alpha:1").fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun node(tag: String): SemanticsNodeInteraction = compose.onNodeWithTag(tag)
 
     private fun awaitPosition(position: UpNextPosition, label: String) {
-        compose.waitUntil(5_000) {
+        compose.advanceUntil {
             compose.onAllNodes(hasTestTag("setting-upnext-position-value") and hasText(label)).fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals(position, runBlocking { harness.prefs.upNextPosition.first() })
@@ -162,7 +163,7 @@ class UpNextSettingsHomeTest : RemoteKeys {
         compose.waitForToggle("source-row-com.alpha", false)
         press(Key.Back)
         node("zone-hero").assertIsFocused()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("upnext-card-com.alpha:1").fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("upnext-card-com.alpha:1").fetchSemanticsNodes().isEmpty() }
         node("upnext-card-com.beta:2").assertExists()
     }
 
@@ -283,7 +284,7 @@ class UpNextSettingsHomeTest : RemoteKeys {
         press(Key.Enter, "setting-upnext-position-list")
         awaitPosition(UpNextPosition.BEFORE_APPS, "Avant les applications")
         press(Key.Back)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("section-title-upnext").fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("section-title-upnext").fetchSemanticsNodes().isEmpty() }
         node("zone-upnext").assertDoesNotExist()
         press(Key.DirectionDown)
         node("app-tile-com.alpha").assertIsFocused()
@@ -293,7 +294,7 @@ class UpNextSettingsHomeTest : RemoteKeys {
         press(Key.Enter)
         compose.waitForToggle("setting-upnext-visible", true)
         press(Key.Back)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("section-title-upnext").fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("section-title-upnext").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(rect("section-title-upnext").top < rect("section-title-apps").top)
     }
 }

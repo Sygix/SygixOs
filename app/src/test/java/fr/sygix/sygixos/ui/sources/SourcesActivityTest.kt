@@ -6,7 +6,6 @@
 package fr.sygix.sygixos.ui.sources
 
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
@@ -18,12 +17,14 @@ import android.view.KeyEvent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
-import fr.sygix.sygixos.SygixOsApp
+import fr.sygix.sygixos.TestSygixOsApp
 import fr.sygix.sygixos.assertNoTextOnlyIn
+import fr.sygix.sygixos.awaitOnMain
 import fr.sygix.sygixos.coldStart
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,8 +42,8 @@ import org.robolectric.annotation.Config
 class SourcesActivityTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    private val context: Context = ApplicationProvider.getApplicationContext()
-    private val foreground get() = (context as SygixOsApp).graph.foregroundTracker
+    private val context: TestSygixOsApp = ApplicationProvider.getApplicationContext()
+    private val foreground get() = context.graph.foregroundTracker
 
     private fun launched(check: (ActivityController<SourcesActivity>) -> Unit) {
         Robolectric.buildActivity(SourcesActivity::class.java).use { check(it.setup()) }
@@ -73,17 +74,27 @@ class SourcesActivityTest {
         compose.waitForIdle()
     }
 
-    private fun waitFor(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun ActivityController<SourcesActivity>.await(reached: (SourcesState) -> Boolean) {
+        compose.waitForIdle()
+        val state = ViewModelProvider(get())[SourcesViewModel::class.java].state
+        context.awaitOnMain { state.first(reached) }
+        compose.waitForIdle()
+    }
+
+    private fun ActivityController<SourcesActivity>.awaitSources() = await { it is SourcesState.Listed }
+
+    private fun ActivityController<SourcesActivity>.awaitRefusal() = await { it is SourcesState.Listed && it.refused }
 
     @Test
     fun `OK opens the focused source and closes the panel`() {
         installLiveTv()
         launched { panel ->
-            waitFor("source-input-1")
+            panel.awaitSources()
             compose.onNodeWithTag("source-input-1").assertIsFocused()
             panel.press(KeyEvent.KEYCODE_DPAD_CENTER)
-            compose.waitUntil(5_000) { compose.waitForIdle(); panel.get().isFinishing }
-            assertEquals(liveTv, shadowOf(context as SygixOsApp).nextStartedActivity.component)
+            panel.await { it == SourcesState.Opened }
+            assertTrue(panel.get().isFinishing)
+            assertEquals(liveTv, shadowOf(context).nextStartedActivity.component)
         }
     }
 
@@ -91,10 +102,10 @@ class SourcesActivityTest {
     fun `a refused source says why, then Back closes the panel`() {
         installLiveTv()
         launched { panel ->
-            waitFor("source-input-1")
+            panel.awaitSources()
             packages.deletePackage(liveTv.packageName)
             panel.press(KeyEvent.KEYCODE_DPAD_CENTER)
-            waitFor("source-error")
+            panel.awaitRefusal()
             compose.onNodeWithTag("source-error").assertIsDisplayed()
             compose.onNodeWithTag("source-input-1").assertIsFocused()
             assertFalse(panel.get().isFinishing)
@@ -108,10 +119,10 @@ class SourcesActivityTest {
         coldStart(tv = "en", language = "fr")
         installLiveTv()
         launched { panel ->
-            waitFor("source-input-1")
+            panel.awaitSources()
             packages.deletePackage(liveTv.packageName)
             panel.press(KeyEvent.KEYCODE_DPAD_CENTER)
-            waitFor("source-error")
+            panel.awaitRefusal()
             compose.assertNoTextOnlyIn("en", shown = "fr", "source-panel")
         }
     }

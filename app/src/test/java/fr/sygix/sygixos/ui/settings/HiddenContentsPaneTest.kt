@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.domain.UpNextContentKey
 import fr.sygix.sygixos.model.UpNextContentType
 import org.junit.After
@@ -42,7 +43,7 @@ class HiddenContentsPaneTest : RemoteKeys {
         compose.showSettings(harness)
         press(Key.DirectionDown)
         compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag(expected).fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag(expected).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun row(key: UpNextContentKey) = "hidden-content-row-${key.serialized}"
@@ -90,12 +91,12 @@ class HiddenContentsPaneTest : RemoteKeys {
         compose.onNodeWithTag(row(second)).assertIsFocused()
         press(Key.Enter)
         assertEquals(listOf(second), harness.restored)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag(row(second)).fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag(row(second)).fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
         assertEquals(listOf(first), harness.removedNow())
         compose.onNodeWithTag(row(first)).assertIsFocused()
         press(Key.Enter)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("hidden-group-upnext").fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("hidden-group-upnext").fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
         compose.onNodeWithTag("hidden-row-com.alpha").assertIsFocused()
     }
@@ -108,7 +109,7 @@ class HiddenContentsPaneTest : RemoteKeys {
         press(Key.DirectionRight)
         compose.onNodeWithTag(row(only)).assertIsFocused()
         press(Key.Enter)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("hidden-empty").fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("hidden-empty").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
     }
@@ -142,7 +143,7 @@ class HiddenContentsPaneTest : RemoteKeys {
         press(Key.DirectionLeft)
         press(Key.DirectionDown)
         press(Key.DirectionUp)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("hidden-show-more-apps").fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("hidden-show-more-apps").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(3, compose.onAllNodes(hasTestTagPrefix("hidden-row-")).fetchSemanticsNodes().size)
         press(Key.DirectionRight)
         press(Key.DirectionUp)

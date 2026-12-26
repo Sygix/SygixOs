@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import coil.decode.BitmapFactoryDecoder
 import coil.decode.Decoder
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.data.ArtworkFixture
 import fr.sygix.sygixos.data.ImageBytesReader
 import fr.sygix.sygixos.data.ProgramImageFetcher
@@ -60,11 +61,11 @@ class ShelfArtworkRefreshTest {
         compose.setContent { CompositionLocalProvider(LocalProgramArtwork provides fixture.repository) {
             ShelfPanel(listOf(uri), PixelSize(800, 450), Modifier.size(400.dp, 225.dp), mapOf(uri to source))
         } }
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("shelf-poster").fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("shelf-poster").fetchSemanticsNodes().isNotEmpty() }
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
         cleanup += { scope.cancel() }
         val rejected = scope.async { fixture.repository.resolve(source.withCandidates(listOf(unused)), fr.sygix.sygixos.domain.ArtworkPolicy.Hero) }
-        compose.waitUntil(5_000) { compose.waitForIdle(); rejected.isCompleted }
+        compose.advanceUntil { rejected.isCompleted }
         org.junit.Assert.assertNull(runBlocking { rejected.await() }.first)
         compose.waitForIdle()
         compose.onNodeWithTag("shelf-poster").assertExists()
@@ -104,21 +105,21 @@ class ShelfArtworkRefreshTest {
         compose.setContent { CompositionLocalProvider(LocalProgramArtwork provides fixture.repository) {
             ShelfPanel(listOf(uri), PixelSize(800, 450), Modifier.size(400.dp, 225.dp), mapOf(uri to source))
         } }
-        try { compose.waitUntil(5_000) { compose.onAllNodesWithTag("shelf-poster").fetchSemanticsNodes().isNotEmpty() } }
+        try { compose.advanceUntil { compose.onAllNodesWithTag("shelf-poster").fetchSemanticsNodes().isNotEmpty() } }
         catch (failure: Throwable) { throw AssertionError("Shelf fixture failed", error.get() ?: failure) }
         gated.set(true)
         bytes.set(artworkBytes(1280, 720))
         fixture.now.addAndGet(ArtworkAge.FRESH_MS)
         val expiry = kotlinx.coroutines.MainScope().launch { fixture.repository.checkExpiry() }
         cleanup += { expiry.cancel() }
-        try { compose.waitUntil(5_000) { compose.waitForIdle(); entered.isCompleted } }
+        try { compose.advanceUntil { entered.isCompleted } }
         catch (failure: Throwable) {
             val images = runBlocking { fixture.db.artwork().images().map { listOf(it.state, it.width, it.fetchedAt, it.retryAt) } }
             throw AssertionError("reads=${reads.get()} decoded=${decoded.get()} event=${fixture.repository.signal(source.identity).value} images=$images", error.get() ?: failure)
         }
         compose.onNodeWithTag("shelf-poster").assertExists()
         gate.complete(Unit)
-        compose.waitUntil(5_000) { compose.waitForIdle(); decoded.get() >= 2 }
+        compose.advanceUntil { decoded.get() >= 2 }
         compose.onNodeWithTag("shelf-poster").assertExists()
     }
 }

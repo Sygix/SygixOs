@@ -6,6 +6,7 @@
 package fr.sygix.sygixos.ui.settings
 
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.ui.home.WithTestArtwork
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -107,7 +108,7 @@ class UpdateAboutTest : RemoteKeys {
         compose.onNodeWithTag("update-install").assertIsFocused()
         press(Key.DirectionDown)
         compose.onNodeWithTag("update-prereleases").assertIsFocused()
-        compose.waitUntil(10_000) { compose.onAllNodes(SemanticsMatcher("license") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("license-row-") == true }).fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodes(SemanticsMatcher("license") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("license-row-") == true }).fetchSemanticsNodes().isNotEmpty() }
         press(Key.DirectionDown)
         assertTrue(focusedTag().orEmpty().startsWith("license-row-"))
         var previous: String? = null

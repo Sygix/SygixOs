@@ -13,6 +13,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.advanceUntil
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onCompletion
@@ -49,13 +50,13 @@ class UpNextObservationLifecycleTest {
                 }
             }
         }
-        compose.waitUntil(5_000) { starts == 1 }
+        compose.advanceUntil { starts == 1 }
         assertEquals(0, stops)
         compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
-        compose.waitUntil(5_000) { stops == 1 }
+        compose.advanceUntil { stops == 1 }
         assertEquals(1, starts)
         compose.runOnIdle { owner.registry.currentState = Lifecycle.State.RESUMED }
-        compose.waitUntil(5_000) { starts == 2 }
+        compose.advanceUntil { starts == 2 }
         assertEquals(1, stops)
     }
 }

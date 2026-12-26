@@ -64,6 +64,7 @@ class SettingsViewModel(
     private val updates: UpdateController,
     private val languages: AppLanguageGateway,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    encoding: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
     val icons: AppIconCache = AppIconCache.forPackageManager(pm)
@@ -86,7 +87,7 @@ class SettingsViewModel(
     private var languagePick = 0L
     private var languageKnown = false
 
-    private val updateMapper = AboutUpdateMapper()
+    private val updateMapper = AboutUpdateMapper(encoding = encoding)
 
     private val aboutUpdate = combine(updates.status, updates.systemScreenReturns) { status, returns -> updateMapper.map(status, returns) }
 

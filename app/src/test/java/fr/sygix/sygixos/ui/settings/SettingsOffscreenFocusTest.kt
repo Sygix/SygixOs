@@ -22,6 +22,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.core.designsystem.tryRequestFocus
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.ui.home.WithTestArtwork
@@ -93,7 +94,7 @@ class SettingsOffscreenFocusTest {
         val license = SemanticsMatcher("license row") {
             it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("license-row-") == true
         }
-        compose.waitUntil(5_000) { compose.onAllNodes(license).fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodes(license).fetchSemanticsNodes().isNotEmpty() }
         var lastIndex = 0
         compose.runOnIdle { lastIndex = list.layoutInfo.totalItemsCount - 1 }
         compose.onNodeWithTag("settings-about").performScrollToIndex(lastIndex)

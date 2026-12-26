@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.inlineDataStore
 import kotlinx.coroutines.flow.first
@@ -56,21 +57,19 @@ class LauncherOnboardingFlowTest : RemoteKeys {
             }
         }
         compose.runOnIdle { launcher!!.onStartupFinished() }
-        compose.waitUntil(5_000) {
-            compose.waitForIdle()
+        compose.advanceUntil {
             launcher!!.state.value.preferencesLoaded
         }
         compose.waitForIdle()
         assertFalse(launcher!!.state.value.guideShown)
         assertFalse(onboardingShown())
         compose.runOnIdle { launcher!!.onPermissionFinished() }
-        compose.waitUntil(5_000) { onboardingShown() }
+        compose.advanceUntil { onboardingShown() }
         compose.onNodeWithTag("setup-choice-auto").assertIsFocused()
         press(Key.Back)
         compose.onNodeWithTag("setup-panel").assertDoesNotExist()
         compose.onNodeWithTag("zone-hero").assertIsFocused()
-        compose.waitUntil(5_000) {
-            compose.waitForIdle()
+        compose.advanceUntil {
             runBlocking { prefs.launcherSystem.first() }.guideSeen
         }
         assertTrue(gateway.opened.isEmpty())
@@ -81,8 +80,7 @@ class LauncherOnboardingFlowTest : RemoteKeys {
         compose.runOnIdle {
             launcher = viewModels.create(prefs, gateway)
         }
-        compose.waitUntil(5_000) {
-            compose.waitForIdle()
+        compose.advanceUntil {
             launcher!!.state.value.bootEnabled
         }
         compose.waitForIdle()

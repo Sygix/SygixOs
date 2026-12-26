@@ -5,7 +5,6 @@
 
 package fr.sygix.sygixos.ui.home
 
-import android.os.Looper
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Rect
@@ -21,6 +20,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.data.UpdateHarness
 import fr.sygix.sygixos.ui.settings.SettingsActions
@@ -41,7 +41,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -119,8 +118,7 @@ class UpdateBadgeTest : RemoteKeys {
         updates.publish("v0.0.1", "v0.0.2-rc.1")
         updates.repository.status
         updates.repository.check()
-        compose.waitUntil(20_000) {
-            shadowOf(Looper.getMainLooper()).idle()
+        compose.advanceUntil {
             updates.repository.status.value.lastResult != null
         }
         val requests = updates.transport.calls.size
@@ -149,7 +147,7 @@ class UpdateBadgeTest : RemoteKeys {
         compose.waitForToggle("update-prereleases", on = false)
         press(Key.Enter)
         compose.waitForToggle("update-prereleases", on = true)
-        compose.waitUntil(10_000) { hasText("Préversion 0.0.2-rc.1 disponible", substring = true).matches(compose.onNodeWithTag("update-check").fetchSemanticsNode()) }
+        compose.advanceUntil { hasText("Préversion 0.0.2-rc.1 disponible", substring = true).matches(compose.onNodeWithTag("update-check").fetchSemanticsNode()) }
         compose.onNode(hasTestTag("update-badge-about"), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("update-install").assertExists()
         compose.onNodeWithTag("update-prereleases").assertIsFocused()
