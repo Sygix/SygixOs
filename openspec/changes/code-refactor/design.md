@@ -76,7 +76,7 @@ Piège connu : l'association BetaSeries continue d'interroger après une erreur 
 Dans l'ordre : fichiers séparés sans changement de code, puis règles pures extraites. `HeroRotation` (rotation et secours) et `HomeNavigation` (zone, touches, menus) se testent en JUnit. `HomeViewModel` cède la validation des images et les flux du héro. Deux PR par écran, pour distinguer un déplacement d'un changement de logique.
 
 ### 9. Images par paquet
-Le groupe 3 ajoute l'événement `PackageChange(paquet ou tous)`, émis par le receiver existant, dont `remote-button-mapping` a besoin ; le compteur global continue d'en dépendre. Le groupe 8 remplace ce compteur par une version par paquet. Une tuile n'observe que son paquet ; le héro, À suivre et la liste d'applications reçoivent l'événement.
+Le groupe 3 ajoute l'événement `PackageChange(paquet ou tous)`, émis par le receiver existant, dont `remote-button-mapping` a besoin ; le compteur global continue d'en dépendre. Le groupe 8 remplace ce compteur par une version par paquet. Une tuile n'observe que son paquet ; le héro et À suivre reçoivent l'événement. La liste d'applications le reçoit déjà avec `grid-app-management`, ou ici si ce change n'est pas fait avant.
 
 ### 10. Tests instables
 Aucun test instable n'est accepté : ni relance automatique, ni annotation de réessai, ni délai allongé pour faire passer. Un test qui échoue sans changement de code est corrigé à la cause ; s'il ne protège aucune règle qu'un autre test ne protège déjà, il est retiré. La cause connue est le mélange d'une horloge de test et de vrais threads (Room, `Dispatchers.IO`) dans le suivi.
