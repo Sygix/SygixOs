@@ -59,9 +59,9 @@ class HomeAccessibilityServiceTest {
     private fun shownMessages(): List<String> =
         Shadow.extract<ShadowWindowManagerImpl>(service.getSystemService(WindowManager::class.java)).views.map { (it as TextView).text.toString() }
 
-    private fun send(action: Int, keyCode: Int): Boolean {
+    private fun send(action: Int, keyCode: Int, repeatCount: Int = 0): Boolean {
         val time = SystemClock.uptimeMillis()
-        val event = KeyEvent(time, time, action, keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
+        val event = KeyEvent(time, time, action, keyCode, repeatCount, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
         return system.send(event).also { shadowOf(Looper.getMainLooper()).idle() }
     }
 
@@ -80,6 +80,14 @@ class HomeAccessibilityServiceTest {
         system.info.flags = 0
         connect()
         assertTrue(system.filtersKeys)
+    }
+
+    @Test
+    fun `a repeat without its press is left to the TV`() {
+        connect()
+        assertFalse(send(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HOME, repeatCount = 1))
+        assertFalse(send(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME))
+        assertEquals(null, shadowOf(app).nextStartedActivity)
     }
 
     @Test

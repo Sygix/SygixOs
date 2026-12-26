@@ -39,6 +39,7 @@ class HomeAccessibilityService : AccessibilityService() {
             timeMs = event.eventTime,
             downTimeMs = event.downTime,
             canceled = event.isCanceled,
+            repeatCount = event.repeatCount,
         ),
     ) == true
 
