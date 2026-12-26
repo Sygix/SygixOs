@@ -77,6 +77,7 @@ class KeyThreadTest {
     private fun decide(decision: RemoteDecision) {
         buttons.value = RemoteButtonsState(
             mapOf(key to RemoteButton(null, KeyOrigin.Original(null), decision, targetMissing = false, removable = false)),
+            known = emptySet(),
             choicesRead = true,
         )
     }

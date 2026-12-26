@@ -9,6 +9,7 @@ import android.content.Context
 import android.view.KeyEvent
 import androidx.annotation.StringRes
 import fr.sygix.sygixos.R
+import fr.sygix.sygixos.data.label
 import fr.sygix.sygixos.domain.KeyOrigin
 import fr.sygix.sygixos.domain.KnownKey
 import fr.sygix.sygixos.domain.KnownKeys
@@ -26,6 +27,8 @@ data class RemoteKeyName(val text: String, val numbered: Boolean = false)
 class RemoteLabels(private val context: Context, private val knownKeys: Map<Int, KnownKey>) {
 
     fun text(@StringRes id: Int, vararg arguments: Any): String = context.getString(id, *arguments)
+
+    fun source(source: TvSource): String = source.label(context.resources)
 
     val alphabetical: Comparator<String> get() {
         val collator = Collator.getInstance(context.resources.configuration.locales[0])
@@ -93,7 +96,7 @@ class RemoteLabels(private val context: Context, private val knownKeys: Map<Int,
     private fun action(action: RemoteAction, sources: List<TvSource>): String = when (action) {
         is RemoteAction.OpenApp -> text(R.string.remote_detail_open, target(action))
         is RemoteAction.OpenScreen -> text(R.string.remote_detail_screen, screen(action.screen))
-        is RemoteAction.OpenInput -> sources.firstOrNull { it.portId == action.inputId || it.id == action.inputId }?.name ?: text(R.string.remote_detail_source)
+        is RemoteAction.OpenInput -> sources.firstOrNull { it.portId == action.inputId || it.id == action.inputId }?.let(::source) ?: text(R.string.remote_detail_source)
         is RemoteAction.UseTv -> text(function(action.function))
         RemoteAction.ResumeWatching -> text(R.string.remote_action_resume)
         RemoteAction.DoNothing -> text(R.string.remote_action_none)

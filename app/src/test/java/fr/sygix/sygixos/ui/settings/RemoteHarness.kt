@@ -33,6 +33,7 @@ import fr.sygix.sygixos.domain.RemoteButtons
 import fr.sygix.sygixos.domain.RemoteChoices
 import fr.sygix.sygixos.domain.RemoteKey
 import fr.sygix.sygixos.domain.RemoteKeyEvent
+import fr.sygix.sygixos.domain.RemoteKeyFilter
 import fr.sygix.sygixos.domain.RemoteKeysState
 import fr.sygix.sygixos.domain.StockHomePackages
 import fr.sygix.sygixos.domain.TsuyuProbe
@@ -94,7 +95,8 @@ internal class RemoteHarness(table: Boolean = true) {
     val addedKey = key(KeyCodes.UNKNOWN, 4056)
     val player = TvApp("com.example.player", "Player")
     val music = TvApp("com.example.music", "Music")
-    val console = TvSource("console", "hdmi1", hdmi = true, name = "Console", portName = "HDMI 1")
+    val console = TvSource("console", "hdmi1", hdmi = true, name = "Console", portName = "HDMI 1", rank = 1)
+    val unnamed = TvSource("hw2", "hdmi2", hdmi = true, name = null, portName = null, rank = 2)
 
     val system = MutableStateFlow(
         LauncherSystemState(
@@ -148,7 +150,7 @@ internal class RemoteHarness(table: Boolean = true) {
                 gamepads = gamepads,
                 apps = MutableStateFlow(listOf(player, music)),
                 upNextVisible = upNext,
-                tvSources = MutableStateFlow(TvSourcesState.Ready(liveTv = true, sources = listOf(console))),
+                tvSources = MutableStateFlow(TvSourcesState.Ready(liveTv = true, sources = listOf(console, unnamed))),
             ),
             choices = choices,
             capture = capture,
@@ -185,6 +187,21 @@ internal class RemoteHarness(table: Boolean = true) {
     fun pressButton(keyCode: Int, scanCode: Int = SCAN_CODE): Boolean {
         val now = SystemClock.uptimeMillis()
         return capture.filter(RemoteKeyEvent(keyCode, scanCode, down = true, timeMs = now, downTimeMs = now)).also { settle() }
+    }
+
+    fun actionOf(keyCode: Int, scanCode: Int = SCAN_CODE): RemoteAction? {
+        var performed: RemoteAction? = null
+        val filter = RemoteKeyFilter(
+            now = { 0 },
+            foreground = { false },
+            keyHelperConnected = { true },
+            decisions = { buttons.state.value?.decisions.orEmpty() },
+            openHome = {},
+            perform = { performed = it },
+            signalNoEffect = {},
+        )
+        listOf(true, false).forEach { filter.filter(RemoteKeyEvent(keyCode, scanCode, down = it, timeMs = 0, downTimeMs = 0), connected = true) }
+        return performed
     }
 
     fun settle() = timer.runCurrent()

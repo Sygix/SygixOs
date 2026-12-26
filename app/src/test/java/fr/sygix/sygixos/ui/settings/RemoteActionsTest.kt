@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.ui.settings
 
+import android.view.KeyEvent
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -17,7 +18,9 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.data.KeyApp
 import fr.sygix.sygixos.domain.KeyCaptureState
 import fr.sygix.sygixos.domain.KeyCodes
 import fr.sygix.sygixos.domain.PackageState
@@ -78,6 +81,12 @@ class RemoteActionsTest : RemoteKeys {
     private fun inPanel(key: Key) = press(key, "remote-action-panel")
     private fun inCapture(key: Key) = press(key, "remote-capture")
 
+    private fun pressOnTv(code: Int) {
+        val tv = InstrumentationRegistry.getInstrumentation().uiAutomation
+        compose.runOnIdle { listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach { tv.injectInputEvent(KeyEvent(it, code), true) } }
+        compose.waitForIdle()
+    }
+
     private fun checked() = compose.onAllNodes(isSelected() and hasAnyAncestor(hasTestTag("remote-action-panel"))).fetchSemanticsNodes()
         .map { it.config[SemanticsProperties.TestTag] }
 
@@ -105,6 +114,59 @@ class RemoteActionsTest : RemoteKeys {
         repeat(2) { inPanel(Key.DirectionUp) }
         inPanel(Key.Enter)
         focused("remote-key-176").shows("Reprendre la lecture")
+    }
+
+    @Test
+    fun `the window of the panels receives the keys of the TV`() {
+        open()
+        openRow("remote-key-176")
+        pressOnTv(KeyEvent.KEYCODE_DPAD_DOWN)
+        focused("remote-action-none")
+        pressOnTv(KeyEvent.KEYCODE_DPAD_CENTER)
+        absent("remote-action-panel")
+        focused("remote-key-176").shows("Ne rien faire")
+
+        pressOnTv(KeyEvent.KEYCODE_DPAD_CENTER)
+        focused("remote-action-none")
+        pressOnTv(KeyEvent.KEYCODE_BACK)
+        absent("remote-action-panel")
+        focused("remote-key-176")
+        node("settings-screen").assertExists()
+
+        repeat(5) { pressOnTv(KeyEvent.KEYCODE_DPAD_DOWN) }
+        focused("remote-reset")
+        pressOnTv(KeyEvent.KEYCODE_DPAD_CENTER)
+        focused("remote-reset-cancel")
+        pressOnTv(KeyEvent.KEYCODE_DPAD_RIGHT)
+        focused("remote-reset-accept")
+        pressOnTv(KeyEvent.KEYCODE_DPAD_CENTER)
+        absent("remote-reset-dialog", "remote-reset")
+        assertEquals(mapOf(harness.settingsKey to null), harness.choices.stored)
+    }
+
+    @Test
+    fun `a button without effect has nothing checked until its original function is chosen`() {
+        harness.remoteActions.unavailable += RemoteAction.UseTv(TvFunction.LIVE_TV)
+        open()
+        change { harness.change("com.example.guide", PackageState.ABSENT) }
+        node("remote-key-172").shows("Sans effet")
+        openRow("remote-key-172")
+        assertEquals(emptyList<String>(), checked())
+        focused("remote-action-origin")
+        inPanel(Key.Enter)
+        focused("remote-key-172").shows("Fonction d'origine")
+        press(Key.Enter)
+        assertEquals(listOf("remote-action-origin"), checked())
+    }
+
+    @Test
+    fun `a button left to another app has nothing checked`() {
+        harness.otherApps.value = listOf(KeyApp("com.example.keys", "Mapper"))
+        open()
+        node("remote-key-176").shows("Laissée à Mapper")
+        openRow("remote-key-176")
+        assertEquals(emptyList<String>(), checked())
+        focused("remote-action-origin")
     }
 
     @Test
@@ -149,6 +211,7 @@ class RemoteActionsTest : RemoteKeys {
         focused("remote-target-${settings.stored}").shows("Réglages Android")
         repeat(2) { inPanel(Key.DirectionDown) }
         focused("remote-target-${RemoteAction.OpenInput("hdmi1").stored}").shows("Console", "HDMI 1")
+        node("remote-target-${RemoteAction.OpenInput("hdmi2").stored}").shows("HDMI 2")
         inPanel(Key.Enter)
         focused("remote-key-176").shows("Console")
     }
@@ -333,15 +396,34 @@ class RemoteActionsTest : RemoteKeys {
     }
 
     @Test
-    fun `another button of the same Android code gets its own line`() {
-        val other = RemoteHarness.key(KeyCodes.SETTINGS, 200)
+    fun `a known button added while the original home is active stays one line that acts once it is disabled`() {
+        open()
+        change { harness.change(harness.stockHome, PackageState.ACTIVE) }
+        absent("remote-key-83")
+        press(Key.Enter)
+        change { harness.pressButton(KeyCodes.NOTIFICATION) }
+        text("remote-key-code").assertTextEquals("Code 83")
+        focused("remote-action-origin")
+        assertEquals(mapOf(RemoteHarness.key(KeyCodes.NOTIFICATION) to null), harness.choices.stored)
+        repeat(3) { inPanel(Key.DirectionDown) }
+        inPanel(Key.Enter)
+        focused("remote-key-83")
+        change { harness.change(harness.stockHome, PackageState.DISABLED) }
+        focused("remote-key-83").shows("Reprendre la lecture")
+        absent("remote-key-83-141")
+        assertEquals(RemoteAction.ResumeWatching, harness.actionOf(KeyCodes.NOTIFICATION))
+    }
+
+    @Test
+    fun `another button of the same unknown Android code gets its own line`() {
+        val other = RemoteHarness.key(200, 88)
         harness.choices.read(mapOf(other to null))
         open()
         press(Key.Enter)
-        change { harness.pressButton(KeyCodes.SETTINGS) }
+        change { harness.pressButton(200) }
         inPanel(Key.Back)
-        focused("remote-key-176-141")
-        assertEquals(setOf(other, RemoteHarness.key(KeyCodes.SETTINGS, RemoteHarness.SCAN_CODE)), harness.choices.stored.keys)
+        focused("remote-key-200-141")
+        assertEquals(setOf(other, RemoteHarness.key(200, RemoteHarness.SCAN_CODE)), harness.choices.stored.keys)
     }
 
     @Test

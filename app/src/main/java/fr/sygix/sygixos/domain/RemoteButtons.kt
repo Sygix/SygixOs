@@ -24,8 +24,18 @@ data class RemoteButton(
     val removable: Boolean,
 )
 
-data class RemoteButtonsState(val buttons: Map<RemoteKey, RemoteButton>, val choicesRead: Boolean) {
+data class RemoteButtonsState(val buttons: Map<RemoteKey, RemoteButton>, val known: Set<RemoteKey>, val choicesRead: Boolean) {
     val decisions: Map<RemoteKey, RemoteDecision> = buttons.mapValues { it.value.decision }
+
+    fun lineOf(pressed: RemoteKey): RemoteKey {
+        val shared = RemoteKey.of(pressed.keyCode)
+        val listed = buttons.keys.filter { it.keyCode == pressed.keyCode }
+        return when {
+            shared == null || pressed in listed -> pressed
+            shared in known || listed == listOf(shared) -> shared
+            else -> pressed
+        }
+    }
 }
 
 class RemoteButtons(
@@ -120,7 +130,7 @@ class RemoteButtons(
         for (key in keys) {
             if (key in defaultKeys || key in stored.orEmpty()) resolved[key] = resolve(key) else resolved -= key
         }
-        mutableState.value = RemoteButtonsState(resolved.filter(::listed).mapValues { it.value.button }, choicesRead)
+        mutableState.value = RemoteButtonsState(resolved.filter(::listed).mapValues { it.value.button }, defaultKeys, choicesRead)
     }
 
     private fun listed(entry: Map.Entry<RemoteKey, Resolved>): Boolean =

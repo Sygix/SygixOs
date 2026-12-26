@@ -21,7 +21,6 @@ import fr.sygix.sygixos.domain.RemoteDecision
 import fr.sygix.sygixos.domain.RemoteKey
 import fr.sygix.sygixos.domain.RemoteKeysState
 import fr.sygix.sygixos.domain.TvSource
-import fr.sygix.sygixos.domain.among
 import fr.sygix.sygixos.domain.attempt
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.TvApp
@@ -175,11 +174,11 @@ class RemoteViewModel(
             capture.start()
             when (val end = capture.state.first { it is KeyCaptureState.Captured || it == KeyCaptureState.Off }) {
                 is KeyCaptureState.Captured -> {
-                    val listed = signals.buttons.filterNotNull().first().buttons.keys
-                    val key = end.key.among(listed)
+                    val current = signals.buttons.filterNotNull().first()
+                    val key = current.lineOf(end.key)
                     open.value = Open.Key(key)
                     capture.stop()
-                    if (key !in listed) save(RemoteItem.keyOf(key)) { add(key) }
+                    if (key !in current.buttons) save(RemoteItem.keyOf(key)) { add(key) }
                 }
                 else -> close()
             }

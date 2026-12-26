@@ -73,7 +73,7 @@ class RemoteKeysTest {
 
     private fun decide(decision: RemoteDecision?) {
         val button = decision?.let { RemoteButton(null, KeyOrigin.Original(null), it, targetMissing = false, removable = false) }
-        buttons.value = RemoteButtonsState(listOfNotNull(button).associateBy { checkNotNull(RemoteKey.of(83)) }, choicesRead = true)
+        buttons.value = RemoteButtonsState(listOfNotNull(button).associateBy { checkNotNull(RemoteKey.of(83)) }, known = emptySet(), choicesRead = true)
     }
 
     private fun TestScope.press(keys: RemoteKeys, keyCode: Int = 83, device: Int = 1) =

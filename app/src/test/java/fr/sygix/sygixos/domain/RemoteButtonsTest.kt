@@ -97,6 +97,39 @@ class RemoteButtonsTest {
     }
 
     @Test
+    fun `a known key is one line whatever its hardware code, listed or not`() = runTest {
+        start()
+        change(stockHome, PackageState.ACTIVE)
+        val state = checkNotNull(buttons.state.value)
+        assertFalse(netflixKey in state.buttons)
+        assertEquals(netflixKey, state.lineOf(key(191, 241)))
+        assertEquals(netflixKey, state.lineOf(netflixKey))
+        assertEquals(settingsKey, state.lineOf(key(KeyCodes.SETTINGS, 141)))
+        assertEquals(guideKey, state.lineOf(key(KeyCodes.GUIDE, 362)))
+    }
+
+    @Test
+    fun `an unknown key is told apart by its hardware code`() = runTest {
+        choices.value = mapOf(addedKey to null, key(300) to null, key(KeyCodes.UNKNOWN, 377) to null)
+        start()
+        val state = checkNotNull(buttons.state.value)
+        assertEquals(addedKey, state.lineOf(addedKey))
+        assertEquals(key(200, 89), state.lineOf(key(200, 89)))
+        assertEquals(key(300), state.lineOf(key(300, 55)))
+        assertEquals(key(301, 55), state.lineOf(key(301, 55)))
+        assertEquals(key(KeyCodes.UNKNOWN, 378), state.lineOf(key(KeyCodes.UNKNOWN, 378)))
+    }
+
+    @Test
+    fun `a stored hardware code keeps the line that acts`() = runTest {
+        val exact = key(191, 241)
+        choices.value = mapOf(exact to player)
+        start()
+        assertEquals(exact, buttons.state.value?.lineOf(exact))
+        assertEquals(netflixKey, buttons.state.value?.lineOf(key(191, 242)))
+    }
+
+    @Test
     fun `a missing target gives the default back, and the choice again when it returns`() = runTest {
         choices.value = mapOf(netflixKey to player, addedKey to player)
         start()
