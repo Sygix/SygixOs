@@ -18,10 +18,18 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.TextView
+import fr.sygix.sygixos.R
 import fr.sygix.sygixos.SygixOsApp
+import fr.sygix.sygixos.domain.RemoteAction
+import fr.sygix.sygixos.domain.TvFunction
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -47,6 +55,9 @@ class HomeAccessibilityServiceTest {
         system.connect(checkNotNull(service.onBind(Intent())))
         shadowOf(Looper.getMainLooper()).idle()
     }
+
+    private fun shownMessages(): List<String> =
+        Shadow.extract<ShadowWindowManagerImpl>(service.getSystemService(WindowManager::class.java)).views.map { (it as TextView).text.toString() }
 
     private fun send(action: Int, keyCode: Int): Boolean {
         val time = SystemClock.uptimeMillis()
@@ -97,15 +108,28 @@ class HomeAccessibilityServiceTest {
 
     @Test
     fun `messages use a window of the connected service`() {
-        val windows = Shadow.extract<ShadowWindowManagerImpl>(service.getSystemService(WindowManager::class.java))
         app.graph.remoteMessages.showMessage("before")
         assertEquals("before", ShadowToast.getTextOfLatestToast())
         connect()
         app.graph.remoteMessages.showMessage("connected")
         assertEquals(1, ShadowToast.shownToastCount())
-        assertEquals(listOf("connected"), windows.views.map { (it as TextView).text.toString() })
+        assertEquals(listOf("connected"), shownMessages())
         service.onUnbind(Intent())
-        assertTrue(windows.views.isEmpty())
+        assertTrue(shownMessages().isEmpty())
+    }
+
+    @Test
+    fun `an action that fails is reported in the window of the connected service`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            connect()
+            app.graph.remoteActions.run(RemoteAction.UseTv(TvFunction.ASSISTANT))
+            assertEquals(listOf(app.getString(R.string.upnext_open_error, app.getString(R.string.tv_function_assistant))), shownMessages())
+            assertEquals(0, ShadowToast.shownToastCount())
+            service.onUnbind(Intent())
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     @Test
