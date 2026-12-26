@@ -134,13 +134,13 @@ class DefaultLauncherController(
     fun openPanel() {
         refreshTsuyu()
         if (resultPending) { resultPending = false; return }
-        mutableState.update { it.copy(fromPanel = true) }
+        mutableState.update { it.copy(fromPanel = true, tsuyuOnly = false) }
         if (!state.value.busy) show(SetupScreen.PANEL)
     }
 
     fun openChoice() {
         refreshTsuyu()
-        mutableState.update { it.copy(fromPanel = false, restoring = false, replacing = false) }
+        mutableState.update { it.copy(fromPanel = false, tsuyuOnly = false, restoring = false, replacing = false) }
         if (!state.value.busy) show(SetupScreen.CHOICE)
     }
     fun onPanelClosed() { if (state.value.busy) resultPending = true }
@@ -158,6 +158,7 @@ class DefaultLauncherController(
             SetupScreen.DEBUG, SetupScreen.AUTHORIZE, SetupScreen.TSUYU_INSTALL, SetupScreen.TSUYU_START, SetupScreen.TSUYU_AUTHORIZE -> {
                 if (state.value.screen == SetupScreen.TSUYU_INSTALL && state.value.tsuyuInstall != null) { tsuyuJob?.cancel(); mutableState.update { it.copy(tsuyuInstall = null) }; return true }
                 mutableState.update { it.copy(restoring = false, replacing = false, error = false, tsuyuError = null, tsuyuRefusal = TsuyuRefusal.NONE) }
+                if (state.value.tsuyuOnly) return false
                 show(if (state.value.fromPanel) SetupScreen.PANEL else SetupScreen.CHOICE)
             }
             SetupScreen.MORE -> fallback()
@@ -200,7 +201,7 @@ class DefaultLauncherController(
         }
         val probe = probeTsuyu() ?: current.tsuyu
         mutableState.update { it.copy(tsuyu = probe) }
-        if (state.value.tsuyuState == TsuyuState.ACTIVE) { configure(); return }
+        if (state.value.tsuyuState == TsuyuState.ACTIVE) { tsuyuReady(); return }
         if (!debug) { show(SetupScreen.DEBUG); return }
         val asked = state.value.screen
         portJob = scope.launch {
@@ -209,7 +210,7 @@ class DefaultLauncherController(
             if (state.value.screen != asked) return@launch
             if (!reachable) {
                 mutableState.update { it.copy(portUnreachable = true) }
-                show(if (state.value.fromPanel) SetupScreen.PANEL else SetupScreen.CHOICE)
+                if (!state.value.tsuyuOnly) show(if (state.value.fromPanel) SetupScreen.PANEL else SetupScreen.CHOICE)
                 return@launch
             }
             mutableState.update { it.copy(portUnreachable = false) }
@@ -217,8 +218,8 @@ class DefaultLauncherController(
                 TsuyuState.ABSENT, TsuyuState.OUTDATED -> show(SetupScreen.TSUYU_INSTALL)
                 TsuyuState.STOPPED -> show(SetupScreen.TSUYU_START)
                 TsuyuState.UNAUTHORIZED -> show(SetupScreen.TSUYU_AUTHORIZE)
-                TsuyuState.ACTIVE -> configure()
-                else -> show(SetupScreen.CHOICE)
+                TsuyuState.ACTIVE -> tsuyuReady()
+                else -> show(if (state.value.tsuyuOnly) SetupScreen.TSUYU_INSTALL else SetupScreen.CHOICE)
             }
         }
     }
@@ -273,7 +274,7 @@ class DefaultLauncherController(
             when (state.value.tsuyuState) {
                 TsuyuState.OUTDATED -> show(SetupScreen.TSUYU_INSTALL)
                 TsuyuState.UNAUTHORIZED -> show(SetupScreen.TSUYU_AUTHORIZE)
-                TsuyuState.ACTIVE -> if (state.value.fromPanel) show(SetupScreen.PANEL, "launcher-panel-tsuyu") else configure()
+                TsuyuState.ACTIVE -> if (state.value.fromPanel && !state.value.tsuyuOnly) show(SetupScreen.PANEL, "launcher-panel-tsuyu") else tsuyuReady()
                 else -> Unit
             }
         }
@@ -288,7 +289,7 @@ class DefaultLauncherController(
             when (answer) {
                 fr.sygix.sygixos.domain.TsuyuPermission.GRANTED -> {
                     mutableState.update { it.copy(tsuyuRefusal = TsuyuRefusal.NONE) }
-                    if (state.value.fromPanel && state.value.route != SetupRoute.TSUYU) show(SetupScreen.PANEL, "launcher-panel-tsuyu") else configure()
+                    if (state.value.fromPanel && state.value.route != SetupRoute.TSUYU) show(SetupScreen.PANEL, "launcher-panel-tsuyu") else tsuyuReady()
                 }
                 fr.sygix.sygixos.domain.TsuyuPermission.DENIED -> { mutableState.update { it.copy(tsuyuRefusal = TsuyuRefusal.REFUSED) }; show(SetupScreen.TSUYU_AUTHORIZE, "tsuyu-authorize-retry") }
                 fr.sygix.sygixos.domain.TsuyuPermission.NO_MORE_REQUESTS -> { mutableState.update { it.copy(tsuyuRefusal = TsuyuRefusal.NO_MORE_REQUESTS) }; show(SetupScreen.TSUYU_AUTHORIZE, "tsuyu-authorize-skip") }
@@ -305,6 +306,18 @@ class DefaultLauncherController(
             TsuyuState.ACTIVE -> openTsuyu()
             else -> Unit
         }
+    }
+
+    fun setUpTsuyu() {
+        if (state.value.busy) return
+        resultPending = false
+        refreshTsuyu()
+        mutableState.update { it.copy(fromPanel = true, tsuyuOnly = true) }
+        if (state.value.tsuyuState == TsuyuState.HIDDEN) start(SetupRoute.TSUYU) else tsuyuLine()
+    }
+
+    private fun tsuyuReady() {
+        if (!state.value.tsuyuOnly) configure()
     }
 
     fun configure() = runSequence(clearErrors = true) {
