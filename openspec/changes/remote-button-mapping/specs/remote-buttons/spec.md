@@ -195,6 +195,17 @@ Une touche réglée SHALL exécuter l'action choisie et elle seule, que SygixOs 
 - **WHEN** l'appui arrive au service si tard qu'Android l'a déjà donné à la TV
 - **THEN** la TV garde cet appui en entier et l'action choisie ne s'exécute pas : jamais deux actions pour un appui
 
+### Requirement: Touches jamais retardées
+Tant que le service filtre les touches, SygixOs SHALL répondre à Android pour chacune sans attendre son interface, une lecture, un réglage en cours d'enregistrement ni l'action choisie. Un appui court SHALL rester un seul appui pour l'application au premier plan, SygixOs compris. Les réponses SHALL suivre l'ordre des touches.
+
+#### Scenario: interface occupée
+- **WHEN** SygixOs est au premier plan, son interface figée plus longtemps que le délai de répétition d'Android, et l'utilisateur presse brièvement Bas, une touche réglée puis Home
+- **THEN** Android reçoit chaque réponse pendant que l'interface est figée ; ensuite, le focus n'est descendu que d'une ligne, l'action de la touche réglée n'est partie qu'une fois et l'accueil de SygixOs s'affiche
+
+#### Scenario: réglages modifiés pendant une rafale
+- **WHEN** des appuis rapides se suivent pendant que des choix changent, qu'une manette se connecte ou que SygixOs change de plan
+- **THEN** chaque relâchement a la même réponse que son appui, et chaque appui retiré au système lance une seule action
+
 ### Requirement: Volume maintenu et manettes préservés
 Volume + et −, pressés ou maintenus, SHALL se comporter avec le remappage comme sans SygixOs, dans toutes les applications. SygixOs SHALL ne filtrer les touches que si une touche est à traiter, que l'aide des touches (`tsuyu-access`) est connectée et qu'aucune manette ne l'est. Il ne SHALL jamais arrêter le filtrage si SygixOs n'est pas l'écran d'accueil effectif (« État de l'écran d'accueil » de `launcher-shell`), ni pendant l'ajout d'une touche.
 

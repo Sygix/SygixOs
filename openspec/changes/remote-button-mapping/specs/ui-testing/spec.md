@@ -28,6 +28,10 @@ Les règles des touches SHALL être testées en JUnit sans Android réel, et la 
 - **WHEN** le test affiche la catégorie et le panneau d'une touche remappée par défaut puis d'une touche réglée sur la même action, choisit « Fonction d'origine » pour la première, puis rétablit toutes les touches
 - **THEN** les deux lignes et les deux panneaux ont les mêmes textes et la même coche, la touche est laissée au système après le choix, et son action revient après le rétablissement
 
+#### Scenario: réponse pendant que l'interface est figée
+- **WHEN** le test connecte le service, n'exécute plus rien sur le thread de l'interface, envoie une touche non réglée, une touche réglée et Home, puis une rafale d'appuis pendant que les réglages changent, et arrête le service avant que l'interface reprenne
+- **THEN** chaque réponse part sans le thread de l'interface, chaque relâchement a la même réponse que son appui, et le service reste déconnecté quand l'interface reprend
+
 #### Scenario: suspension du filtrage
 - **WHEN** le test connecte puis perd l'aide des touches, connecte une manette, touche relâchée puis enfoncée, déconnecte la manette, présente une télécommande qui déclare un joystick, vide la liste des touches à traiter, ouvre l'ajout d'une touche et rend l'écran d'accueil effectif, non effectif puis inconnu
 - **THEN** le filtrage suit « Volume maintenu et manettes préservés » de `remote-buttons`, et un appui commencé avant la suspension se termine avec une seule action

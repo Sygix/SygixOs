@@ -31,6 +31,7 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 - [x] 4.5 `KeyCapture` ; vérifié par un test par résultat de la décision 10
 - [x] 4.6 `OtherKeyApps` et ses changements en direct ; vérifié par « autre application de touches » (`ui-testing`) et, sur l'émulateur, par une seconde app qui filtre les touches, activée puis retirée
 - [x] 4.7 Aide des touches, seul service Tsuyu de la télécommande : lecture des périphériques, règle pure du maintien de Volume, liaison partagée avec `PrivilegedOpsService` et état ; vérifié par « aide des touches » (`ui-testing`) et, sur l'émulateur, par le tableau de `design.md` retrouvé, mémoire et repos mesurés
+- [ ] 4.8 `KeyThread` et `HomeAccessibilityService.getMainExecutor()` : réponses hors du thread de l'interface, `RemoteKeys` et `KeyCapture` sur ce seul thread, fermeture avec le graphe ; vérifié par « réponse pendant que l'interface est figée » (`ui-testing`) et, sur l'émulateur en `assembleRelease`, par Bas, une touche réglée puis Home pressés pendant que l'interface est figée
 
 ## 5. Réglages (après 2.2 et le groupe 4 de `code-refactor`)
 

@@ -22,7 +22,9 @@ La TV de référence et sa télécommande ne sont pas disponibles pendant le dé
 | Une app ordinaire lit cette table dans les ressources du framework ; elle ne voit l'état d'une application que si celle-ci est du système, a une tuile ou est déclarée par son nom | L'essentiel du remappage est faisable sans accès privilégié ; « introuvable » ne veut pas dire « absente » |
 | Une touche de la table et le code 83 n'arrivent jamais à l'application au premier plan, même sans traitement possible | Réglages, Source et les boutons d'applications ne se remappent que par le service, dans SygixOs aussi |
 | Le système agit sur un relâchement reçu seul (Home s'ouvre, une touche globale est diffusée) | Le filtrage ne s'arrête jamais pendant un appui |
-| Passé 500 ms sans réponse, l'événement part à la TV, et la réponse tardive est ignorée | Aucune lecture disque ni appel lent dans `onKeyEvent`, qui partage le thread de l'interface ; une réponse trop tardive ne lance aucune action |
+| Passé 500 ms sans réponse, l'événement part à la TV, et la réponse tardive est ignorée | Aucune lecture disque ni appel lent dans `onKeyEvent` ; une réponse trop tardive ne lance aucune action |
+| L'application au premier plan ne reçoit le relâchement qu'après la réponse du service ; 400 ms après l'appui, Android fabrique des répétitions | Une réponse retardée transforme un appui court en plusieurs : elle ne dépend jamais du thread de l'interface |
+| `AccessibilityService.onBind`, non modifiable, livre tous les rappels du service sur l'exécuteur rendu par `getMainExecutor()` ; code identique d'Android 14 à 16 | Le service choisit le thread de ses rappels en redéfinissant cette méthode publique |
 | `InputDevice.hasKeys` répond oui à presque tout pour les claviers virtuels de la TV | Inutilisable pour savoir quels boutons existent |
 | `input keyevent` contourne le filtre des services | Les essais sur émulateur passent par `uinput`, jamais par `input keyevent` |
 
@@ -86,6 +88,14 @@ Alternative écartée : enregistrer d'office « Netflix → Netflix » et tout i
 - sortie : consommé ou non, et l'action à lancer au relâchement.
 
 Home reste une règle intégrée, avec le premier plan relevé à l'appui comme aujourd'hui. Un appui vieux de plus de 400 ms (`eventTime` comparé à l'horloge) est laissé en entier à la TV, sans action ; si seul le relâchement est en retard, il est retiré au système, sans action ; les événements d'une manette sont ignorés, Home exceptée ; Home garde sa règle actuelle, où ouvrir SygixOs deux fois est sans effet.
+
+**Un thread pour les touches.** `KeyThread` (données) est le seul thread ajouté, créé à la première liaison du service ou à l'ouverture de « Télécommande », de priorité affichage, endormi tant qu'aucune touche n'arrive. `HomeAccessibilityService.getMainExecutor()` rend son exécuteur : Android y livre les touches dans l'ordre, et la réponse en part aussitôt, même si l'interface est figée.
+- `RemoteKeys`, `RemoteKeyFilter`, `KeyFiltering` et `KeyCapture` vivent sur ce seul thread, sans verrou. Le reste de l'application ne leur donne que des valeurs immuables déjà calculées (`StateFlow`), et `RemoteViewModel` leur demande de commencer ou d'arrêter l'ajout d'une touche sans les appeler directement.
+- La pause du filtre et `setServiceInfo` se font sur ce thread, entre deux touches, donc dans l'ordre des appuis.
+- La connexion passe par ce thread, puis par celui de l'interface pour l'état affiché, la fenêtre de messages et la veille. La déconnexion, annoncée par Android sur le thread de l'interface, y retire aussitôt ces trois éléments, suit ensuite le même chemin, et les retire une seconde fois : une connexion encore en attente ne peut pas rester après elle.
+- Si une version d'Android livrait ses rappels sur un autre thread, celui-ci confierait la touche au thread des touches et attendrait sa décision : même résultat, mais avec le retard possible d'aujourd'hui.
+
+Alternatives écartées : le service dans un autre processus (mémoire en plus, réglages et état du premier plan à partager entre processus) ; retirer le filtre quand SygixOs est au premier plan (Home et les touches que la TV garde pour elle n'arriveraient plus) ; alléger seulement l'interface (toute image longue ferait revenir le défaut).
 
 Alternative écartée : traiter aussi les touches dans `MainActivity` quand le service est absent. Les touches sans effet n'y arrivent pas (tableau ci-dessus), et deux chemins pour une même touche risquent deux actions.
 
@@ -171,7 +181,7 @@ Les écrans de SygixOs et la reprise de la lecture passent par `MainActivity`, q
 `SourcesActivity` est une activité transparente à part, pas un écran de `MainActivity` : elle s'ouvre par-dessus une vidéo et se ferme sans repasser par l'accueil. Elle a sa propre tâche Android (`taskAffinity` vide, absente des récents) et se ferme à l'arrêt : dans la tâche de SygixOs, l'accueil apparaîtrait derrière elle. Elle ne compte pas comme SygixOs au premier plan pour Home. Elle réutilise les composants de panneau du design system.
 
 ### 10. Ajout d'une touche et touches non réglables
-`KeyCapture` est armé par le ViewModel pour 10 secondes et désarmé à la fermeture, au passage en arrière-plan ou à la connexion perdue. Armé, il produit un résultat : touche réglable (consommée), navigation (transmise, pour que Retour annule et que Home ferme les réglages), sans code distinctif, volume (vu par la diffusion système), prise par la TV (SygixOs perd le premier plan sans avoir reçu de touche), délai dépassé. Chaque résultat a son message. Le panneau est une fenêtre à part : la page des réglages intercepte Gauche et Retour.
+`KeyCapture` est armé pour 10 secondes à la demande du ViewModel et désarmé à la fermeture, au passage en arrière-plan ou à la connexion perdue. Armé, il produit un résultat : touche réglable (consommée), navigation (transmise, pour que Retour annule et que Home ferme les réglages), sans code distinctif, volume (vu par la diffusion système), prise par la TV (SygixOs perd le premier plan sans avoir reçu de touche), délai dépassé. Chaque résultat a son message. Le panneau est une fenêtre à part : la page des réglages intercepte Gauche et Retour.
 
 Le panneau d'une touche affiche ses deux codes. Sans TV sous la main, c'est ce qu'un testeur envoie pour qu'une marque soit ajoutée à `KnownKeys`.
 
@@ -196,6 +206,7 @@ Une version candidate est publiée dès que tout passe sur l'émulateur. Ses not
 ## Risks / Trade-offs
 
 - [L'aide des touches dépend d'un appel interne d'Android] → absent ou refusé, elle se déclare indisponible, rien n'est filtré et « Télécommande » le dit.
+- [Une version d'Android ne livre plus ses rappels par `getMainExecutor()`] → les touches marchent encore, avec un retard possible quand l'interface est occupée ; à vérifier à chaque nouvelle version d'Android.
 - [Une télécommande envoie des appuis rapides au lieu d'un maintien] → le filtre seul retarde alors le volume ; l'aide doit le couvrir, à confirmer avec la version candidate.
 - [L'aide garde un processus ouvert] → mémoire et repos mesurés avant la version candidate ; arrêtée quand aucune touche n'a d'action.
 - [Le remappage dépend de Tsuyu] → choix assumé pour ne jamais gêner le volume ; dit dans « Télécommande » et dans le README.
