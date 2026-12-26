@@ -148,6 +148,7 @@ object Dimens {
     val SettingsRowHeight = 48.dp
     val SettingsRowPadding = 14.dp
     val SettingsHeaderGap = 37.dp
+    val SearchFieldHeight = 42.dp
     val SettingsThumbWidth = 48.dp
     val SettingsThumbHeight = 27.dp
     val SettingsThumbCorner = 3.5.dp

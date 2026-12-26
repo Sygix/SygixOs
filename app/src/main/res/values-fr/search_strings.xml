@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_apps">"Rechercher une application"</string>
+    <string name="search_apps_none">"Aucune application ne correspond à « %1$s »"</string>
+</resources>
