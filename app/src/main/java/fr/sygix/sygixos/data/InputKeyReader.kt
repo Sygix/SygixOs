@@ -50,7 +50,7 @@ class InputKeyReader(private val files: InputFiles, private val keys: Set<InputK
     fun wake() = files.wake()
 
     fun await(timeoutMs: Int): List<InputKeyEvent> {
-        if (stale) scan()
+        if (stale && watcher != null) scan()
         return files.await(devices.keys, timeoutMs).flatMap(::read)
     }
 
