@@ -10,7 +10,7 @@ data class RemoteKey private constructor(val keyCode: Int, val scanCode: Int?) {
 
     companion object {
         private const val LINUX_KEY_UNKNOWN = 240
-        private val navigation = setOf(
+        internal val navigation = setOf(
             KeyCodes.HOME,
             KeyCodes.BACK,
             KeyCodes.DPAD_UP,
