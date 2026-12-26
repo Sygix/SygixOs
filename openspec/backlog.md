@@ -25,3 +25,15 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 **Constat** : SygixOs propose deux voies automatiques, avec Tsuyu ou en demandant lui-même le débogage de la TV (« Automatique sans Tsuyu »). Le propriétaire veut retirer la seconde dans une prochaine version : le choix serait avec ou sans Tsuyu, certaines fonctions étant désactivées sans lui.
 
 **Piste** : retirer l'ADB intégré (`AdbAccessGateway`, `SwitchingAccess`, `dadb`), les écrans du débogage propres à cette voie et leurs exigences dans `launcher-shell`. Lister les fonctions réservées à Tsuyu (désactiver l'accueil Google TV, réparation automatique, activation automatique du service) et les afficher grisées avec « Nécessite Tsuyu », sans les cacher (choix du propriétaire) ; « Par autorisations » reste la voie sans Tsuyu. Une TV déjà configurée par le débogage garde une fonction pour rétablir l'accueil Google TV, ou propose d'installer Tsuyu pour débloquer le reste (choix du propriétaire). À trancher : les TV où Tsuyu n'est pas disponible.
+
+## 25. Désinstaller une app depuis la grille
+
+**Constat** : l'appui long sur une tuile ouvre déjà un menu (épingler ou retirer du dock, déplacer, cacher), sans moyen de désinstaller l'app. Le propriétaire veut cette action dans le même menu, pour la prochaine version.
+
+**Piste** : ajouter « Désinstaller » en dernier, avec la demande de confirmation d'Android (`ACTION_DELETE`, permission `REQUEST_DELETE_PACKAGES`), sans dépendre de Tsuyu. Le focus passe à la tuile voisine seulement si l'app disparaît vraiment ; une annulation le rend à la même tuile. À trancher : une app du système ne se désinstalle pas, donc action absente ou grisée avec sa raison. Passer par la maquette avant le code.
+
+## 26. Ajouter à la grille une app non détectée
+
+**Constat** : la grille ne montre que les apps qui déclarent une icône pour TV (`LEANBACK_LAUNCHER`). Une app de téléphone installée à la main n'y apparaît donc jamais. Le propriétaire veut pouvoir l'ajouter lui-même, pour la prochaine version.
+
+**Piste** : une entrée « Ajouter une application » ouvre la liste des apps installées absentes de la grille, à partir de leur icône ordinaire (`LAUNCHER`, déjà visible par `<queries>`). Une app ajoutée se comporte comme les autres (dock, déplacer, cacher, désinstaller), s'ouvre par son activité ordinaire, et peut être retirée de la grille sans être désinstallée. Son choix est gardé après une mise à jour de l'app. À trancher : emplacement de l'entrée (fin de la grille ou réglages) et visuel de la tuile, ces apps n'ayant pas de bannière. Passer par la maquette avant le code.
