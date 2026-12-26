@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dictation_mic">"Dictate the search"</string>
+    <string name="dictation_listening">"Listening"</string>
+    <string name="dictation_speak">"Speak now…"</string>
+    <string name="dictation_nothing_heard">"Nothing heard, try again"</string>
+    <string name="dictation_not_allowed">"Microphone not allowed: see the TV settings"</string>
+    <string name="dictation_no_answer">"Dictation is not responding, use the keyboard"</string>
+</resources>

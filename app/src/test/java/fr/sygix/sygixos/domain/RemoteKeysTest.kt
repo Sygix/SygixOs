@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.domain
 
+import android.view.KeyEvent.KEYCODE_SEARCH
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,9 +72,9 @@ class RemoteKeysTest {
         return keys(scope, readHome).also { it.connect(filtering::add); runCurrent() }
     }
 
-    private fun decide(decision: RemoteDecision?) {
+    private fun decide(decision: RemoteDecision?, keyCode: Int = 83) {
         val button = decision?.let { RemoteButton(null, KeyOrigin.Original(null), it, targetMissing = false, removable = false) }
-        buttons.value = RemoteButtonsState(listOfNotNull(button).associateBy { checkNotNull(RemoteKey.of(83)) }, known = emptySet(), choicesRead = true)
+        buttons.value = RemoteButtonsState(listOfNotNull(button).associateBy { checkNotNull(RemoteKey.of(keyCode)) }, known = emptySet(), choicesRead = true)
     }
 
     private fun TestScope.press(keys: RemoteKeys, keyCode: Int = 83, device: Int = 1) =
@@ -90,6 +91,19 @@ class RemoteKeysTest {
         assertTrue(release(keys))
         assertEquals(listOf<RemoteAction>(settings), performed)
         assertEquals(listOf("filtering", "start"), helper.calls)
+    }
+
+    @Test
+    fun `the search key goes to the app only without an action chosen for it`() = runTest {
+        val keys = connected()
+        assertFalse(press(keys, KEYCODE_SEARCH))
+        assertFalse(release(keys, KEYCODE_SEARCH))
+        assertEquals(emptyList<RemoteAction>(), performed)
+        decide(run, KEYCODE_SEARCH)
+        runCurrent()
+        assertTrue(press(keys, KEYCODE_SEARCH))
+        assertTrue(release(keys, KEYCODE_SEARCH))
+        assertEquals(listOf<RemoteAction>(settings), performed)
     }
 
     @Test

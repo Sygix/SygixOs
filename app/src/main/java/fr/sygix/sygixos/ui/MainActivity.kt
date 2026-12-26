@@ -11,16 +11,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import fr.sygix.sygixos.SygixOsApp
 import fr.sygix.sygixos.core.designsystem.FastNavigationHost
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
+import fr.sygix.sygixos.data.SpeechVoiceInput
 import fr.sygix.sygixos.ui.home.HomeScreen
 import fr.sygix.sygixos.ui.home.HomeViewModel
 import fr.sygix.sygixos.ui.home.LauncherSystemViewModel
 import fr.sygix.sygixos.ui.home.homeViewModel
 import fr.sygix.sygixos.ui.home.launcherSystemViewModel
+import fr.sygix.sygixos.ui.search.LocalVoiceInput
 
 class MainActivity : ComponentActivity() {
 
@@ -50,15 +54,18 @@ class MainActivity : ComponentActivity() {
         if (app.graph.launcherIntents.isBoot(intent)) launcher.onBootObserved()
         app.graph.launcherIntents.takeRequest(intent)?.let(launcher::onRequest)
         val glassBlur = !intent.getBooleanExtra(EXTRA_NO_GLASS, false)
+        val voice = SpeechVoiceInput(this, lifecycleScope)
         setContent {
             SygixOsTheme {
                 FastNavigationHost {
-                    HomeScreen(
-                        viewModel,
-                        glassBlur = glassBlur,
-                        launcher = launcher,
-                        onUninstall = { app.graph.appUninstaller.request(this, it) },
-                    )
+                    CompositionLocalProvider(LocalVoiceInput provides voice) {
+                        HomeScreen(
+                            viewModel,
+                            glassBlur = glassBlur,
+                            launcher = launcher,
+                            onUninstall = { app.graph.appUninstaller.request(this, it) },
+                        )
+                    }
                 }
             }
         }

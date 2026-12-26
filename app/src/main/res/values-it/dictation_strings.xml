@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dictation_mic">"Detta la ricerca"</string>
+    <string name="dictation_listening">"In ascolto"</string>
+    <string name="dictation_speak">"Parla ora…"</string>
+    <string name="dictation_nothing_heard">"Non si è sentito nulla, riprova"</string>
+    <string name="dictation_not_allowed">"Microfono non autorizzato: vedi le impostazioni della TV"</string>
+    <string name="dictation_no_answer">"La dettatura non risponde, usa la tastiera"</string>
+</resources>

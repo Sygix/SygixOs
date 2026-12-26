@@ -47,6 +47,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -79,12 +81,15 @@ class SearchState {
     }
 }
 
+data class SearchMessage(val text: String, val prompt: Boolean = false)
+
 @Composable
 fun SearchField(
     state: SearchState,
     hint: String,
     modifier: Modifier = Modifier,
     onFocused: (Boolean) -> Unit = {},
+    message: SearchMessage? = null,
 ) {
     val text = state.text
     var focused by remember { mutableStateOf(false) }
@@ -153,10 +158,10 @@ fun SearchField(
                 Box(if (typed) Modifier.testTag(TextTag).semantics { this.text = AnnotatedString(text) } else Modifier) { input() }
                 if (!typed) {
                     FocusText(
-                        text.ifEmpty { hint },
+                        message?.text ?: text.ifEmpty { hint },
                         TextStyles.Row,
-                        if (text.isEmpty()) colors.secondary else colors.content,
-                        Modifier.testTag(TextTag),
+                        if (message?.prompt ?: text.isNotEmpty()) colors.content else colors.secondary,
+                        Modifier.testTag(TextTag).semantics { if (message != null) liveRegion = LiveRegionMode.Polite },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
