@@ -8,6 +8,9 @@ package fr.sygix.sygixos
 import android.content.res.Resources
 import coil.Coil
 import coil.ImageLoader
+import fr.sygix.sygixos.data.ArtworkExecutors
+import fr.sygix.sygixos.data.ArtworkScheduler
+import fr.sygix.sygixos.data.ProviderQueries
 import fr.sygix.sygixos.data.ShizukuApi
 import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.LauncherSystemStore
@@ -24,6 +27,7 @@ class TestSygixOsApp : SygixOsApp() {
     override fun getResources(): Resources = resourcesAtStart ?: super.getResources()
     override val prefetchesMascot: Boolean get() = false
     override val checksAccessibility: Boolean get() = false
+    override val sourceQueries = ProviderQueries(ArtworkScheduler(executors = ArtworkExecutors(Runnable::run, Runnable::run, { _, _ -> { } }, { })))
     override val applicationDispatcher get() = Dispatchers.Unconfined
 
     override fun onCreate() {
