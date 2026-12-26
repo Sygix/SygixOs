@@ -201,10 +201,9 @@ internal fun HomeGrid(
                 upNextScroll.scrollToItem(card)
             }
             app >= 0 -> focus.onFocused(target, sections.appIndexOffset + app)
-            else -> return@LaunchedEffect
         }
         for (attempt in 1..TARGET_ATTEMPTS) {
-            val focused = reveal(target)
+            val focused = (card >= 0 || app >= 0) && reveal(target)
             withFrameNanos { }
             if (focused && focus.focusedApp == target) break
         }

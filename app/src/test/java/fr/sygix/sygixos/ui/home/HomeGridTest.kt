@@ -12,12 +12,25 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Motion
+import fr.sygix.sygixos.domain.RemoteAction
+import fr.sygix.sygixos.domain.SygixScreen
+import fr.sygix.sygixos.domain.UpNextContent
+import fr.sygix.sygixos.domain.UpNextState
+import fr.sygix.sygixos.model.LauncherRequest
+import fr.sygix.sygixos.model.LauncherSystemState
+import fr.sygix.sygixos.model.UpNextContentType
+import fr.sygix.sygixos.model.UpNextItem
+import fr.sygix.sygixos.model.UpNextPosition
+import fr.sygix.sygixos.model.UpNextSourceEntry
+import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import coil.Coil
 import org.junit.After
@@ -42,6 +55,33 @@ class HomeGridTest : RemoteKeys {
 
     @After
     fun resetImages() = Coil.reset()
+
+    @Test
+    fun `a requested card that left the row is forgotten and takes no focus when it comes back`() {
+        fun card(id: Long) = UpNextItem(id, UpNextSourceEntry("com.films"), UpNextContentType.MOVIE, "Film $id")
+        fun row(vararg ids: Long) = UpNextState(UpNextContent.Items(ids.map(::card)), UpNextPosition.BEFORE_APPS)
+        val gone = card(2)
+        val launcher = mutableStateOf(LauncherSystemState())
+        val upNext = mutableStateOf(row(1))
+        compose.setContent {
+            TestHome(
+                catalog = catalogOf(dock = emptyList(), grid = listOf(app("com.a", "A"))),
+                hero = heroStateOf(items = emptyList()),
+                launcherState = launcher.value,
+                launcherActions = LauncherSystemActions(requestHandled = { launcher.value = LauncherSystemState() }),
+                upNext = upNext.value,
+                firstUpNextCard = { gone.key },
+            )
+        }
+        launcher.value = LauncherSystemState(request = LauncherRequest(1, RemoteAction.OpenScreen(SygixScreen.UP_NEXT)))
+        settle()
+        assertNull(launcher.value.request)
+        compose.onNodeWithTag("upnext-card-${card(1).key}").assertIsFocused()
+        upNext.value = row(1, 2)
+        settle()
+        compose.onNodeWithTag("upnext-card-${gone.key}").assertExists()
+        compose.onNodeWithTag("upnext-card-${card(1).key}").assertIsFocused()
+    }
 
     @Test
     fun `grid renders each installed app exactly once`() {
