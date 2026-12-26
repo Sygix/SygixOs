@@ -15,13 +15,16 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
+import android.widget.TextView
 import fr.sygix.sygixos.SygixOsApp
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +32,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowToast
+import org.robolectric.shadows.ShadowWindowManagerImpl
 
 @RunWith(RobolectricTestRunner::class)
 class HomeAccessibilityServiceTest {
@@ -89,8 +95,33 @@ class HomeAccessibilityServiceTest {
         assertTrue(sleep.available.value)
     }
 
+    @Test
+    fun `messages use a window of the connected service`() {
+        val windows = Shadow.extract<ShadowWindowManagerImpl>(service.getSystemService(WindowManager::class.java))
+        app.graph.remoteMessages.showMessage("before")
+        assertEquals("before", ShadowToast.getTextOfLatestToast())
+        connect()
+        app.graph.remoteMessages.showMessage("connected")
+        assertEquals(1, ShadowToast.shownToastCount())
+        assertEquals(listOf("connected"), windows.views.map { (it as TextView).text.toString() })
+        service.onUnbind(Intent())
+        assertTrue(windows.views.isEmpty())
+    }
+
+    @Test
+    fun `Android gets its answer before SygixOs opens`() {
+        val openedAtAnswer = mutableListOf<Boolean>()
+        system.onAnswer = { openedAtAnswer += shadowOf(app).peekNextStartedActivity() != null }
+        connect()
+        send(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HOME)
+        send(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME)
+        assertNotNull(shadowOf(app).nextStartedActivity)
+        assertEquals(listOf(false, false), openedAtAnswer)
+    }
+
     private class FakeSystem : InvocationHandler {
         var info = AccessibilityServiceInfo()
+        var onAnswer: () -> Unit = {}
         private val answers = mutableListOf<Boolean>()
         private var client: Any? = null
         private val connectionType = Class.forName("android.accessibilityservice.IAccessibilityServiceConnection")
@@ -116,7 +147,10 @@ class HomeAccessibilityServiceTest {
             when (method.name) {
                 "getServiceInfo" -> return info
                 "setServiceInfo" -> info = arguments!![0] as AccessibilityServiceInfo
-                "setOnKeyEventResult" -> answers += arguments!![0] as Boolean
+                "setOnKeyEventResult" -> {
+                    answers += arguments!![0] as Boolean
+                    onAnswer()
+                }
             }
             return when (method.returnType) {
                 Boolean::class.javaPrimitiveType -> false

@@ -20,6 +20,7 @@ class HomeAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         graph?.accessibilityConnection?.update(true)
+        graph?.remoteMessages?.attach(this)
         graph?.remoteKeys?.connect(::filterKeys)
         graph?.sleepControl?.connect(this)
         app?.onAccessibilityConnected()
@@ -58,6 +59,7 @@ class HomeAccessibilityService : AccessibilityService() {
     private fun disconnect() {
         graph?.accessibilityConnection?.update(false)
         graph?.remoteKeys?.disconnect()
+        graph?.remoteMessages?.detach()
         graph?.sleepControl?.disconnect()
     }
 
