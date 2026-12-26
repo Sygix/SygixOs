@@ -16,7 +16,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.sygixos.domain.RemovedUpNextContent
+import fr.sygix.sygixos.domain.UpNextContentKey
 import fr.sygix.sygixos.model.TvApp
+import fr.sygix.sygixos.model.UpNextContentType
 import fr.sygix.sygixos.model.UpNextPosition
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -116,6 +119,7 @@ class LauncherProjectionTest {
 
     @Test fun preferencesThatCannotBeReadAtFirstAreFollowedOnceTheyCan() = runTest {
         val stored = Store()
+        val removed = RemovedUpNextContent(UpNextContentKey(UpNextContentType.MOVIE, "film", 2001), "Film", listOf("com.films"), null, 5L)
         LauncherPrefs(stored) { 5L }.apply {
             setCachedApps(listOf(TvApp("com.films", "Films"), TvApp("com.series", "Series"), TvApp("com.hidden", "Hidden")))
             setGridOrder(listOf("com.series", "com.films"))
@@ -125,6 +129,7 @@ class LauncherProjectionTest {
             setUpNextVisible(false)
             setUpNextPosition(UpNextPosition.AFTER_APPS)
             setVisualMotion(false)
+            addRemoved(removed)
         }
         var readable = false
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
@@ -134,7 +139,7 @@ class LauncherProjectionTest {
                 emitAll(stored.data)
             }
         }), dispatcher)
-        val shared = listOf(repo.hidden, repo.hiddenWithDates, repo.disabledSources, repo.upNextVisible, repo.upNextPosition, repo.visualMotion,
+        val shared = listOf(repo.hidden, repo.hiddenWithDates, repo.disabledSources, repo.upNextVisible, repo.upNextPosition, repo.visualMotion, repo.upNextRemoved,
             repo.catalog.map { catalog -> catalog.dock.map { it.packageName } to catalog.grid.map { it.packageName } })
             .map { it.stateIn(backgroundScope, SharingStarted.Eagerly, null) }
         backgroundScope.launch(dispatcher) { repo.refreshApps() }
@@ -142,7 +147,7 @@ class LauncherProjectionTest {
         assertEquals(List(shared.size) { null }, shared.map { it.value })
         readable = true
         advanceTimeBy(1_001)
-        assertEquals(listOf(setOf("com.hidden"), mapOf("com.hidden" to 5L), setOf("com.series"), false, UpNextPosition.AFTER_APPS, false,
+        assertEquals(listOf(setOf("com.hidden"), mapOf("com.hidden" to 5L), setOf("com.series"), false, UpNextPosition.AFTER_APPS, false, listOf(removed),
             listOf("com.films") to listOf("com.series", "com.films")), shared.map { it.value })
     }
 }

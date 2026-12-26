@@ -38,7 +38,7 @@ class AppCatalogRepository(
     val upNextPosition: Flow<UpNextPosition> = prefs.upNextPosition.retryingReads()
     val visualMotion: Flow<Boolean> = prefs.visualMotion.retryingReads()
 
-    val upNextRemoved: Flow<List<RemovedUpNextContent>> = prefs.removed
+    val upNextRemoved: Flow<List<RemovedUpNextContent>> = prefs.removed.retryingReads()
 
     suspend fun restoreUpNext(key: UpNextContentKey) = prefs.restoreRemoved(key)
 
