@@ -98,6 +98,7 @@ internal fun TestHome(
     onOpenUpNext: (fr.sygix.sygixos.model.UpNextItem) -> Unit = {},
     onUpNextReturnHandled: (Long) -> Unit = {},
     visualMotion: Boolean = true,
+    firstUpNextCard: suspend () -> String? = { null },
 ) {
     val packageManager = LocalContext.current.packageManager
     val artwork = remember(packageManager, artworkSource) { artworkSource ?: AppArtworkSource(packageManager, Dispatchers.Unconfined) }
@@ -139,6 +140,7 @@ internal fun TestHome(
                 trackingViewModel = trackingViewModel,
                 trackingUi = trackingUi,
                 visualMotion = visualMotion,
+                firstUpNextCard = firstUpNextCard,
             )
         }
     }
