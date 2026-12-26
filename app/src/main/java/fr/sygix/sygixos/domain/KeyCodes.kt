@@ -14,6 +14,8 @@ object KeyCodes {
     const val DPAD_LEFT = 21
     const val DPAD_RIGHT = 22
     const val DPAD_CENTER = 23
+    const val VOLUME_UP = 24
+    const val VOLUME_DOWN = 25
     const val ENTER = 66
     const val NOTIFICATION = 83
     const val NUMPAD_ENTER = 160

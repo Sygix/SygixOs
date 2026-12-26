@@ -23,7 +23,15 @@ data class RemoteKeyEvent(
     val repeatCount: Int = 0,
 ) {
     val repeated: Boolean get() = repeatCount > 0 || timeMs != downTimeMs
+    val button: KeyButton get() = KeyButton(deviceId, keyCode, scanCode)
+    fun isLate(nowMs: Long): Boolean = nowMs - timeMs > MAX_AGE_MS
+
+    private companion object {
+        const val MAX_AGE_MS = 400L
+    }
 }
+
+data class KeyButton(val deviceId: Int, val keyCode: Int, val scanCode: Int)
 
 class RemoteKeyFilter(
     private val now: () -> Long,
@@ -34,14 +42,12 @@ class RemoteKeyFilter(
     private val perform: (RemoteAction) -> Unit,
     private val signalNoEffect: () -> Unit,
 ) {
-    private data class Button(val deviceId: Int, val keyCode: Int, val scanCode: Int)
-
     private sealed interface Press {
         data class Home(val wasForeground: Boolean) : Press
         data class Action(val action: RemoteAction) : Press
     }
 
-    private val presses = mutableMapOf<Button, Press>()
+    private val presses = mutableMapOf<KeyButton, Press>()
 
     val pressing: Boolean get() = presses.isNotEmpty()
 
@@ -50,7 +56,7 @@ class RemoteKeyFilter(
             reset()
             return false
         }
-        val button = Button(event.deviceId, event.keyCode, event.scanCode)
+        val button = event.button
         if (event.down) {
             if (!event.repeated) {
                 val press = press(event)
@@ -67,7 +73,7 @@ class RemoteKeyFilter(
 
     private fun press(event: RemoteKeyEvent): Press? {
         if (event.keyCode == KeyCodes.HOME) return Press.Home(isForeground())
-        if (event.gamepad || event.isLate() || !keyHelperConnected()) return null
+        if (event.gamepad || event.isLate(now()) || !keyHelperConnected()) return null
         val key = RemoteKey.of(event.keyCode, event.scanCode) ?: return null
         return when (val decision = decisions().matching(key)) {
             is RemoteDecision.Run -> Press.Action(decision.action)
@@ -82,15 +88,9 @@ class RemoteKeyFilter(
     private fun release(press: Press, event: RemoteKeyEvent) {
         when (press) {
             is Press.Home -> runCatching { openHome(press.wasForeground) }
-            is Press.Action -> if (!event.isLate()) runCatching { perform(press.action) }
+            is Press.Action -> if (!event.isLate(now())) runCatching { perform(press.action) }
         }
     }
 
     private fun isForeground(): Boolean = runCatching(foreground).getOrDefault(false)
-
-    private fun RemoteKeyEvent.isLate(): Boolean = now() - timeMs > MAX_AGE_MS
-
-    companion object {
-        const val MAX_AGE_MS = 400L
-    }
 }
