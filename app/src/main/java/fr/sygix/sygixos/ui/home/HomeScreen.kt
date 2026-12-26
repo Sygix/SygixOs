@@ -127,9 +127,12 @@ import fr.sygix.sygixos.tracking.TrackingBubblePlacement
 import fr.sygix.sygixos.ui.hero.AmbientGradient
 import fr.sygix.sygixos.ui.hero.HeroStage
 import fr.sygix.sygixos.ui.settings.LocalAppIcons
+import fr.sygix.sygixos.ui.settings.RemoteSettingsActions
+import fr.sygix.sygixos.ui.settings.RemoteState
 import fr.sygix.sygixos.ui.settings.SettingsScreen
 import fr.sygix.sygixos.ui.settings.TrackingSettingsContent
 import fr.sygix.sygixos.ui.settings.hiddenAppsViewModel
+import fr.sygix.sygixos.ui.settings.remoteViewModel
 import fr.sygix.sygixos.ui.settings.settingsSections
 import fr.sygix.sygixos.ui.settings.settingsViewModel
 import fr.sygix.sygixos.ui.sygixViewModel
@@ -193,6 +196,8 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
                 settings = { modifier, onBack ->
                     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
                     val hiddenAppsState by hiddenAppsViewModel.state.collectAsStateWithLifecycle()
+                    val remoteViewModel = launcher?.let { system -> sygixViewModel { graph -> remoteViewModel(graph, system.state, system.actions) } }
+                    val remoteState = remoteViewModel?.state?.collectAsStateWithLifecycle()?.value ?: RemoteState()
                     SettingsScreen(
                         sections = settingsSections(
                             state = settingsState,
@@ -201,6 +206,8 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
                             hidden = hiddenAppsState,
                             hiddenActions = hiddenAppsViewModel.actions,
                             homeScreenRows = { enabled -> LauncherSystemControls(launcherState, launcherActions, enabled && !launcherState.guideShown) },
+                            remote = remoteState,
+                            remoteActions = remoteViewModel?.actions ?: RemoteSettingsActions(),
                             trackingContent = { enabled, focus ->
                                 if (trackingUi != null) TrackingSettingsContent(trackingUi, trackingViewModel, enabled && !trackingUi.modal, focus)
                             },

@@ -101,7 +101,7 @@ class SettingsNavigationTest : RemoteKeys {
     }
 
     private fun openAboutAndWaitForLicenses() {
-        repeat(5) { press(Key.DirectionDown) }
+        repeat(6) { press(Key.DirectionDown) }
         compose.waitUntil(10_000) { compose.onAllNodes(licenseRow).fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -134,6 +134,8 @@ class SettingsNavigationTest : RemoteKeys {
         press(Key.DirectionDown)
         compose.onNodeWithTag("settings-category-HOME_SCREEN").assertIsFocused()
         press(Key.DirectionDown)
+        compose.onNodeWithTag("settings-category-REMOTE").assertIsFocused()
+        press(Key.DirectionDown)
         compose.onNodeWithTag("settings-category-TRACKING").assertIsFocused()
         press(Key.DirectionDown)
         compose.onNodeWithTag("settings-category-LANGUAGE").assertIsFocused()
@@ -143,6 +145,8 @@ class SettingsNavigationTest : RemoteKeys {
         compose.onNodeWithTag("settings-category-LANGUAGE").assertIsFocused()
         press(Key.DirectionUp)
         compose.onNodeWithTag("settings-category-TRACKING").assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("settings-category-REMOTE").assertIsFocused()
         press(Key.DirectionUp)
         compose.onNodeWithTag("settings-category-HOME_SCREEN").assertIsFocused()
         press(Key.DirectionUp)
@@ -154,7 +158,7 @@ class SettingsNavigationTest : RemoteKeys {
         setState()
         press(Key.DirectionUp)
         compose.onNodeWithTag("settings-category-SOURCES").assertIsFocused()
-        repeat(5) { press(Key.DirectionDown) }
+        repeat(6) { press(Key.DirectionDown) }
         compose.onNodeWithTag("settings-category-ABOUT").assertIsFocused()
         press(Key.DirectionDown)
         compose.onNodeWithTag("settings-category-ABOUT").assertIsFocused()

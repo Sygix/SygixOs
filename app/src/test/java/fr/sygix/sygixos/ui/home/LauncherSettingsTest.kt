@@ -96,7 +96,7 @@ class LauncherSettingsTest : RemoteKeys {
         listOf("setting-home-role", "setting-boot-start", "setting-accessibility-home", "onboarding-row-boot").forEach {
             compose.onNodeWithTag(it).assertDoesNotExist()
         }
-        assertEquals(listOf(SettingsCategory.SOURCES, SettingsCategory.HIDDEN, SettingsCategory.HOME_SCREEN, SettingsCategory.TRACKING, SettingsCategory.LANGUAGE, SettingsCategory.ABOUT).map { it.name }, settingsSections().map { it.id })
+        assertEquals(listOf(SettingsCategory.SOURCES, SettingsCategory.HIDDEN, SettingsCategory.HOME_SCREEN, SettingsCategory.REMOTE, SettingsCategory.TRACKING, SettingsCategory.LANGUAGE, SettingsCategory.ABOUT).map { it.name }, settingsSections().map { it.id })
     }
 
     @Test

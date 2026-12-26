@@ -49,6 +49,8 @@ class SettingsHeaderGapTest : RemoteKeys {
         press(Key.DirectionDown)
         assertEquals(expected, gap(hasText("Choisissez ce qu'affiche l'accueil de SygixOs."), "setting-upnext-visible"), 0.5f)
         press(Key.DirectionDown)
+        assertEquals(expected, gap(hasText("Choisissez ce que fait chaque touche, dans SygixOs et dans toutes les applications."), "remote-add"), 0.5f)
+        press(Key.DirectionDown)
         compose.onNodeWithTag("settings-category-TRACKING").assertExists()
         press(Key.DirectionDown)
         assertEquals(expected, gap(hasText("Choisissez la langue de SygixOs. Par défaut, il suit la langue de la TV."), "setting-language-system"), 0.5f)

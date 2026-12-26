@@ -1,0 +1,270 @@
+/*
+ * Copyright (C) 2026 Sygix
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package fr.sygix.sygixos.ui.settings
+
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.data.KeyApp
+import fr.sygix.sygixos.domain.PackageState
+import fr.sygix.sygixos.domain.RemoteAction
+import fr.sygix.sygixos.domain.RemoteKeysState
+import fr.sygix.sygixos.domain.TsuyuProbe
+import fr.sygix.sygixos.domain.TvFunction
+import fr.sygix.sygixos.model.HomeScreenSnapshot
+import fr.sygix.sygixos.model.SystemControlState
+import fr.sygix.sygixos.ui.home.SetupAction
+import fr.sygix.sygixos.ui.home.WithTestArtwork
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
+class RemoteCategoryTest : RemoteKeys {
+    @get:Rule override val compose = createComposeRule()
+    override val keyTarget = "settings-screen"
+    private var harness = RemoteHarness()
+
+    @After
+    fun clear() = harness.clear()
+
+    private fun open() {
+        harness.openSettings()
+        compose.setContent { WithTestArtwork { harness.Content() } }
+        compose.waitForIdle()
+        repeat(3) { press(Key.DirectionDown) }
+        focused("settings-category-REMOTE")
+        press(Key.DirectionRight)
+    }
+
+    private fun change(action: suspend () -> Unit) {
+        compose.runOnIdle { runBlocking { action() } }
+        compose.waitForIdle()
+    }
+
+    private fun node(tag: String) = compose.onNodeWithTag(tag)
+    private fun focused(tag: String) = node(tag).assertIsFocused()
+    private fun absent(vararg tags: String) = tags.forEach { node(it).assertDoesNotExist() }
+    private fun state(tag: String) = compose.onNodeWithTag("$tag-state", useUnmergedTree = true)
+
+    @Test
+    fun `the list replaces the loading text without moving the focus`() {
+        open()
+        focused("remote-add")
+        node("remote-loading").assertTextEquals("Chargement…")
+        change { harness.choices.read() }
+        focused("remote-add")
+        absent("remote-loading", "remote-empty", "remote-reset", "remote-error", "remote-paused", "remote-other-app")
+        node("remote-key-176").shows("Réglages", "Réglages Android")
+        node("remote-reserved").assertExists()
+    }
+
+    @Test
+    fun `no known key is not an error`() {
+        harness.clear()
+        harness = RemoteHarness(table = false)
+        harness.packages[harness.stockHome] = PackageState.ACTIVE
+        harness.choices.read()
+        open()
+        focused("remote-add")
+        node("remote-empty").assertTextEquals("Appuyez sur une touche de la télécommande pour la régler.")
+        absent("remote-loading", "remote-error", "remote-reserved", "remote-reset")
+    }
+
+    @Test
+    fun `the pad walks the lines without looping, Left and Back leave them`() {
+        val gone = RemoteAction.OpenApp("com.example.gone")
+        harness.remoteActions.unavailable += setOf(RemoteAction.UseTv(TvFunction.LIVE_TV), gone)
+        harness.choices.read(mapOf(harness.addedKey to RemoteAction.DoNothing, harness.menuKey to gone))
+        open()
+        val rows = listOf("remote-add", "remote-key-172", "remote-key-82", "remote-key-83", "remote-key-176", "remote-key-0-4056", "remote-reset")
+        focused(rows.first())
+        press(Key.DirectionUp)
+        focused(rows.first())
+        rows.drop(1).forEach { press(Key.DirectionDown); focused(it) }
+        press(Key.DirectionDown)
+        focused(rows.last())
+        press(Key.DirectionRight)
+        focused(rows.last())
+        press(Key.DirectionUp)
+        focused("remote-key-0-4056").shows("Touche 4056", "Ne rien faire")
+        repeat(3) { press(Key.DirectionUp) }
+        focused("remote-key-82").shows("Menu", "Application absente")
+        press(Key.DirectionUp)
+        focused("remote-key-172").shows("Guide", "Sans effet")
+        press(Key.DirectionLeft)
+        focused("settings-category-REMOTE")
+        press(Key.DirectionRight)
+        focused("remote-add")
+        press(Key.Back)
+        absent("settings-screen")
+    }
+
+    @Test
+    fun `choices that cannot be read offer only another try`() {
+        harness.choices.failToRead()
+        open()
+        node("remote-error").shows("Vos choix n'ont pas pu être lus", "Les touches gardent leur action de départ.")
+        focused("remote-error-retry")
+        absent("remote-add", "remote-key-176", "remote-reset")
+        press(Key.Enter)
+        assertEquals(1, harness.choices.readAgains)
+        change { harness.choices.read() }
+        focused("remote-add")
+        absent("remote-error", "remote-error-retry")
+    }
+
+    @Test
+    fun `a gamepad is announced only while the buttons are really paused`() {
+        harness.choices.read()
+        open()
+        change { harness.gamepads.value = setOf(7) }
+        node("remote-paused").shows("Manette connectée", "Les touches réglées sont en pause jusqu'à sa déconnexion.")
+        focused("remote-add")
+        change { harness.launcher { copy(snapshot = HomeScreenSnapshot(effective = false)) } }
+        absent("remote-paused")
+        change { harness.launcher { copy(snapshot = HomeScreenSnapshot(effective = true)) } }
+        node("remote-paused").assertExists()
+        change { harness.gamepads.value = emptySet() }
+        absent("remote-paused")
+        focused("remote-add")
+    }
+
+    @Test
+    fun `another key app keeps the default keys, named in the message and the lines`() {
+        harness.choices.read()
+        open()
+        change { harness.otherApps.value = listOf(KeyApp("com.example.keys", "Mapper"), KeyApp("com.example.other", "Other")) }
+        node("remote-other-app").shows("Mapper gère déjà des touches", "Réglez chaque touche dans une seule des deux applications.")
+        node("remote-key-176").shows("Laissée à Mapper")
+        focused("remote-add")
+        change { harness.otherApps.value = emptyList() }
+        absent("remote-other-app")
+        node("remote-key-176").shows("Réglages Android")
+    }
+
+    @Test
+    fun `without Tsuyu only its next step is offered`() {
+        harness.choices.read()
+        harness.launcher { copy(tsuyu = TsuyuProbe()) }
+        open()
+        mapOf(
+            TsuyuProbe() to "Installer Tsuyu",
+            TsuyuProbe(installed = true, binder = true, apiVersion = 1) to "Mettre à jour Tsuyu",
+            TsuyuProbe(installed = true) to "Démarrer Tsuyu",
+            TsuyuProbe(installed = true, binder = true, apiVersion = 13) to "Autoriser SygixOs dans Tsuyu",
+        ).forEach { (probe, label) ->
+            change { harness.launcher { copy(tsuyu = probe) } }
+            focused("remote-enable").shows(label).shows("OK : SygixOs vous guide")
+            state("remote-enable").assertTextEquals("À faire")
+            node("remote-add").shows("Nécessite Tsuyu").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Focused))
+            absent("remote-key-176", "remote-reserved")
+        }
+        press(Key.DirectionDown)
+        focused("remote-enable")
+        press(Key.Enter)
+        assertEquals(1, harness.tsuyuSetups)
+        change { harness.launcher { copy(tsuyu = tsuyu.copy(authorized = true)) } }
+        focused("remote-add")
+        node("remote-key-176").assertExists()
+    }
+
+    @Test
+    fun `a TV that cannot follow the volume has no action`() {
+        harness.choices.read()
+        harness.helper.value = RemoteKeysState.UNAVAILABLE
+        open()
+        focused("remote-enable").shows("Cette TV ne permet pas de changer les touches sans gêner le volume.")
+        state("remote-enable").assertTextEquals("Indisponible")
+        press(Key.Enter)
+        assertEquals(0, harness.tsuyuSetups)
+        assertEquals(emptyList<SetupAction>(), harness.setups)
+        change { harness.helper.value = RemoteKeysState.CONNECTED; harness.launcher { copy(portUnreachable = true) } }
+        state("remote-enable").assertTextEquals("Indisponible")
+        node("remote-add").shows("Nécessite Tsuyu")
+    }
+
+    @Test
+    fun `the service is activated by Tsuyu, then in the accessibility settings when that fails`() {
+        harness.choices.read()
+        harness.service(SystemControlState.INACTIVE)
+        val result = CompletableDeferred<Boolean>()
+        harness.activation = { result.await() }
+        open()
+        focused("remote-enable").shows("Activer les touches de la télécommande", "OK : SygixOs s'en occupe avec Tsuyu")
+        state("remote-enable").assertTextEquals("À faire")
+        absent("remote-add", "remote-key-176", "remote-reset")
+        press(Key.Enter)
+        state("remote-enable").assertTextEquals("En attente…")
+        change { result.complete(false) }
+        focused("remote-enable").shows("OK : ouvre les réglages d'accessibilité")
+        state("remote-enable").assertTextEquals("Échec")
+        press(Key.Enter)
+        assertEquals(listOf(SetupAction.HOME_KEY), harness.setups)
+        change { harness.service(SystemControlState.ACTIVE) }
+        focused("remote-add")
+        absent("remote-enable")
+    }
+
+    @Test
+    fun `a blocked service is bound again by Tsuyu and an unavailable one is not`() {
+        harness.choices.read()
+        var activations = 0
+        harness.activation = { activations++; true }
+        harness.service(SystemControlState.UNAVAILABLE)
+        open()
+        state("remote-enable").assertTextEquals("Indisponible")
+        press(Key.Enter)
+        assertEquals(0, activations)
+        change { harness.service(SystemControlState.PENDING) }
+        state("remote-enable").assertTextEquals("En attente…")
+        change { harness.service(SystemControlState.BLOCKED) }
+        state("remote-enable").assertTextEquals("Bloqué")
+        focused("remote-enable")
+        press(Key.Enter)
+        assertEquals(1, activations)
+        assertFalse(harness.setups.isNotEmpty())
+    }
+
+    @Test
+    fun `the focus follows a line that leaves`() {
+        harness.choices.read(mapOf(harness.addedKey to RemoteAction.DoNothing))
+        open()
+        repeat(4) { press(Key.DirectionDown) }
+        focused("remote-key-0-4056")
+        change { harness.service(SystemControlState.INACTIVE) }
+        focused("remote-enable")
+        change { harness.service(SystemControlState.ACTIVE) }
+        focused("remote-add")
+    }
+
+    @Test
+    fun `closing the setup of Tsuyu gives the focus back to the first line`() {
+        harness.choices.read()
+        harness.launcher { copy(tsuyu = TsuyuProbe(installed = true)) }
+        open()
+        press(Key.Enter)
+        change { harness.system.value = harness.system.value.copy(settingsFocus = 1) }
+        focused("remote-enable")
+        change { harness.launcher { copy(tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 13, authorized = true)) } }
+        focused("remote-add")
+    }
+}

@@ -15,17 +15,20 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import fr.sygix.sygixos.domain.RemoteAction
+import fr.sygix.sygixos.domain.RemoteChoices
 import fr.sygix.sygixos.domain.RemoteKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-class RemoteButtonStore private constructor(private val store: DataStore<Preferences>) {
+class RemoteButtonStore private constructor(private val store: DataStore<Preferences>) : RemoteChoices {
+    private val readRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     val buttons: Flow<Map<RemoteKey, RemoteAction?>> = store.data.map { preferences ->
         buildMap {
@@ -39,27 +42,31 @@ class RemoteButtonStore private constructor(private val store: DataStore<Prefere
         .catch { failure ->
             emit(null)
             throw failure
-        }.retryingReads()
+        }.retryingReads(readRequests)
 
     suspend fun needsService(): Boolean = buttons.first().values.any { it != null && it != RemoteAction.KeepOriginal }
 
-    suspend fun add(key: RemoteKey) {
+    override suspend fun add(key: RemoteKey) {
         store.edit { if (entry(key) !in it) it[entry(key)] = LISTED }
     }
 
-    suspend fun choose(key: RemoteKey, action: RemoteAction) {
+    override suspend fun choose(key: RemoteKey, action: RemoteAction) {
         store.edit { it[entry(key)] = action.stored }
     }
 
-    suspend fun remove(key: RemoteKey) {
+    override suspend fun remove(key: RemoteKey) {
         store.edit { it.remove(entry(key)) }
     }
 
-    suspend fun restoreAll() {
+    override suspend fun restoreAll() {
         store.edit { preferences ->
             preferences.asMap().keys.map { it.name }.filter { it.startsWith(KEY) }
                 .forEach { preferences[stringPreferencesKey(it)] = LISTED }
         }
+    }
+
+    override fun readAgain() {
+        readRequests.tryEmit(Unit)
     }
 
     companion object {

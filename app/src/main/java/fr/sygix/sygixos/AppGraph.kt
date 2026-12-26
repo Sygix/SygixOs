@@ -220,12 +220,13 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     private val shizukuApi by lazy { AndroidShizukuApi(app) }
     private val tsuyuLink by lazy { ShizukuTsuyuLink(shizukuApi, app.packageManager, ::launchFromForeground) }
     private val privilegedAccess by lazy { SwitchingAccess(tsuyuLink, TsuyuAccess(shizukuApi), AdbAccessGateway.create(app)) }
+    val knownKeys by lazy { KnownKeys.forBrand(Build.BRAND, Build.MANUFACTURER) }
     val remoteButtonStore by lazy { RemoteButtonStore.open(app) }
     val otherKeyApps by lazy { OtherKeyApps(app).apps.stateIn(scope, SharingStarted.Eagerly, null) }
     val remoteButtons by lazy {
         RemoteButtons(
             firmware = FirmwareKeyTable(app.resources)::read,
-            knownKeys = KnownKeys.forBrand(Build.BRAND, Build.MANUFACTURER),
+            knownKeys = knownKeys,
             choices = remoteButtonStore.readable,
             otherKeyApp = otherKeyApps.filterNotNull().map { it.isNotEmpty() },
             packageChanges = packageChanges.events,
@@ -244,13 +245,14 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
         )
     }
     val remoteMessages by lazy { RemoteMessages(app, scope) }
+    val gamepads by lazy { app.getSystemService(InputManager::class.java).gamepads().stateIn(scope, SharingStarted.Eagerly, emptySet()) }
     val remoteKeys by lazy {
         RemoteKeys(
             scope = scope,
             now = SystemClock::uptimeMillis,
             buttons = remoteButtons.state,
             helper = remoteKeysLink,
-            gamepads = app.getSystemService(InputManager::class.java).gamepads().stateIn(scope, SharingStarted.Eagerly, emptySet()),
+            gamepads = gamepads,
             foreground = foregroundTracker.foreground,
             capture = keyCapture,
             homeChanges = merge(

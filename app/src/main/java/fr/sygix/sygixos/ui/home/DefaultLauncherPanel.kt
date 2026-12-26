@@ -103,7 +103,7 @@ internal fun DefaultLauncherPanel(state: LauncherSystemState, actions: LauncherS
                     Text(stringResource(view.hint), style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary, modifier = Modifier.testTag("setup-hint"))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         view.buttons.forEach { button ->
-                            key(button.tag) { SetupPanelButton(button, requester(button.tag), { focused = button.tag }) { if (!p7.busy) actions.setup(button.action) } }
+                            key(button.tag) { PanelButton(stringResource(button.label), button.tag, requester(button.tag), { focused = button.tag }) { if (!p7.busy) actions.setup(button.action) } }
                         }
                     }
                 }
@@ -142,17 +142,6 @@ private fun SetupStateLabel(row: SetupRow, color: androidx.compose.ui.graphics.C
         else -> null
     }
     StateLabel(stringResource(row.status, *row.statusArgs.toTypedArray()), dot, if (row.status == R.string.setup_state_failed) FailedState else color, row.tag)
-}
-
-@Composable
-private fun SetupPanelButton(button: SetupButton, requester: FocusRequester, onFocused: () -> Unit, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val colors = rememberPillPaint(focused, rest = SygixColors.PillRest)
-    Box(Modifier.testTag(button.tag).tvFocusable(focusRequester = requester, onFocused = { focused = it; if (it) onFocused() })
-        .tvClickable(onClick = onClick).focusPill(colors, RoundedCornerShape(Dimens.PillCorner))
-        .height(Dimens.MenuActionHeight).padding(horizontal = Dimens.OnboardingButtonPaddingH), contentAlignment = Alignment.Center) {
-        FocusText(stringResource(button.label), style = if (colors.emphasized) TextStyles.RowFocused else TextStyles.Row, color = colors.content)
-    }
 }
 
 private val FailedState = androidx.compose.ui.graphics.ColorProducer { SygixColors.Error }

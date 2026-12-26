@@ -192,7 +192,7 @@ internal class SettingsHarness(
     )
 }
 
-internal enum class SettingsCategory { SOURCES, HIDDEN, HOME_SCREEN, TRACKING, LANGUAGE, ABOUT }
+internal enum class SettingsCategory { SOURCES, HIDDEN, HOME_SCREEN, REMOTE, TRACKING, LANGUAGE, ABOUT }
 
 internal fun ComposeContentTestRule.showSettings(harness: SettingsHarness) {
     harness.openSettings()
