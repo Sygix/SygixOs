@@ -73,6 +73,7 @@
     <string name="upnext_load_error">Impossibile caricare</string>
     <string name="upnext_retry">OK per riprovare</string>
     <string name="upnext_open_error">Impossibile aprire %1$s</string>
+    <string name="unknown_app">l\'app</string>
     <string name="upnext_open_fallback">Contenuto non disponibile, apertura di %1$s</string>
     <string name="tv_function_settings">Impostazioni Android</string>
     <string name="tv_function_sources">Scelta della sorgente</string>
