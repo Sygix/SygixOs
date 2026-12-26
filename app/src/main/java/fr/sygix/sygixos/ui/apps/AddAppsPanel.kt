@@ -36,7 +36,6 @@ import fr.sygix.sygixos.core.designsystem.FocusText
 import fr.sygix.sygixos.core.designsystem.PanelFooter
 import fr.sygix.sygixos.core.designsystem.PanelHeader
 import fr.sygix.sygixos.core.designsystem.PanelMessage
-import fr.sygix.sygixos.core.designsystem.SearchField
 import fr.sygix.sygixos.core.designsystem.SearchNoResult
 import fr.sygix.sygixos.core.designsystem.SearchState
 import fr.sygix.sygixos.core.designsystem.TextStyles
@@ -45,6 +44,9 @@ import fr.sygix.sygixos.domain.AppSearch
 import fr.sygix.sygixos.domain.alphabetical
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.ui.home.TileFocus
+import fr.sygix.sygixos.ui.search.DictationField
+import fr.sygix.sygixos.ui.search.dictationKeys
+import fr.sygix.sygixos.ui.search.rememberDictation
 import fr.sygix.sygixos.ui.settings.AppThumbnail
 import fr.sygix.sygixos.ui.settings.PreferenceRow
 import fr.sygix.sygixos.ui.settings.RowGap
@@ -64,28 +66,32 @@ internal fun AddAppsPanel(
     val apps = remember(addable, locale) { addable.sortedWith(compareBy(alphabetical(locale)) { it.label }) }
     val searchable = remember { addable.size >= AppSearch.MIN_APPS }
     val search = remember { SearchState() }
+    val dictation = if (searchable) rememberDictation(search) else null
     var onField by remember { mutableStateOf(false) }
+    var onMic by remember { mutableStateOf(false) }
     val found = remember(apps, search.text) { AppSearch(search.text).let { wanted -> apps.filter { wanted.matches(it.label) } } }
-    TvDialog("add-app-panel", { if (!search.onBack()) onClose() }, Dimens.OnboardingWidth, Dimens.OnboardingCorner) {
+    TvDialog("add-app-panel", { if (!(dictation?.onBack() ?: search.onBack())) onClose() }, Dimens.OnboardingWidth, Dimens.OnboardingCorner, Modifier.dictationKeys(dictation)) {
         PanelHeader("add-app", stringResource(R.string.add_app_title), stringResource(R.string.add_app_description))
-        if (searchable) SearchField(search, stringResource(R.string.search_apps), onFocused = { onField = it })
-        AppsToAdd(found, failed, onAdd, search, onField, if (searchable) Modifier.height(ListHeight) else Modifier.heightIn(max = ListHeight))
-        PanelFooter("add-app", stringResource(help(onField, search.text.isNotEmpty())), hintTag = "add-app-help")
+        if (searchable) DictationField(search, dictation, stringResource(R.string.search_apps), onFieldFocused = { onField = it }, onMicFocused = { onMic = it })
+        AppsToAdd(found, failed, onAdd, search, onField || onMic, if (searchable) Modifier.height(ListHeight) else Modifier.heightIn(max = ListHeight))
+        PanelFooter("add-app", stringResource(help(onField, onMic, search.text.isNotEmpty(), dictation?.listening == true)), hintTag = "add-app-help")
     }
 }
 
 @StringRes
-private fun help(onField: Boolean, searched: Boolean): Int = when {
+private fun help(onField: Boolean, onMic: Boolean, searched: Boolean, listening: Boolean): Int = when {
+    listening -> R.string.dictation_help_stop
+    onMic -> if (searched) R.string.dictation_help_clear else R.string.dictation_help_close
     onField -> if (searched) R.string.search_help_write_clear else R.string.search_help_write_close
     else -> if (searched) R.string.search_help_add_clear else R.string.add_app_help
 }
 
 @Composable
-private fun AppsToAdd(apps: List<TvApp>, failed: Boolean, onAdd: (String) -> Unit, search: SearchState, onField: Boolean, modifier: Modifier) {
+private fun AppsToAdd(apps: List<TvApp>, failed: Boolean, onAdd: (String) -> Unit, search: SearchState, onSearch: Boolean, modifier: Modifier) {
     val order = remember(apps) { apps.map { it.packageName } }
     val focus = remember { TileFocus() }
     val list = remember(search.text) { LazyListState() }
-    val kept = remember(order, failed) { onField }
+    val kept = remember(order, failed) { onSearch }
     val target = remember(order, failed) { Snapshot.withoutReadObservation { focus.entry(order) } }
     LaunchedEffect(order, failed) {
         if (kept) return@LaunchedEffect

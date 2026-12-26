@@ -16,7 +16,6 @@ import fr.sygix.sygixos.R
 import fr.sygix.sygixos.assertNoTextIsCut
 import fr.sygix.sygixos.core.designsystem.SearchState
 import fr.sygix.sygixos.domain.VoiceFailure
-import fr.sygix.sygixos.domain.VoiceInput
 import fr.sygix.sygixos.domain.VoiceState
 import org.junit.Rule
 import org.junit.Test
@@ -30,14 +29,7 @@ class DictationTextsTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val voice = object : VoiceInput {
-        lateinit var tell: (VoiceState) -> Unit
-        override fun available() = true
-        override fun start(onState: (VoiceState) -> Unit) {
-            tell = onState
-        }
-        override fun stop() = Unit
-    }
+    private val voice = ScriptedVoice()
 
     @Test
     @Config(qualifiers = "en-w960dp-h540dp-xhdpi")

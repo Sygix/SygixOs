@@ -8,9 +8,6 @@ package fr.sygix.sygixos.ui.search
 import android.Manifest.permission.RECORD_AUDIO
 import android.speech.SpeechRecognizer.ERROR_NETWORK
 import android.speech.SpeechRecognizer.ERROR_NO_MATCH
-import android.view.KeyEvent.ACTION_DOWN
-import android.view.KeyEvent.ACTION_UP
-import android.view.KeyEvent.KEYCODE_SEARCH
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -31,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -42,7 +38,6 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
@@ -57,6 +52,7 @@ import fr.sygix.sygixos.core.designsystem.panelKeys
 import fr.sygix.sygixos.core.designsystem.tvClickable
 import fr.sygix.sygixos.core.designsystem.tvFocusable
 import fr.sygix.sygixos.data.SpeechVoiceInput
+import fr.sygix.sygixos.pressSearch
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
@@ -144,10 +140,8 @@ class DictationFieldTest(private val window: String) {
         compose.waitForIdle()
     }
 
-    private fun pressSearch(on: String, repeats: Int = 0): List<Boolean> {
-        val sent = (0..repeats).map { android.view.KeyEvent(0, 0, ACTION_DOWN, KEYCODE_SEARCH, it) } + android.view.KeyEvent(ACTION_UP, KEYCODE_SEARCH)
-        return sent.map { compose.onNodeWithTag(on).performKeyPress(KeyEvent(it)) }.also { compose.waitForIdle() }
-    }
+    private fun pressSearch(on: String, repeats: Int = 0): List<Boolean> =
+        compose.onNodeWithTag(on).pressSearch(repeats).also { compose.waitForIdle() }
 
     private fun assertShows(expected: String) = compose.onNodeWithTag("search-text", useUnmergedTree = true).assertTextEquals(expected)
 

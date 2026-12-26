@@ -80,7 +80,7 @@ internal fun RemotePanels(panel: RemotePanel, actions: RemoteSettingsActions) {
 
 @Composable
 private fun RemoteDialog(tag: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
-    TvDialog(tag, onClose, Dimens.OnboardingWidth, Dimens.OnboardingCorner, content)
+    TvDialog(tag, onClose, Dimens.OnboardingWidth, Dimens.OnboardingCorner, content = content)
 
 @Composable
 private fun ActionPanel(panel: RemotePanel.Actions, onStep: (RemoteStep) -> Unit) {

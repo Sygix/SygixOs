@@ -71,10 +71,11 @@ fun TvDialog(
     onClose: () -> Unit,
     width: Dp = Dimens.MenuWidth,
     corner: Dp = Dimens.MenuCorner,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Popup(onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
-        MenuPanel(Modifier.testTag(tag).windowKeys(LocalFastNavigation.current, onClose), width, corner, content)
+        MenuPanel(modifier.testTag(tag).windowKeys(LocalFastNavigation.current, onClose), width, corner, content)
     }
 }
 

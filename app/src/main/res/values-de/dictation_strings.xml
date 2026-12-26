@@ -6,4 +6,7 @@
     <string name="dictation_nothing_heard">"Nichts gehört, bitte noch einmal"</string>
     <string name="dictation_not_allowed">"Mikrofon nicht erlaubt: siehe TV-Einstellungen"</string>
     <string name="dictation_no_answer">"Das Diktat antwortet nicht, nutze die Tastatur"</string>
+    <string name="dictation_help_close">"OK: diktieren · Zurück: schließen"</string>
+    <string name="dictation_help_clear">"OK: diktieren · Zurück: Suche löschen"</string>
+    <string name="dictation_help_stop">"Zurück: Diktat beenden"</string>
 </resources>

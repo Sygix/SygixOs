@@ -5,22 +5,31 @@
 
 package fr.sygix.sygixos.ui.home
 
+import android.Manifest.permission.RECORD_AUDIO
+import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.assertNoTextIsCut
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
 import fr.sygix.sygixos.data.Catalog
 import fr.sygix.sygixos.domain.AppSearch
+import fr.sygix.sygixos.domain.VoiceState
+import fr.sygix.sygixos.focusWindowOf
 import fr.sygix.sygixos.ui.apps.AddAppsState
+import fr.sygix.sygixos.ui.search.LocalVoiceInput
+import fr.sygix.sygixos.ui.search.ScriptedVoice
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -51,11 +60,15 @@ class AddAppsTextsTest : RemoteKeys {
     fun `no text is cut in Italian`() = walk()
 
     private fun walk() {
+        val voice = ScriptedVoice()
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(RECORD_AUDIO)
         val panel = mutableStateOf(AddAppsState())
         val addable = mutableStateOf(listOf(tvApp("Hidden"), phoneApp("Phone")))
         compose.setContent {
             SygixOsTheme {
-                TestHome(Catalog(emptyList(), listOf(phoneApp("Added"), tvApp("System").copy(system = true)), addable.value), heroStateOf(emptyList()), initialZone = Zone.GRID, addApps = panel.value)
+                CompositionLocalProvider(LocalVoiceInput provides voice) {
+                    TestHome(Catalog(emptyList(), listOf(phoneApp("Added"), tvApp("System").copy(system = true)), addable.value), heroStateOf(emptyList()), initialZone = Zone.GRID, addApps = panel.value)
+                }
             }
         }
         compose.assertNoTextIsCut("tile")
@@ -81,6 +94,15 @@ class AddAppsTextsTest : RemoteKeys {
         compose.waitForIdle()
         press(Key.DirectionUp, "add-app-panel")
         compose.assertNoTextIsCut("search field")
+        press(Key.DirectionRight, "add-app-panel")
+        compose.assertNoTextIsCut("microphone")
+        compose.focusWindowOf("add-app-panel")
+        press(Key.DirectionCenter, "add-app-panel")
+        for (state in listOf(VoiceState.Listening(""), VoiceState.Ended("app"))) {
+            compose.runOnIdle { voice.tell(state) }
+            compose.assertNoTextIsCut("$state")
+        }
+        press(Key.Back, "add-app-panel")
         press(Key.DirectionCenter, "add-app-panel")
         compose.onNodeWithTag("search-field").performTextInput("app")
         compose.onNodeWithTag("search-field").performImeAction()

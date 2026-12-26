@@ -6,4 +6,7 @@
     <string name="dictation_nothing_heard">"Rien entendu, réessayez"</string>
     <string name="dictation_not_allowed">"Micro non autorisé : voir les réglages de la TV"</string>
     <string name="dictation_no_answer">"La dictée ne répond pas, utilisez le clavier"</string>
+    <string name="dictation_help_close">"OK : dicter · Retour : fermer"</string>
+    <string name="dictation_help_clear">"OK : dicter · Retour : effacer la recherche"</string>
+    <string name="dictation_help_stop">"Retour : arrêter la dictée"</string>
 </resources>
