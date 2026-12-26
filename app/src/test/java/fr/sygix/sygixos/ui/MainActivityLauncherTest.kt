@@ -20,6 +20,8 @@ import fr.sygix.sygixos.SygixOsApp
 import fr.sygix.sygixos.TestSygixOsApp
 import fr.sygix.sygixos.data.dataStore
 import fr.sygix.sygixos.domain.LauncherSystemStore
+import fr.sygix.sygixos.domain.RemoteAction
+import fr.sygix.sygixos.domain.SygixScreen
 import fr.sygix.sygixos.ui.home.HomeViewModel
 import fr.sygix.sygixos.ui.home.LauncherSystemViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +41,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -202,6 +205,20 @@ class MainActivityLauncherTest {
         app.boot = 6
         controller.deliverFromBackground(intents.boot())
         assertEquals(listOf(5, 6), observed)
+    }
+
+    @Test
+    fun `a request is read at creation and on a new intent, never again by a recreated activity`() {
+        val controller = launch(intent = intents.request(RemoteAction.OpenScreen(SygixScreen.APPS)))
+        val launcher = launcherOf(controller)
+        assertEquals(RemoteAction.OpenScreen(SygixScreen.APPS), launcher.state.value.request)
+        launcher.actions.requestHandled(RemoteAction.OpenScreen(SygixScreen.APPS))
+        controller.recreate()
+        assertNull(launcherOf(controller).state.value.request)
+        controller.deliverFromBackground(intents.request(RemoteAction.ResumeWatching))
+        assertEquals(RemoteAction.ResumeWatching, launcherOf(controller).state.value.request)
+        controller.deliverInFront(intents.home(wasForeground = false))
+        assertEquals(RemoteAction.ResumeWatching, launcherOf(controller).state.value.request)
     }
 
     @Test

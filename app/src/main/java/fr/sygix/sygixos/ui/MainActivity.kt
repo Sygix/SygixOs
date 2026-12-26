@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         viewModel = ViewModelProvider(this, sygixViewModelFactory(::homeViewModel))[HomeViewModel::class.java]
         launcher = ViewModelProvider(this, sygixViewModelFactory(::launcherSystemViewModel))[LauncherSystemViewModel::class.java]
         if (app.graph.launcherIntents.isBoot(intent)) launcher.onBootObserved()
+        app.graph.launcherIntents.takeRequest(intent)?.let(launcher::onRequest)
         val glassBlur = !intent.getBooleanExtra(EXTRA_NO_GLASS, false)
         setContent {
             SygixOsTheme {
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (app.graph.launcherIntents.isBoot(intent)) launcher.onBootObserved()
+        app.graph.launcherIntents.takeRequest(intent)?.let(launcher::onRequest)
         val homeKey = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
         if ((homeKey && shownSinceStop) || app.graph.launcherIntents.isForegroundHome(intent)) launcher.onHome()
     }

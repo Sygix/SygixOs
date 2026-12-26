@@ -301,6 +301,29 @@ class LauncherSystemControllerTest {
     }
 
     @Test
+    fun `a request waits for the end of the startup, closes the guide and yields to home`() = runTest {
+        val store = Store()
+        val controller = controller(store)
+        val apps = RemoteAction.OpenScreen(SygixScreen.APPS)
+        controller.onRequest(apps)
+        assertFalse(store.launcherSystem.value.guideSeen)
+        controller.onStartupFinished()
+        controller.onPermissionFinished()
+        assertEquals(apps, controller.state.value.request)
+        controller.requestHandled(RemoteAction.ResumeWatching)
+        assertEquals(apps, controller.state.value.request)
+        controller.requestHandled(apps)
+        assertNull(controller.state.value.request)
+        assertEquals(GuideOrigin.AUTOMATIC, controller.state.value.guide)
+        controller.onRequest(apps)
+        assertFalse(controller.state.value.guideShown)
+        assertTrue(store.launcherSystem.value.guideSeen)
+        controller.onHome()
+        assertNull(controller.state.value.request)
+        assertEquals(1L, controller.state.value.homeRequest)
+    }
+
+    @Test
     fun `the guide opened from the settings closes back to the line without marking the automatic guide seen`() = runTest {
         val store = Store().apply { launcherSystem.value = launcherSystem.value.copy(guideSeen = true) }
         val controller = controller(store)

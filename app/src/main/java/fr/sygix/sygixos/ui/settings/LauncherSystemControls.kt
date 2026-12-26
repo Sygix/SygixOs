@@ -38,12 +38,14 @@ import fr.sygix.sygixos.R
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.TextStyles
 import fr.sygix.sygixos.core.designsystem.requestAfterFrames
+import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.model.LauncherSystemState
 
 class LauncherSystemActions(
     val openGuide: () -> Unit = {},
     val focusReturned: () -> Unit = {},
     val setup: (fr.sygix.sygixos.ui.home.SetupAction) -> Unit = {},
+    val requestHandled: (RemoteAction) -> Unit = {},
 )
 
 @Composable

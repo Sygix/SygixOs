@@ -12,6 +12,7 @@ import fr.sygix.sygixos.data.AndroidLauncherSystemGateway
 import fr.sygix.sygixos.domain.LauncherSystemController
 import fr.sygix.sygixos.domain.LauncherSystemGateway
 import fr.sygix.sygixos.domain.LauncherSystemStore
+import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +45,7 @@ class LauncherSystemViewModel(
         },
         focusReturned = controller::focusReturned,
         setup = ::setup,
+        requestHandled = controller::requestHandled,
     )
 
     init {
@@ -100,6 +102,8 @@ class LauncherSystemViewModel(
     fun onPermissionFinished() = controller.onPermissionFinished()
 
     fun onHome() { defaultLauncher.onPanelClosed(); controller.onHome() }
+
+    fun onRequest(action: RemoteAction) { defaultLauncher.onPanelClosed(); controller.onRequest(action) }
 
     fun onBootObserved() = controller.recordBootObserved()
 }

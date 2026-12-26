@@ -104,6 +104,8 @@ internal fun HomeGrid(
     onUpNextMenu: (UpNextItem) -> Unit = {},
     onRetryUpNext: () -> Unit = {},
     onUpNextReturnHandled: (Long) -> Unit = {},
+    target: String? = null,
+    onTargetFocused: () -> Unit = {},
     trackingStatus: @Composable () -> Unit = {},
     upNextOverlay: @Composable (LazyListState) -> Unit = {},
     overlayFocused: () -> Boolean = { false },
@@ -187,6 +189,26 @@ internal fun HomeGrid(
     val revealEntry = Snapshot.withoutReadObservation { entry.value }
     LaunchedEffect(sections.focusOrder, focusEnabled) {
         if (focusEnabled && revealEntry != null && revealEntry !in sections.upNextKeys) reveal(revealEntry)
+    }
+    val targetFocused by rememberUpdatedState(onTargetFocused)
+    LaunchedEffect(target, sections, focusEnabled) {
+        if (target == null || !focusEnabled) return@LaunchedEffect
+        val card = sections.upNextKeys.indexOf(target)
+        val app = appPackages.indexOf(target)
+        when {
+            card >= 0 -> {
+                focus.onFocused(target, sections.cardOrderIndex(card), FocusFallback.CardVisit(card, afterApps = !sections.upNextFirst))
+                upNextScroll.scrollToItem(card)
+            }
+            app >= 0 -> focus.onFocused(target, sections.appIndexOffset + app)
+            else -> return@LaunchedEffect
+        }
+        for (attempt in 1..TARGET_ATTEMPTS) {
+            val focused = reveal(target)
+            withFrameNanos { }
+            if (focused && focus.focusedApp == target) break
+        }
+        targetFocused()
     }
     LaunchedEffect(movingApp, rows) {
         if (movingApp != null) reveal(movingApp)
@@ -320,6 +342,8 @@ private fun SectionTitle(@StringRes resource: Int, tag: String, padded: Boolean 
         modifier = Modifier.onSizeChanged { onHeight(it.height.toFloat()) }.testTag(tag)
             .padding(start = if (padded) Dimens.ScreenMarginH else 0.dp, bottom = Dimens.SectionTitleGap))
 }
+
+private const val TARGET_ATTEMPTS = 3
 
 private data class Shelf(val app: String, val uris: List<String>)
 

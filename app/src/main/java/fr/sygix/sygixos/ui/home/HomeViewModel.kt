@@ -38,6 +38,7 @@ import fr.sygix.sygixos.domain.UpNextMemory
 import fr.sygix.sygixos.domain.UpNextOpener
 import fr.sygix.sygixos.domain.UpNextSource
 import fr.sygix.sygixos.domain.UpNextState
+import fr.sygix.sygixos.domain.items
 import fr.sygix.sygixos.domain.VisualQuality
 import fr.sygix.sygixos.domain.withSources
 import fr.sygix.sygixos.model.HeroItem
@@ -58,12 +59,14 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class HeroState(
     val items: List<HeroItem>,
@@ -298,6 +301,17 @@ class HomeViewModel(
             return
         }
         if (upNextOpener.open(item, source)) upNext?.opened(item)
+    }
+
+    suspend fun firstUpNextCard(): String? = withTimeoutOrNull(UP_NEXT_WAIT_MS) {
+        if (upNext?.awaitLoaded().isNullOrEmpty()) null
+        else state.mapNotNull { (it as? HomeState.Ready)?.upNext.items.firstOrNull()?.key }.first()
+    }
+
+    suspend fun resumeWatching(): Boolean {
+        val item = upNext?.first(UP_NEXT_WAIT_MS) ?: return false
+        openUpNext(item)
+        return true
     }
 
     fun openHero(item: HeroItem, local: () -> Unit) {
@@ -551,6 +565,7 @@ fun homeViewModel(graph: AppGraph): HomeViewModel {
 }
 
 internal const val HERO_TTL_MS = 15 * 60_000L
+private const val UP_NEXT_WAIT_MS = 3_000L
 private const val BUSY_RETRIES = 4
 private const val BUSY_RETRY_MS = 1_000L
 private const val BUSY_HERO_RETRY_MS = 30_000L

@@ -138,9 +138,21 @@ class LauncherSystemController(
 
     fun onHome() {
         if (!startupFinished) return
+        leaveGuide { it.copy(request = null, homeRequest = it.homeRequest + 1) }
+    }
+
+    fun onRequest(action: RemoteAction) {
+        if (startupFinished) leaveGuide { it.copy(request = action) } else publish { it.copy(request = action) }
+    }
+
+    fun requestHandled(action: RemoteAction) {
+        publish { if (it.request == action) it.copy(request = null) else it }
+    }
+
+    private fun leaveGuide(transform: (LauncherSystemState) -> LauncherSystemState) {
         if (state.value.guide == GuideOrigin.AUTOMATIC) markSeen()
         openedFromSettings = false
-        publish { it.copy(focusReturn = null, homeRequest = it.homeRequest + 1) }
+        publish { transform(it).copy(focusReturn = null) }
         publishPreferences()
     }
 

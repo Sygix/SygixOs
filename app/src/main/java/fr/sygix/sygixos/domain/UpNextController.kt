@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface UpNextContent {
     data object Pending : UpNextContent
@@ -33,13 +34,15 @@ sealed interface UpNextContent {
     data class Items(val items: List<UpNextItem>) : UpNextContent
 }
 
+internal val UpNextState?.items: List<UpNextItem> get() = (this?.content as? UpNextContent.Items)?.items.orEmpty()
+
 data class UpNextReturn(val key: String, val id: Long)
 
 data class UpNextState(val content: UpNextContent, val position: UpNextPosition, val returnFocus: UpNextReturn? = null)
 
 class UpNextController(
     private val source: UpNextSource,
-    visible: Flow<Boolean>,
+    private val visible: Flow<Boolean>,
     position: Flow<UpNextPosition>,
     disabledSources: Flow<Set<String>>,
     private val scope: CoroutineScope,
@@ -80,7 +83,7 @@ class UpNextController(
         }))
     }
 
-    val state: StateFlow<UpNextState?> = combine(combinedRaw, visible, position, disabledSources, removedKeys) { loaded, enabled, placement, disabled, removed ->
+    private val displayed: Flow<UpNextState?> = combine(combinedRaw, visible, position, disabledSources, removedKeys) { loaded, enabled, placement, disabled, removed ->
         val content = loaded.content
         val shown = if (content is UpNextContent.Items) {
             UpNextContent.Items(UpNextFeed.build(content.items, disabled, loaded.opened, removed))
@@ -93,7 +96,9 @@ class UpNextController(
             val target = loaded.returnKey?.let { key -> (shown as? UpNextContent.Items)?.items?.firstOrNull { key.matches(it) } }
             UpNextState(shown, placement, target?.let { UpNextReturn(it.key, loaded.returnId) })
         }
-    }.flowOn(projectionDispatcher).stateIn(scope, SharingStarted.Eagerly, null)
+    }.flowOn(projectionDispatcher)
+
+    val state: StateFlow<UpNextState?> = displayed.stateIn(scope, SharingStarted.Eagerly, null)
 
     private val changes = PendingChanges(source.changes(), scope)
 
@@ -142,6 +147,19 @@ class UpNextController(
                 )
             } finally { skeleton?.cancel() }
         }
+    }
+
+    suspend fun awaitLoaded(): List<UpNextItem> = displayed
+        .first { it?.content != UpNextContent.Pending && it?.content != UpNextContent.Skeleton }.items
+
+    suspend fun first(timeoutMillis: Long): UpNextItem? {
+        if (!visible.first()) return null
+        refresh()
+        val refreshed = withTimeoutOrNull(timeoutMillis) {
+            do { val current = reload?.also { it.join() } } while (current !== reload)
+            awaitLoaded()
+        }
+        return (refreshed ?: state.value.items).firstOrNull()
     }
 
     private suspend fun loaded(items: List<UpNextItem>) {
