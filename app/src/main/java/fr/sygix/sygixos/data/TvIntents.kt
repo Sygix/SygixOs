@@ -40,7 +40,7 @@ class TvIntents(private val context: Context) {
 
     private fun activities(intent: Intent): List<ActivityInfo> =
         runCatching { context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY) }.getOrDefault(emptyList())
-            .mapNotNull { it.activityInfo }.filter { it.exported }
+            .mapNotNull { it.activityInfo }.filter { it.exported && (it.permission == null || context.checkSelfPermission(it.permission) == PackageManager.PERMISSION_GRANTED) }
 }
 
 fun PackageManager.launchIntent(packageName: String): Intent? =

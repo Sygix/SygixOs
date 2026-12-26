@@ -112,12 +112,13 @@ class RemoteActionRunnerTest {
 
     private fun ready(vararg inputs: TvInput) = TvSourcesState.Ready(liveTv = false, sources = tvSources(inputs.toList()))
 
-    private fun install(packageName: String, system: Boolean = true, exported: Boolean = true, label: String = packageName, filter: IntentFilter) {
+    private fun install(packageName: String, system: Boolean = true, exported: Boolean = true, permission: String? = null, label: String = packageName, filter: IntentFilter) {
         packages.addOrUpdateActivity(ActivityInfo().apply {
             this.packageName = packageName
             name = "$packageName.Main"
             enabled = true
             this.exported = exported
+            this.permission = permission
             applicationInfo = ApplicationInfo().apply {
                 this.packageName = packageName
                 processName = packageName
@@ -220,6 +221,17 @@ class RemoteActionRunnerTest {
         assertTrue(runner.available(use(TvFunction.SETTINGS)))
         runner.run(use(TvFunction.SETTINGS))
         assertOpened("com.settings", Settings.ACTION_SETTINGS)
+    }
+
+    @Test
+    fun `an activity SygixOs is not allowed to start is never chosen`() = runTest {
+        install("com.locked", permission = "com.locked.OPEN", filter = IntentFilter(Settings.ACTION_SETTINGS))
+        val runner = runner()
+        assertFalse(runner.available(use(TvFunction.SETTINGS)))
+        install("com.settings", system = false, filter = IntentFilter(Settings.ACTION_SETTINGS))
+        assertTrue(runner.available(use(TvFunction.SETTINGS)))
+        runner.run(use(TvFunction.SETTINGS))
+        assertNull(started.single().component)
     }
 
     @Test
