@@ -51,9 +51,11 @@ class TrackingRuntime(context: Context, catalog: AppCatalogRepository, scope: Co
     private val traktProvider = durable?.traktProvider ?: TraktProvider(traktApi, wallClock)
     val provider = TrackingProviderRegistry(betaProvider, traktProvider) { actualProvider.value ?: chosenProvider.value }
     val readers = combine(preferences.players.retryingReads(), catalog.allApps) { preferences, installed ->
+        val selected = preferences.values.toSet()
+        installed.filter { it.packageName in selected }
+    }.distinctUntilChanged().map { selected ->
         kotlinx.coroutines.withContext(io) {
-            val selected = preferences.values.toSet()
-            installed.filter { it.packageName in selected }.associate { app ->
+            selected.associate { app ->
                 app.packageName to fr.sygix.sygixos.model.UpNextSourceEntry(app.packageName, app.label,
                     runCatching { context.packageManager.getApplicationIcon(app.packageName) }.getOrNull())
             }

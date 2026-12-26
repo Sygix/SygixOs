@@ -255,7 +255,7 @@ class HomeViewModel(
                 if (request.origin == fr.sygix.sygixos.tracking.PlaybackOrigin.UP_NEXT) upNext?.opened(fr.sygix.sygixos.tracking.TrackingProjection.card(request.content))
             } }
         }
-        viewModelScope.launch { artwork.changes.collect { apps.refreshApps() } }
+        viewModelScope.launch { apps.follow() }
         viewModelScope.launch { hero.cached()?.let { cached -> if (!rawFeed.value.read) publish(cached) } }
         viewModelScope.launch(startupDispatcher) {
             startup.first { it == StartupPhase.Done }
@@ -511,7 +511,7 @@ class HomeViewModel(
     }
 
     fun hideApp(app: TvApp) {
-        viewModelScope.launch { apps.hideApp(app.packageName) }
+        viewModelScope.launch { apps.removeFromGrid(app.packageName) }
     }
 
     internal fun observeArtwork(events: Flow<fr.sygix.sygixos.data.ArtworkEvent>) = viewModelScope.launch {

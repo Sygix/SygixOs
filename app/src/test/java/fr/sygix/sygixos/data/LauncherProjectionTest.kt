@@ -16,6 +16,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.sygixos.domain.GridChoices
 import fr.sygix.sygixos.domain.RemovedUpNextContent
 import fr.sygix.sygixos.domain.UpNextContentKey
 import fr.sygix.sygixos.model.TvApp
@@ -58,7 +59,7 @@ class LauncherProjectionTest {
         val positions = mutableListOf<UpNextPosition>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { prefs.disabledSources.collect { sources += it } }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { prefs.upNextPosition.collect { positions += it } }
-        prefs.updatePinned { setOf("com.app") }
+        prefs.updateGrid { it.copy(pinned = listOf("com.app")) }
         prefs.setUpNextVisible(false)
         prefs.updateDisabledSources { setOf("com.disabled") }
         prefs.setUpNextPosition(UpNextPosition.AFTER_APPS)
@@ -68,7 +69,7 @@ class LauncherProjectionTest {
 
     @Test fun memoryAndLauncherWritesLeaveCatalogueProjectionsUnchanged() = runTest {
         val prefs = LauncherPrefs(Store())
-        val flows: List<Flow<*>> = listOf(prefs.pinned, prefs.hidden, prefs.hiddenWithDates, prefs.gridOrder, prefs.opened, prefs.removed)
+        val flows: List<Flow<*>> = listOf(prefs.gridChoices, prefs.hiddenWithDates, prefs.opened, prefs.removed)
         val emissions = IntArray(flows.size)
         flows.forEachIndexed { index, flow ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { flow.collect { emissions[index]++ } }
@@ -77,8 +78,8 @@ class LauncherProjectionTest {
         prefs.setBootStartEnabled(true, 1)
         prefs.setUpNextPosition(UpNextPosition.AFTER_APPS)
         assertEquals(List(flows.size) { 1 }, emissions.toList())
-        prefs.hideApps("com.hidden")
-        assertEquals(listOf(1, 2, 2, 1, 1, 1), emissions.toList())
+        prefs.updateGrid { it.hide("com.hidden") }
+        assertEquals(listOf(2, 2, 1, 1), emissions.toList())
     }
 
     @Test fun refreshingUnchangedAppsWritesNothingWhileAnInstallIsPublishedAndCached() = runTest {
@@ -102,18 +103,17 @@ class LauncherProjectionTest {
         install("com.b")
         repo.refreshApps()
         assertEquals(listOf(listOf("com.a"), listOf("com.a", "com.b")), grids)
-        assertEquals(listOf("com.a", "com.b"), prefs.cachedApps.first().map { it.packageName })
+        assertEquals(listOf("com.a", "com.b"), prefs.cachedApps.first()?.tv?.map { it.packageName })
     }
 
     @Test fun hidingAnAppThatIsNotInstalledDoesNotRepublishTheCatalog() = runTest {
         val prefs = LauncherPrefs(Store())
-        val repo = AppCatalogRepository(InstalledAppsSource(ApplicationProvider.getApplicationContext()), prefs)
-        prefs.setCachedApps(listOf(TvApp("com.app", "App")))
+        val repo = AppCatalogRepository(FakeInstalledApps(TvApp("com.app", "App")), prefs)
         repo.refreshApps()
         val grids = mutableListOf<List<String>>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repo.catalog.collect { c -> grids += c.grid.map { it.packageName } } }
-        prefs.hideApps("com.absent")
-        prefs.hideApps("com.app")
+        prefs.updateGrid { it.hide("com.absent") }
+        prefs.updateGrid { it.hide("com.app") }
         assertEquals(listOf(listOf("com.app"), emptyList()), grids)
     }
 
@@ -121,10 +121,7 @@ class LauncherProjectionTest {
         val stored = Store()
         val removed = RemovedUpNextContent(UpNextContentKey(UpNextContentType.MOVIE, "film", 2001), "Film", listOf("com.films"), null, 5L)
         LauncherPrefs(stored) { 5L }.apply {
-            setCachedApps(listOf(TvApp("com.films", "Films"), TvApp("com.series", "Series"), TvApp("com.hidden", "Hidden")))
-            setGridOrder(listOf("com.series", "com.films"))
-            updatePinned { setOf("com.films") }
-            hideApps("com.hidden")
+            updateGrid { GridChoices(pinned = listOf("com.films"), order = listOf("com.series", "com.films"), hidden = setOf("com.hidden")) }
             updateDisabledSources { setOf("com.series") }
             setUpNextVisible(false)
             setUpNextPosition(UpNextPosition.AFTER_APPS)
@@ -133,13 +130,13 @@ class LauncherProjectionTest {
         }
         var readable = false
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
-        val repo = AppCatalogRepository(InstalledAppsSource(ApplicationProvider.getApplicationContext()), LauncherPrefs(object : DataStore<Preferences> by stored {
+        val repo = AppCatalogRepository(FakeInstalledApps(TvApp("com.films", "Films"), TvApp("com.series", "Series"), TvApp("com.hidden", "Hidden")), LauncherPrefs(object : DataStore<Preferences> by stored {
             override val data = flow {
                 if (!readable) throw IOException("unavailable")
                 emitAll(stored.data)
             }
         }), dispatcher)
-        val shared = listOf(repo.hidden, repo.hiddenWithDates, repo.disabledSources, repo.upNextVisible, repo.upNextPosition, repo.visualMotion, repo.upNextRemoved,
+        val shared = listOf(repo.hiddenWithDates, repo.disabledSources, repo.upNextVisible, repo.upNextPosition, repo.visualMotion, repo.upNextRemoved,
             repo.catalog.map { catalog -> catalog.dock.map { it.packageName } to catalog.grid.map { it.packageName } })
             .map { it.stateIn(backgroundScope, SharingStarted.Eagerly, null) }
         backgroundScope.launch(dispatcher) { repo.refreshApps() }
@@ -147,7 +144,7 @@ class LauncherProjectionTest {
         assertEquals(List(shared.size) { null }, shared.map { it.value })
         readable = true
         advanceTimeBy(1_001)
-        assertEquals(listOf(setOf("com.hidden"), mapOf("com.hidden" to 5L), setOf("com.series"), false, UpNextPosition.AFTER_APPS, false, listOf(removed),
+        assertEquals(listOf(mapOf("com.hidden" to 5L), setOf("com.series"), false, UpNextPosition.AFTER_APPS, false, listOf(removed),
             listOf("com.films") to listOf("com.series", "com.films")), shared.map { it.value })
     }
 }

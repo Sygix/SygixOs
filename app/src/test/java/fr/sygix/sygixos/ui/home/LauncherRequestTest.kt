@@ -25,9 +25,9 @@ import fr.sygix.sygixos.core.designsystem.SygixOsTheme
 import fr.sygix.sygixos.data.AppArtworkSource
 import fr.sygix.sygixos.data.AppCatalogRepository
 import fr.sygix.sygixos.data.ClockSource
+import fr.sygix.sygixos.data.FakeInstalledApps
 import fr.sygix.sygixos.data.FakeUpdateController
 import fr.sygix.sygixos.data.HeroRepository
-import fr.sygix.sygixos.data.InstalledAppsSource
 import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.data.VisualValidator
 import fr.sygix.sygixos.domain.HeroContentProvider
@@ -103,9 +103,9 @@ class LauncherRequestTest : RemoteKeys {
         }
         val home = runBlocking {
             val prefs = LauncherPrefs(inlineDataStore())
-            prefs.setCachedApps(List(appCount) { app("com.app$it", "App %02d".format(it)) })
             prefs.setUpNextVisible(enabled)
-            val apps = AppCatalogRepository(InstalledAppsSource(context), prefs, mainDispatcher.dispatcher)
+            val installed = FakeInstalledApps(*Array(appCount) { app("com.app$it", "App %02d".format(it)) })
+            val apps = AppCatalogRepository(installed, prefs, mainDispatcher.dispatcher)
             apps.refreshApps()
             mainDispatcher.track(HomeViewModel(
                 apps = apps,

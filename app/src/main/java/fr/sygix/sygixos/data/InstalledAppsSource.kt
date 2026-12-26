@@ -7,23 +7,45 @@ package fr.sygix.sygixos.data
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import fr.sygix.sygixos.model.TvApp
 
-class InstalledAppsSource(private val context: Context) {
+interface InstalledAppsReader {
+    fun tvApps(): Result<List<TvApp>>
+    fun ordinaryApps(tvPackages: Set<String>): Result<List<TvApp>>
+    fun app(packageName: String): Result<TvApp?>
+}
 
-    fun load(): List<TvApp> {
+class InstalledAppsSource(private val context: Context) : InstalledAppsReader {
+
+    override fun tvApps(): Result<List<TvApp>> = runCatching { query(Intent.CATEGORY_LEANBACK_LAUNCHER) }
+
+    override fun ordinaryApps(tvPackages: Set<String>): Result<List<TvApp>> =
+        runCatching { query(Intent.CATEGORY_LAUNCHER, except = tvPackages) }
+
+    override fun app(packageName: String): Result<TvApp?> = runCatching {
+        query(Intent.CATEGORY_LEANBACK_LAUNCHER, packageName).firstOrNull() ?: query(Intent.CATEGORY_LAUNCHER, packageName).firstOrNull()
+    }
+
+    private fun query(category: String, packageName: String? = null, except: Set<String> = emptySet()): List<TvApp> {
         val pm = context.packageManager
-        val leanback = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-        return pm.queryIntentActivities(leanback, 0)
-            .mapNotNull { info ->
-                val pkg = info.activityInfo.packageName
-                if (pkg == context.packageName) return@mapNotNull null
+        val skipped = except + context.packageName
+        return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category).setPackage(packageName), 0)
+            .distinctBy { it.activityInfo.packageName }
+            .filter { it.activityInfo.packageName !in skipped }
+            .map { info ->
+                val activity = info.activityInfo
                 TvApp(
-                    packageName = pkg,
-                    label = info.loadLabel(pm).toString().ifEmpty { pkg },
-                    activityName = info.activityInfo.name,
+                    packageName = activity.packageName,
+                    label = info.loadLabel(pm).toString().ifEmpty { activity.packageName },
+                    activityName = activity.name,
+                    system = activity.applicationInfo.flags and SYSTEM_FLAGS != 0,
+                    forTv = category == Intent.CATEGORY_LEANBACK_LAUNCHER,
                 )
             }
-            .distinctBy { it.packageName }
+    }
+
+    private companion object {
+        const val SYSTEM_FLAGS = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
     }
 }

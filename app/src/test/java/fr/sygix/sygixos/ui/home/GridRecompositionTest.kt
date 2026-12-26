@@ -66,10 +66,12 @@ class GridRecompositionTest : RemoteKeys {
         heroItem("p2", "Programme deux", imageUrl = "https://example.invalid/p2.jpg", sourcePackage = "com.g12"),
     )
 
+    private var catalog by mutableStateOf(catalogOf(dock = emptyList(), grid = (0 until 25).map { app("com.g$it", "Grille $it") }))
+
     private fun showGrid() {
         compose.setContent {
             TestHome(
-                catalog = catalogOf(dock = emptyList(), grid = (0 until 25).map { app("com.g$it", "Grille $it") }),
+                catalog = catalog,
                 hero = heroStateOf(items = programs, validated = validated, checked = validated),
                 initialZone = Zone.GRID,
                 onAppFocused = { focusedApps += it },
@@ -101,6 +103,15 @@ class GridRecompositionTest : RemoteKeys {
         val down = recomposedTiles { send(Key.DirectionDown) }
         compose.onNodeWithTag("app-tile-com.g6").assertIsFocused()
         assertTrue("$down", down.isNotEmpty() && (row(0) + row(1)).containsAll(down))
+    }
+
+    @Test
+    fun `an updated app recomposes its own tile only`() {
+        showGrid()
+        compose.mainClock.advanceTimeBy(Motion.SHELF_PREPARE_DELAY_MS + 100)
+        val updated = recomposedTiles { catalog = catalogOf(emptyList(), catalog.grid.map { if (it.packageName == "com.g7") it.copy(label = "Nouveau") else it }) }
+        assertEquals(setOf("com.g7"), updated)
+        compose.onNodeWithTag("app-tile-com.g0").assertIsFocused()
     }
 
     @Test

@@ -9,4 +9,6 @@ data class TvApp(
     val packageName: String,
     val label: String,
     val activityName: String? = null,
+    val system: Boolean = false,
+    val forTv: Boolean = true,
 )

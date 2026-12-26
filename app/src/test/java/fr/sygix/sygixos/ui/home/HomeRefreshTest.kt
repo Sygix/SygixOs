@@ -34,6 +34,7 @@ import fr.sygix.sygixos.data.AppCatalogRepository
 import fr.sygix.sygixos.data.ClockSource
 import fr.sygix.sygixos.data.FakeUpdateController
 import fr.sygix.sygixos.data.HeroRepository
+import fr.sygix.sygixos.data.FakeInstalledApps
 import fr.sygix.sygixos.data.InstalledAppsSource
 import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.data.VisualValidator
@@ -316,8 +317,8 @@ class HomeRefreshTest {
         io = main.dispatcher,
     ))
 
-    private suspend fun TestScope.home(programs: HeroContentProvider, programClock: () -> Long = System::currentTimeMillis, artworkRepository: fr.sygix.sygixos.data.ArtworkRepository? = null, respond: suspend (String, Int) -> Throwable? = { _, _ -> broken }): HomeViewModel {
-        val apps = AppCatalogRepository(InstalledAppsSource(context), LauncherPrefs(testDataStore()), main.dispatcher)
+    private suspend fun TestScope.home(programs: HeroContentProvider, programClock: () -> Long = System::currentTimeMillis, artworkRepository: fr.sygix.sygixos.data.ArtworkRepository? = null, changes: MutableSharedFlow<PackageChange> = MutableSharedFlow(), respond: suspend (String, Int) -> Throwable? = { _, _ -> broken }): HomeViewModel {
+        val apps = AppCatalogRepository(InstalledAppsSource(context), LauncherPrefs(testDataStore()), main.dispatcher, changes)
         val home = viewModel(programs, apps, programClock, artworkRepository, respond = respond)
         artworkRepository?.let { home.observeArtwork(it.events) }
         apps.refreshApps()
@@ -339,7 +340,8 @@ class HomeRefreshTest {
     @Test fun anUnchangedResumePublishesNothingWhilePackageAndProviderChangesArePublished() = runTest(main.dispatcher) {
         var feed = listOf(heroItem("a", "A").copy(videoUrl = "https://example.invalid/a.mp4"))
         var loads = 0
-        val home = home(provider { loads++; feed })
+        val changes = MutableSharedFlow<PackageChange>(extraBufferCapacity = 1)
+        val home = home(provider { loads++; feed }, changes = changes)
         home.refreshHero()
         home.state.await { (it as? HomeState.Ready)?.hero?.items == feed }
         val published = mutableListOf<HomeState>()
@@ -353,7 +355,7 @@ class HomeRefreshTest {
                 activityInfo = ActivityInfo().apply { packageName = "com.new"; name = "com.new.Main"; applicationInfo = ApplicationInfo().apply { packageName = "com.new" } }
             },
         )
-        home.artwork.invalidate(PackageChange.One("com.new"))
+        changes.emit(PackageChange.One("com.new"))
         home.state.await { (it as? HomeState.Ready)?.catalog?.grid?.map(TvApp::packageName) == listOf("com.new") }
         feed = listOf(heroItem("b", "B").copy(videoUrl = "https://example.invalid/b.mp4"))
         home.refreshHero()
@@ -446,6 +448,36 @@ class HomeRefreshTest {
         runCurrent()
         assertEquals(4 to 3, heroReads to upNextReads)
         stop(observers)
+    }
+
+    @Test fun anAddedOrHiddenAppReadsNothingAgainAndAChangedImageReadsNoApp() = runTest(main.dispatcher) {
+        var heroReads = 0
+        var upNextReads = 0
+        val upNext = object : fr.sygix.sygixos.domain.UpNextSource {
+            override suspend fun load(): Result<List<fr.sygix.sygixos.model.UpNextItem>> { upNextReads++; return Result.success(emptyList()) }
+            override fun changes() = kotlinx.coroutines.flow.flowOf(Unit)
+        }
+        val tv = TvApp("com.tv", "Tv")
+        val installed = FakeInstalledApps(tv, TvApp("com.phone", "Phone", forTv = false))
+        val apps = AppCatalogRepository(installed, LauncherPrefs(testDataStore()), main.dispatcher)
+        val home = viewModel(object : HeroContentProvider {
+            override suspend fun load(): List<HeroItem> { heroReads++; return listOf(heroItem("a", "A")) }
+            override fun changes() = kotlinx.coroutines.flow.flowOf(Unit)
+        }, apps, upNext = upNext) { _, _ -> broken }
+        backgroundScope.launch { home.heroUpdates.collect() }
+        backgroundScope.launch { home.upNextUpdates.collect() }
+        home.state.await { (it as? HomeState.Ready)?.catalog?.addable?.size == 1 }
+        runCurrent()
+        val appReads = listOf(FakeInstalledApps.TV, FakeInstalledApps.ORDINARY)
+        assertEquals(Triple(1, 1, appReads), Triple(heroReads, upNextReads, installed.reads.toList()))
+        apps.addToGrid("com.phone")
+        home.hideApp(tv)
+        home.state.await { (it as? HomeState.Ready)?.catalog?.grid?.map(TvApp::packageName) == listOf("com.phone") }
+        runCurrent()
+        assertEquals(Triple(1, 1, appReads), Triple(heroReads, upNextReads, installed.reads.toList()))
+        home.artwork.invalidate(PackageChange.One("com.phone"))
+        runCurrent()
+        assertEquals(appReads, installed.reads)
     }
 
     @Test fun unpublishedProgramsLeaveTheHeroAndItsValidatedSetsWhileModifiedOnesAreUpdated() = runTest(main.dispatcher) {

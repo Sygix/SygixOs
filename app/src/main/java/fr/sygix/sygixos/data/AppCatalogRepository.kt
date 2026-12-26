@@ -5,31 +5,45 @@
 
 package fr.sygix.sygixos.data
 
+import android.util.Log
 import fr.sygix.sygixos.domain.AppCatalog
+import fr.sygix.sygixos.domain.GridChoices
+import fr.sygix.sygixos.domain.GridPlace
+import fr.sygix.sygixos.domain.InstalledApps
+import fr.sygix.sygixos.domain.PackageChange
 import fr.sygix.sygixos.domain.RemovedUpNextContent
 import fr.sygix.sygixos.domain.UpNextContentKey
+import fr.sygix.sygixos.domain.attempt
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.model.UpNextPosition
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-data class Catalog(val dock: List<TvApp>, val grid: List<TvApp>)
+data class Catalog(val dock: List<TvApp>, val grid: List<TvApp>, val addable: List<TvApp> = emptyList())
 
 class AppCatalogRepository(
-    private val appsSource: InstalledAppsSource,
+    private val reader: InstalledAppsReader,
     private val prefs: LauncherPrefs,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val changes: SharedFlow<PackageChange> = MutableSharedFlow(),
 ) {
-    private val installed = MutableStateFlow<List<TvApp>?>(null)
+    private val installed = MutableStateFlow<InstalledApps?>(null)
+    private val reading = Mutex()
 
-    val hidden: Flow<Set<String>> = prefs.hidden.retryingReads()
+    private val choices: Flow<GridChoices> = prefs.gridChoices.retryingReads()
 
     val hiddenWithDates: Flow<Map<String, Long?>> = prefs.hiddenWithDates.retryingReads()
 
@@ -46,67 +60,104 @@ class AppCatalogRepository(
     suspend fun setUpNextPosition(position: UpNextPosition) = prefs.setUpNextPosition(position)
     suspend fun setVisualMotion(enabled: Boolean) = prefs.setVisualMotion(enabled)
 
-    val allApps: Flow<List<TvApp>> = installed.filterNotNull()
+    val allApps: Flow<List<TvApp>> = combine(installed.filterNotNull(), choices.map { it.added }.distinctUntilChanged(), InstalledApps::ofLauncher)
+        .distinctUntilChanged()
 
-    val catalog: Flow<Catalog> = combine(prefs.pinned.retryingReads(), prefs.gridOrder.retryingReads(), hidden, installed.filterNotNull()) { pinned, order, hidden, apps ->
-        val visible = apps.filter { it.packageName !in hidden }
+    val catalog: Flow<Catalog> = combine(installed.filterNotNull(), choices) { apps, choices ->
+        val shown = apps.shown(choices)
         Catalog(
-            dock = AppCatalog.dock(visible, pinned.toList()),
-            grid = AppCatalog.grid(visible, order),
+            dock = AppCatalog.dock(shown, choices.pinned),
+            grid = AppCatalog.grid(shown, choices.order),
+            addable = apps.addable(choices),
         )
     }.distinctUntilChanged()
 
-    suspend fun refreshApps() {
-        if (installed.value == null) {
-            prefs.cachedApps.retryingReads().first().takeIf { it.isNotEmpty() }?.let { installed.value = it }
-        }
-        val fresh = withContext(io) { runCatching { appsSource.load() }.getOrDefault(emptyList()) }
-        if (fresh != installed.value && (fresh.isNotEmpty() || installed.value == null)) {
-            installed.value = fresh
-            prefs.setCachedApps(fresh)
+    suspend fun follow() {
+        changes.onSubscription { emit(PackageChange.All) }.collect { change ->
+            when (change) {
+                is PackageChange.One -> refreshApp(change.packageName)
+                PackageChange.All -> refreshApps()
+            }
         }
     }
 
+    suspend fun refreshApps() = reading.withLock {
+        val known = installed.value ?: prefs.cachedApps.retryingReads().first()
+        installed.value = known
+        val tv = read { reader.tvApps() }.getOrNull()?.takeIf { it.isNotEmpty() || known?.tv.isNullOrEmpty() }
+        if (tv == null) {
+            installed.value = known ?: InstalledApps()
+            return@withLock
+        }
+        if (known == null) installed.value = InstalledApps(tv)
+        val tvPackages = tv.mapTo(HashSet()) { it.packageName }
+        val ordinary = read { reader.ordinaryApps(tvPackages) }
+            .getOrElse { known?.ordinary.orEmpty().filter { it.packageName !in tvPackages } }
+        publish(InstalledApps(tv, ordinary), known)
+    }
+
+    private suspend fun read(apps: () -> Result<List<TvApp>>): Result<List<TvApp>> =
+        withContext(io) { apps().map { found -> found.sortedBy { it.packageName } } }
+
+    suspend fun refreshApp(packageName: String) = reading.withLock {
+        val known = installed.value ?: return@withLock
+        withContext(io) { reader.app(packageName) }.onSuccess { publish(known.with(packageName, it), known) }
+    }
+
+    private suspend fun publish(apps: InstalledApps, known: InstalledApps?) {
+        if (apps == known) return
+        installed.value = apps
+        attempt { prefs.setCachedApps(apps) }.onFailure { Log.w("SygixOs", "cause=storage-failed", it) }
+    }
+
+    private suspend fun choose(transform: (GridChoices, InstalledApps) -> GridChoices): GridChoices {
+        val apps = installed.filterNotNull().first()
+        return prefs.updateGrid { transform(it, apps) }
+    }
+
+    suspend fun addToGrid(packageName: String) {
+        choose { choices, apps -> choices.add(packageName, apps) }
+    }
+
+    suspend fun removeFromGrid(packageName: String): GridPlace =
+        choose { choices, apps -> choices.remove(packageName, apps) }.placeOf(packageName)
+
+    suspend fun restoreToGrid(packageName: String, place: GridPlace) {
+        choose { choices, apps -> choices.restore(packageName, place, apps) }
+    }
+
     suspend fun togglePin(packageName: String) {
-        val hidden = prefs.hidden.first()
-        val visible = installed.value.orEmpty().filter { it.packageName !in hidden }
-        prefs.updatePinned { pinned ->
-            val dock = AppCatalog.dock(visible, pinned.toList()).map { it.packageName }
-            AppCatalog.togglePinned(pinned.toList(), dock, packageName).toSet()
+        choose { choices, apps ->
+            val dock = AppCatalog.dock(apps.shown(choices), choices.pinned).map { it.packageName }
+            choices.copy(pinned = AppCatalog.togglePinned(choices.pinned, dock, packageName))
         }
     }
 
     suspend fun moveInGrid(packageName: String, delta: Int) {
-        val apps = installed.value ?: return
-        prefs.updateGridOrder { current, hidden ->
-            val visibleOrder = AppCatalog.grid(apps.filter { it.packageName !in hidden }, current).map { it.packageName }
-            withHiddenKept(apps, current, hidden, AppCatalog.move(visibleOrder, packageName, delta))
+        choose { choices, apps ->
+            val order = AppCatalog.grid(apps.shown(choices), choices.order).map { it.packageName }
+            choices.copy(order = withHiddenKept(choices, apps, AppCatalog.move(order, packageName, delta)))
         }
     }
 
     suspend fun setGridOrder(order: List<String>) {
-        val apps = installed.value ?: return prefs.setGridOrder(order)
-        prefs.updateGridOrder { current, hidden -> withHiddenKept(apps, current, hidden, order) }
+        choose { choices, apps -> choices.copy(order = withHiddenKept(choices, apps, order)) }
     }
 
-    private fun withHiddenKept(apps: List<TvApp>, current: List<String>, hidden: Set<String>, visibleOrder: List<String>): List<String> {
-        if (hidden.isEmpty()) return visibleOrder
-        val oldFull = AppCatalog.grid(apps, current).map { it.packageName }
+    private fun withHiddenKept(choices: GridChoices, apps: InstalledApps, visibleOrder: List<String>): List<String> {
+        if (choices.hidden.isEmpty()) return visibleOrder
+        val oldFull = AppCatalog.grid(apps.ofLauncher(choices.added), choices.order).map { it.packageName }
         val remaining = visibleOrder.toMutableList()
-        return oldFull.map { pkg -> if (pkg in hidden) pkg else remaining.removeFirstOrNull() }
+        return oldFull.map { pkg -> if (pkg in choices.hidden) pkg else remaining.removeFirstOrNull() }
             .filterNotNull() + remaining
     }
 
-    suspend fun hideApp(packageName: String) {
-        prefs.hideApps(packageName)
-    }
-
     suspend fun toggleHidden(packageName: String) {
-        prefs.toggleHidden(packageName)
+        choose { choices, apps -> if (packageName in choices.hidden) choices.add(packageName, apps) else choices.remove(packageName, apps) }
     }
 
     suspend fun unhideApps(packages: Collection<String>) {
-        prefs.unhideApps(*packages.toTypedArray())
+        prefs.updateGrid { it.unhide(packages) }
     }
 
     suspend fun toggleSource(packageName: String) {

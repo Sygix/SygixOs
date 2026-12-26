@@ -127,11 +127,11 @@ internal class SettingsHarness(
     fun hideInOrder(vararg labels: String) = runBlocking {
         labels.forEach {
             now += 1_000
-            repo.hideApp(packageOf(it))
+            repo.removeFromGrid(packageOf(it))
         }
     }
 
-    fun hiddenNow(): Set<String> = runBlocking { prefs.hidden.first() }
+    fun hiddenNow(): Set<String> = runBlocking { prefs.gridChoices.first().hidden }
 
     fun removeContent(title: String, type: UpNextContentType = UpNextContentType.EPISODE, vararg packages: String): UpNextContentKey = runBlocking {
         now += 1_000

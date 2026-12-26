@@ -15,6 +15,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import fr.sygix.sygixos.domain.GridChoices
+import fr.sygix.sygixos.domain.InstalledApps
 import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.domain.RemovedUpNextContent
 import fr.sygix.sygixos.domain.UpNextContentKey
@@ -153,7 +155,9 @@ class LauncherPrefs(
 
     private val pinnedKey = stringSetPreferencesKey("pinned_apps")
     private val orderKey = stringPreferencesKey("grid_order")
+    private val addedKey = stringSetPreferencesKey("added_apps")
     private val appsKey = stringPreferencesKey("cached_apps")
+    private val ordinaryAppsKey = stringPreferencesKey("cached_ordinary_apps")
     private val disabledSourcesKey = stringSetPreferencesKey("disabled_sources")
     private val hiddenKey = stringSetPreferencesKey("hidden_apps")
     private val hiddenDatesKey = stringPreferencesKey("hidden_apps_dates")
@@ -203,11 +207,9 @@ class LauncherPrefs(
         store.edit { it[accessibilityConnectedAtKey] = currentBoot }
     }
 
-    val pinned: Flow<Set<String>> = projection { it[pinnedKey] ?: emptySet() }
-
     val disabledSources: Flow<Set<String>> = projection { it[disabledSourcesKey] ?: emptySet() }
 
-    val hidden: Flow<Set<String>> = projection { it[hiddenKey] ?: emptySet() }
+    val gridChoices: Flow<GridChoices> = projection(::readGrid)
 
     val hiddenWithDates: Flow<Map<String, Long?>> = projection { prefs ->
         val dates = hiddenDates(prefs)
@@ -218,53 +220,43 @@ class LauncherPrefs(
         store.edit { prefs -> prefs[disabledSourcesKey] = transform(prefs[disabledSourcesKey] ?: emptySet()) }
     }
 
-    suspend fun updatePinned(transform: (Set<String>) -> Set<String>) {
-        store.edit { prefs -> prefs[pinnedKey] = transform(prefs[pinnedKey] ?: emptySet()) }
-    }
-
-    suspend fun updateGridOrder(transform: (order: List<String>, hidden: Set<String>) -> List<String>) {
-        store.edit { prefs ->
-            val current = prefs[orderKey]?.split(LINE)?.filter { it.isNotEmpty() } ?: emptyList()
-            prefs[orderKey] = transform(current, prefs[hiddenKey] ?: emptySet()).joinToString(LINE)
-        }
-    }
-
-    val gridOrder: Flow<List<String>> = projection { prefs ->
-        prefs[orderKey]?.split(LINE)?.filter { it.isNotEmpty() } ?: emptyList()
-    }
-
-    val cachedApps: Flow<List<TvApp>> = projection { prefs ->
-        prefs[appsKey]?.split(LINE).orEmpty().mapNotNull { line ->
-            val parts = line.split(FIELD)
-            if (parts.size < 2 || parts[0].isEmpty()) null
-            else TvApp(packageName = parts[0], label = parts[1], activityName = parts.getOrNull(2)?.takeIf { it.isNotEmpty() })
-        }
-    }
-
-    suspend fun hideApps(vararg packages: String) {
+    suspend fun updateGrid(transform: (GridChoices) -> GridChoices): GridChoices {
         val now = clock()
-        store.edit { prefs -> hide(prefs, packages.toSet(), now) }
-    }
-
-    suspend fun unhideApps(vararg packages: String) {
-        store.edit { prefs -> unhide(prefs, packages.toSet()) }
-    }
-
-    suspend fun toggleHidden(packageName: String) {
-        val now = clock()
+        var before = GridChoices()
         store.edit { prefs ->
-            val packages = setOf(packageName)
-            if (packageName in (prefs[hiddenKey] ?: emptySet())) unhide(prefs, packages) else hide(prefs, packages, now)
+            before = readGrid(prefs)
+            val after = transform(before)
+            prefs[pinnedKey] = after.pinned.toSet()
+            prefs[orderKey] = after.order.joinToString(LINE)
+            prefs[addedKey] = after.added
+            writeHidden(prefs, after.hidden, hiddenDates(prefs) + (after.hidden - before.hidden).associateWith { now })
         }
+        return before
     }
 
-    private fun hide(prefs: MutablePreferences, packages: Set<String>, now: Long) {
-        writeHidden(prefs, (prefs[hiddenKey] ?: emptySet()) + packages, hiddenDates(prefs) + packages.associateWith { now })
-        prefs[pinnedKey] = (prefs[pinnedKey] ?: emptySet()) - packages
+    private fun readGrid(prefs: Preferences) = GridChoices(
+        pinned = prefs[pinnedKey].orEmpty().toList(),
+        order = prefs[orderKey]?.split(LINE).orEmpty().filter { it.isNotEmpty() },
+        hidden = prefs[hiddenKey].orEmpty(),
+        added = prefs[addedKey].orEmpty(),
+    )
+
+    val cachedApps: Flow<InstalledApps?> = projection { prefs ->
+        val tv = readApps(prefs[appsKey], forTv = true)
+        val ordinary = prefs[ordinaryAppsKey]
+        if (tv.isEmpty() && ordinary == null) null else InstalledApps(tv, readApps(ordinary, forTv = false))
     }
 
-    private fun unhide(prefs: MutablePreferences, packages: Set<String>) {
-        writeHidden(prefs, (prefs[hiddenKey] ?: emptySet()) - packages, hiddenDates(prefs))
+    private fun readApps(cached: String?, forTv: Boolean): List<TvApp> = cached?.split(LINE).orEmpty().mapNotNull { line ->
+        val parts = line.split(FIELD)
+        if (parts.size < 2 || parts[0].isEmpty()) null
+        else TvApp(
+            packageName = parts[0],
+            label = parts[1],
+            activityName = parts.getOrNull(2)?.takeIf { it.isNotEmpty() },
+            system = parts.getOrNull(3).toBoolean(),
+            forTv = forTv,
+        )
     }
 
     private fun hiddenDates(prefs: Preferences): Map<String, Long> =
@@ -284,14 +276,15 @@ class LauncherPrefs(
         }
     }
 
-    suspend fun setGridOrder(order: List<String>) {
-        store.edit { it[orderKey] = order.joinToString(LINE) }
+    suspend fun setCachedApps(apps: InstalledApps) {
+        store.edit { prefs ->
+            prefs[appsKey] = writeApps(apps.tv)
+            prefs[ordinaryAppsKey] = writeApps(apps.ordinary)
+        }
     }
 
-    suspend fun setCachedApps(apps: List<TvApp>) {
-        store.edit { prefs ->
-            prefs[appsKey] = apps.joinToString(LINE) { listOf(it.packageName, it.label, it.activityName.orEmpty()).joinToString(FIELD) }
-        }
+    private fun writeApps(apps: List<TvApp>): String = apps.joinToString(LINE) {
+        listOf(it.packageName, it.label.clean(), it.activityName.orEmpty(), it.system).joinToString(FIELD)
     }
 
     private companion object {

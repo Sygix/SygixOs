@@ -24,10 +24,10 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 
 ## 2. Catalogue par application (sans changement visible)
 
-- [ ] 2.1 Lire les apps TV et les apps à icône ordinaire, ou un seul paquet, avec l'indication « du système » et un `Result`, selon les décisions 3 et 10 ; vérifié par des tests d'une app utilisateur, du système, du système mise à jour, à plusieurs activités, à deux types d'icône, désactivée, absente, et d'une lecture en échec
-- [ ] 2.2 Garder les deux listes en cache sous deux clés, sans changer `allApps` ; vérifié par la relecture d'un cache écrit par la v0.7.0-rc.1 et par un test où aucune app ordinaire n'entre dans la grille, « Apps sources », les touches ni le choix d'un lecteur
-- [ ] 2.3 Lire toutes les apps une fois au démarrage, l'élément concerné sur `PackageChange.One`, tout sur `PackageChange.All`, garder ce qui est connu si la lecture échoue, et retirer de `HomeViewModel` la relecture des apps à chaque changement d'image ; vérifié par « mise à jour ciblée » (`ui-testing`), hors ajout et retrait
-- [ ] 2.4 Enregistrer les apps ajoutées : ajout, retrait, ordre et masquage dans une seule transaction, selon la décision 5, et calculer les apps à ajouter ; vérifié par « présence de la tuile », sans interface, et « conservation des ajouts » (`ui-testing`), sans ordre enregistré, avec un ordre enregistré et avec une app TV installée depuis, une app absente gardant sa place
+- [x] 2.1 Lire les apps TV et les apps à icône ordinaire, ou un seul paquet, avec l'indication « du système » et un `Result`, selon les décisions 3 et 10 ; vérifié par des tests d'une app utilisateur, du système, du système mise à jour, à plusieurs activités, à deux types d'icône, désactivée, absente, et d'une lecture en échec
+- [x] 2.2 Garder les deux listes en cache sous deux clés, sans changer `allApps` ; vérifié par la relecture d'un cache écrit par la v0.7.0-rc.1 et par un test où aucune app ordinaire n'entre dans la grille, « Apps sources », les touches ni le choix d'un lecteur
+- [x] 2.3 Lire toutes les apps une fois au démarrage, l'élément concerné sur `PackageChange.One`, tout sur `PackageChange.All`, garder ce qui est connu si la lecture échoue, et retirer de `HomeViewModel` la relecture des apps à chaque changement d'image ; vérifié par « mise à jour ciblée » (`ui-testing`), hors ajout et retrait
+- [x] 2.4 Enregistrer les apps ajoutées : ajout, retrait, ordre et masquage dans une seule transaction, selon la décision 5, et calculer les apps à ajouter ; vérifié par « présence de la tuile », sans interface, et « conservation des ajouts » (`ui-testing`), sans ordre enregistré, avec un ordre enregistré et avec une app TV installée depuis, une app absente gardant sa place
 
 ## 3. Désinstaller (après 1.1, 1.3 et 2)
 

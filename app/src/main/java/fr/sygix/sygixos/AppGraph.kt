@@ -120,7 +120,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     }
 
     val launcherPrefs by lazy { LauncherPrefs(app) }
-    val appCatalogRepository by lazy { AppCatalogRepository(InstalledAppsSource(app), launcherPrefs) }
+    val appCatalogRepository by lazy { AppCatalogRepository(InstalledAppsSource(app), launcherPrefs, changes = packageChanges.events) }
     val appArtwork by lazy {
         val tile = Dimens.gridTileWidthPx(app.resources.configuration.screenWidthDp, app.resources.displayMetrics.density)
         AppArtworkSource(app.packageManager, bounds = ImageBounds.tile(tile))

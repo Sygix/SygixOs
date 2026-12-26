@@ -13,7 +13,9 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import org.robolectric.Shadows.shadowOf
 
-internal fun PackageManager.installLeanbackActivity(info: ResolveInfo) {
+internal fun PackageManager.installLeanbackActivity(info: ResolveInfo) = installActivity(info, Intent.CATEGORY_LEANBACK_LAUNCHER)
+
+internal fun PackageManager.installActivity(info: ResolveInfo, vararg categories: String) {
     val activity = requireNotNull(info.activityInfo)
     activity.enabled = true
     activity.exported = true
@@ -26,7 +28,7 @@ internal fun PackageManager.installLeanbackActivity(info: ResolveInfo) {
     val manager = shadowOf(this)
     manager.addOrUpdateActivity(activity)
     manager.addIntentFilterForActivity(ComponentName(activity.packageName, activity.name), IntentFilter(Intent.ACTION_MAIN).apply {
-        addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+        categories.forEach(::addCategory)
         addCategory(Intent.CATEGORY_DEFAULT)
     })
 }
