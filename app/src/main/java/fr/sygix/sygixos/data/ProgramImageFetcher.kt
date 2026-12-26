@@ -161,7 +161,7 @@ private fun verifyCompleteEncoding(bytes: ByteArray) {
 
 @OptIn(coil.annotation.ExperimentalCoilApi::class)
 internal fun DiskCache.writeVerified(uri: String, bytes: ByteArray) {
-    val editor = openEditor(uri) ?: throw java.io.IOException("Artwork entry busy")
+    val editor = openEditor(uri) ?: throw ArtworkBusyException()
     try {
         fileSystem.sink(editor.data).buffer().use { it.write(bytes) }
         editor.commitAndOpenSnapshot()?.close()

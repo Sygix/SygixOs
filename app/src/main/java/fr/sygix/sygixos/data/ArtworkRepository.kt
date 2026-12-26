@@ -303,6 +303,7 @@ internal class ArtworkRepository(
             schedule()
             image
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (busy: ArtworkBusyException) { imageFailure(source.packageName, Uri.parse(uri), ArtworkFailure.BUSY.name); throw busy }
         catch (error: Exception) { recordFailure(source, uri, ArtworkFailure.TRANSPORT); null }
     }
 

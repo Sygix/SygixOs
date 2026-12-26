@@ -336,6 +336,17 @@ class ArtworkRepositoryTest {
         }
     }
 
+    @Test fun aFileStillInUseIsReportedAsBusyAndNotRecordedAsAFailure() = runTest(test) {
+        ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> pixels }, dispatcher = test).use { f ->
+            val uri = source.candidates.single()
+            val writing = checkNotNull(f.disk.openEditor(uri))
+            assertEquals(null to ArtworkFailure.BUSY, f.repository.resolve(source, ArtworkPolicy.Hero))
+            assertNull(f.db.artwork().image(source.packageName, uri))
+            writing.abort()
+            assertNotNull(f.repository.resolve(source, ArtworkPolicy.Hero).first)
+        }
+    }
+
     @Test fun knownUriRequiresReadForNewIdentityButSharedSeriesDoesNot() = runTest(test) {
         val reads = AtomicInteger()
         ArtworkFixture(folder.newFolder(), ImageBytesReader { _, _ -> reads.incrementAndGet(); pixels }, dispatcher = test).use { f ->
