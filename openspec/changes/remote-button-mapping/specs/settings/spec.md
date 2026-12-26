@@ -89,7 +89,7 @@ OK sur une touche SHALL ouvrir par-dessus les réglages un panneau à son nom av
 - **THEN** haut et bas ne bouclent pas ; gauche et droite ne font rien
 
 #### Scenario: retirer une touche ajoutée
-- **WHEN** le panneau est ouvert sur une touche ajoutée par l'utilisateur qui n'est pas dans la table du firmware
+- **WHEN** le panneau est ouvert sur une touche ajoutée par l'utilisateur, ni dans la table du firmware ni remappée par défaut
 - **THEN** il contient aussi « Retirer de la liste », en dernier ; OK efface la touche et son choix, et le focus va sur la ligne la plus proche
 
 #### Scenario: identifiant de la touche

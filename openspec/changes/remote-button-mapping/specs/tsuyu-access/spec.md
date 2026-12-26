@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Aide des touches par Tsuyu
-Tsuyu étant « Actif », tant qu'une touche a une action (`remote-buttons`) ou que Home dépend du service d'accessibilité, SygixOs SHALL garder par Tsuyu un seul service pour les touches, distinct de celui des opérations. Ce service SHALL garder à Volume maintenu son défilement normal. Il ne SHALL regarder que les touches utiles à sa fonction, Volume + et −, n'enregistrer aucun appui et n'accepter aucune commande.
+Tsuyu étant « Actif », tant qu'une touche a une action ou est « Sans effet » (`remote-buttons`), ou que Home dépend du service d'accessibilité, SygixOs SHALL garder par Tsuyu un seul service pour les touches, distinct de celui des opérations. Ce service SHALL garder à Volume maintenu son défilement normal. Il ne SHALL regarder que les touches utiles à sa fonction, Volume + et −, n'enregistrer aucun appui et n'accepter aucune commande.
 
 #### Scenario: maintien
 - **WHEN** le service d'accessibilité filtre les touches et que l'utilisateur maintient Volume + ou −
@@ -22,7 +22,7 @@ Tsuyu étant « Actif », tant qu'une touche a une action (`remote-buttons`) ou 
 - **THEN** l'aide est relancée sans ouvrir SygixOs, dès que son service d'accessibilité est connecté
 
 #### Scenario: plus rien à traiter
-- **WHEN** plus aucune touche n'a d'action et que Home ne dépend pas du service, ou que SygixOs s'arrête
+- **WHEN** plus aucune touche n'a d'action ni n'est « Sans effet » et que Home ne dépend pas du service, ou que SygixOs s'arrête
 - **THEN** l'aide s'arrête et aucun processus ne reste ouvert par Tsuyu
 
 #### Scenario: accès perdu
