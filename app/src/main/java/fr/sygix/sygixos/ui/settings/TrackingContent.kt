@@ -72,6 +72,7 @@ internal fun TrackingSettingsContent(state: TrackingUiState, viewModel: Tracking
             focusRequester = if (state.tracking.hasSession) lockedProviderFocus else first,
             detail = if (state.tracking.hasSession) stringResource(R.string.tracking_provider_locked) else null,
             locked = state.tracking.hasSession,
+            closeOnStop = true,
             onFocused = { if (it) returnToConnect = false },
         ) { close, select ->
             SettingsChoiceDropdown(TrackingProviderKind.entries, provider, "tracking-provider", { it.id }, { it.displayName }, close, select)
@@ -105,6 +106,7 @@ internal fun TrackingSettingsContent(state: TrackingUiState, viewModel: Tracking
                 open = choosingCountry,
                 onOpenChange = { choosingCountry = it },
                 onSelect = viewModel::confirmCountry,
+                closeOnStop = true,
             ) { close, select -> TrackingCountryDropdown(state, close, select) }
             TrackingRow(stringResource(R.string.tracking_disconnect), "tracking-disconnect", enabled, onClick = viewModel::disconnect)
         }

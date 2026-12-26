@@ -12,9 +12,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
@@ -223,15 +227,57 @@ class TrackingSettingsTest : RemoteKeys {
         } finally { fixture.close() }
     }
 
+    @Test fun providerListOpenInTheBackgroundIsClosedOnReturnWithFocusOnItsRow() = runTest {
+        val fixture = Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), { testScheduler.currentTime })
+        try {
+            show(fixture)
+            press(Key.Enter)
+            press(Key.DirectionDown, "tracking-provider-list")
+            leaveAndReturn()
+            compose.onNodeWithTag("tracking-provider-list").assertDoesNotExist()
+            compose.onNodeWithTag("tracking-provider").assertIsFocused()
+            assertEquals("betaseries", fixture.preferences.provider.value)
+        } finally { fixture.close() }
+    }
+
+    @Test fun countryListOpenInTheBackgroundIsClosedOnReturnWithFocusOnItsRow() = runTest {
+        val fixture = Fixture(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), { testScheduler.currentTime })
+        try {
+            fixture.preferences.country.value = "FR"
+            fixture.runtime.controller.connect("fixture-token"); runCurrent()
+            show(fixture)
+            press(Key.DirectionDown)
+            press(Key.Enter)
+            press(Key.DirectionDown, "tracking-country-list")
+            leaveAndReturn()
+            compose.onNodeWithTag("tracking-country-list").assertDoesNotExist()
+            compose.onNodeWithTag("tracking-country").assertIsFocused()
+            assertEquals("FR", fixture.preferences.country.value)
+        } finally { fixture.close() }
+    }
+
+    private fun leaveAndReturn() = listOf(Lifecycle.State.CREATED, Lifecycle.State.RESUMED).forEach { state ->
+        compose.runOnIdle { owner.registry.currentState = state }
+        compose.waitForIdle()
+    }
+
+    private val owner = object : LifecycleOwner {
+        val registry = LifecycleRegistry(this)
+        override val lifecycle: Lifecycle get() = registry
+    }
+
     private fun show(fixture: Fixture) {
         compose.setContent {
             val state by fixture.viewModel.state.collectAsState()
             val focus = remember { FocusRequester() }
-            MaterialTheme { Box {
-                TrackingSettingsContent(state, fixture.viewModel, !state.modal, focus)
-                TrackingPanels(state, fixture.viewModel)
-            } }
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                MaterialTheme { Box {
+                    TrackingSettingsContent(state, fixture.viewModel, !state.modal, focus)
+                    TrackingPanels(state, fixture.viewModel)
+                } }
+            }
         }
+        compose.runOnIdle { owner.registry.currentState = Lifecycle.State.RESUMED }
         compose.waitForIdle()
     }
 
