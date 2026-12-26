@@ -49,10 +49,11 @@ Music: **“Electric Dreams” by Scott Buckley**, released under [CC BY 4.0](ht
 - **Simplified home setup** — [Tsuyu](https://github.com/Sygix/Tsuyu)-based automatic setup and repair for non-technical users
 - **BetaSeries tracking** — optional device association, shared watchlist and player choice, watched actions and manual completion confirmation
 - **Remote button remapping** — another action for the buttons of the remote, in every app, with Tsuyu
+- **Apps of the grid** — add any installed app, uninstall, and find an app with the keyboard or by voice
 
 ### Coming next
 
-- **Search**
+- **Content search**
 
 Detailed requirements for each feature live in [`openspec/specs/`](openspec/specs), and ongoing changes in [`openspec/changes/`](openspec/changes). Follow-ups deferred after v0.0.1, not specified yet, are tracked in [`openspec/backlog.md`](openspec/backlog.md). Specs are written in French; the interface is available in English, French, German, Italian and Spanish.
 

@@ -12,6 +12,7 @@ SygixOs : launcher Android TV natif (Kotlin, Jetpack Compose) au design tvOS pou
 - P8 — Recherche : planifié
 - P9 — Suivi de visionnage BetaSeries : livré (v0.4.0), validé sur la TV de référence et archivé (`archive/2026-10-24-p9-betaseries`) ; suite livrée dans v0.6.0 et archivée : session conservée, état hors ligne et fournisseur Trakt (`archive/2026-11-06-betaseries-session-recovery`, `archive/2026-11-06-betaseries-offline-state`, `archive/2026-11-06-trakt-watch-tracking`)
 - P10 — Remappage des boutons de la télécommande : écrit (`changes/remote-button-mapping`), avec le lot 1 de `changes/code-refactor` ; validation sur la TV de référence avec la version candidate, puis archivage
+- P11 — Applications de la grille : écrit (`changes/grid-app-management`) : désinstaller, ajouter une app, recherche au clavier et à la voix dans ces listes, catégorie « Applications » des réglages ; validation sur la TV de référence avec la v0.7.0-rc.2, puis archivage après P10
 Les archives historiques (`openspec/changes/archive/`) conservent leur numérotation d'époque : ne pas les renuméroter.
 
 ## Workflow de spécification (OpenSpec)
