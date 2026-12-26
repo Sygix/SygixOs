@@ -114,6 +114,10 @@ Remote control (D-pad) only, three tiers: hero → dock (pinned apps, at the bot
   - "Uninstall", which Android asks you to confirm. It is greyed out for the apps that came with the TV.
 - **"Add an app"**, the tile after the last app, lists the installed apps missing from the grid: hidden ones and those not made for TV. OK adds one, Back closes the list. The tile is only there while an app can be added.
 
+## Finding an app
+
+A list of apps with eight apps or more, in "Add an app" or in Settings › Apps, has a search field above it. OK on the field opens the keyboard of the TV, and the list follows each letter; accents and capitals make no difference. Once the keyboard is closed, the arrows move as everywhere else, and Back clears the search before it leaves the list.
+
 ## Remote buttons
 
 Settings › Remote control lists the buttons that already have another job, and "Add a button" adds one: press it on the remote, then choose its action. Everything else keeps its original function. A button does its action when you release it; holding it does nothing more.
