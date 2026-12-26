@@ -49,20 +49,20 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 
 ## 5. Rechercher (après 4)
 
-- [ ] 5.1 Écrire le composant `SearchField` dans le design system, sans bouton micro : loupe, indication, texte, clavier ouvert par OK seulement, touches interceptées clavier fermé ; vérifié par « clavier du système » et « seuil et navigation » (`ui-testing`), hors bouton micro, et par un rendu comparé à la maquette
-- [ ] 5.2 Écrire le filtre par nom, sans accents, majuscules, espaces de bord ni point final ; vérifié par des tests JUnit de chaque cas dans les cinq langues
-- [ ] 5.3 L'afficher dans le panneau à partir de 8 apps, avec sa navigation, sa hauteur fixe, son message sans résultat, son effacement par Retour et l'aide ; vérifié par « seuil et navigation » et « filtre » (`ui-testing`) pour le panneau
-- [ ] 5.4 Écrire et relire les textes de la recherche dans les cinq langues, et la décrire dans le README ; vérifié par `TranslationCatalogTest`, un rendu dans chaque langue sans texte coupé et la relecture du diff
+- [x] 5.1 Écrire le composant `SearchField` dans le design system, sans bouton micro : loupe, indication, texte, clavier ouvert par OK seulement, touches interceptées clavier fermé ; vérifié par « clavier du système » et « seuil et navigation » (`ui-testing`), hors bouton micro, et par un rendu comparé à la maquette
+- [x] 5.2 Écrire le filtre par nom, sans accents, majuscules, espaces de bord ni point final ; vérifié par des tests JUnit de chaque cas dans les cinq langues
+- [x] 5.3 L'afficher dans le panneau à partir de 8 apps, avec sa navigation, sa hauteur fixe, son message sans résultat, son effacement par Retour et l'aide ; vérifié par « seuil et navigation » et « filtre » (`ui-testing`) pour le panneau
+- [x] 5.4 Écrire et relire les textes de la recherche dans les cinq langues, et la décrire dans le README ; vérifié par `TranslationCatalogTest`, un rendu dans chaque langue sans texte coupé et la relecture du diff
 - [ ] 5.5 Essayer sur l'émulateur : clavier du système ouvert par OK, frappe, validation, Retour, puis les quatre flèches sur le champ avec un texte, avec la télécommande de l'émulateur et avec des touches injectées ; le champ reste visible ; vérifié par un résultat par cas dans la PR
 
 ## 6. Dicter (après 1.5 et 5)
 
-- [ ] 6.1 Déclarer `RECORD_AUDIO`, le micro non obligatoire et la recherche des services de reconnaissance ; vérifié par « langue et manifeste » (`ui-testing`)
-- [ ] 6.2 Écrire `VoiceInput` et son implémentation `SpeechRecognizer` selon la décision 12 : langue, textes provisoires, délai, erreurs, focus audio, libération ; vérifié par « fins de l'écoute » et « langue et manifeste » (`ui-testing`) avec un double du service
-- [ ] 6.3 Ajouter le bouton micro au champ, avec ses états, ses messages et chaque arrêt, dont la perte de focus de la fenêtre ; vérifié par « dictée » et « fins de l'écoute » (`ui-testing`)
-- [ ] 6.4 Demander la permission à la demande de dictée, démarrer l'écoute après l'accord et afficher le même message à tout refus ; vérifié par « permission » (`ui-testing`)
-- [ ] 6.5 Consommer la touche de recherche (appui, répétitions, relâchement) dans l'écran qui porte le champ, seulement s'il est affiché avec son bouton ; vérifié par « dictée » et « touche de recherche consommée ou non » (`ui-testing`), et par un test où une action choisie pour cette touche passe avant
-- [ ] 6.6 Écrire et relire les textes de la dictée dans les cinq langues ; dire dans le README que la voix est reconnue par le service vocal de la TV, que SygixOs n'en garde rien et quand la permission est demandée ; vérifié par `TranslationCatalogTest`, un rendu de chaque message sans texte coupé et la relecture du diff
+- [x] 6.1 Déclarer `RECORD_AUDIO`, le micro non obligatoire et la recherche des services de reconnaissance ; vérifié par « langue et manifeste » (`ui-testing`)
+- [x] 6.2 Écrire `VoiceInput` et son implémentation `SpeechRecognizer` selon la décision 12 : langue, textes provisoires, délai, erreurs, focus audio, libération ; vérifié par « fins de l'écoute » et « langue et manifeste » (`ui-testing`) avec un double du service
+- [x] 6.3 Ajouter le bouton micro au champ, avec ses états, ses messages et chaque arrêt, dont la perte de focus de la fenêtre ; vérifié par « dictée » et « fins de l'écoute » (`ui-testing`)
+- [x] 6.4 Demander la permission à la demande de dictée, démarrer l'écoute après l'accord et afficher le même message à tout refus ; vérifié par « permission » (`ui-testing`)
+- [x] 6.5 Consommer la touche de recherche (appui, répétitions, relâchement) dans l'écran qui porte le champ, seulement s'il est affiché avec son bouton ; vérifié par « dictée » et « touche de recherche consommée ou non » (`ui-testing`), et par un test où une action choisie pour cette touche passe avant
+- [x] 6.6 Écrire et relire les textes de la dictée dans les cinq langues ; dire dans le README que la voix est reconnue par le service vocal de la TV, que SygixOs n'en garde rien et quand la permission est demandée ; vérifié par `TranslationCatalogTest`, un rendu de chaque message sans texte coupé et la relecture du diff
 
 ## 7. Réglages (après 3 et 5)
 
