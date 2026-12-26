@@ -138,6 +138,7 @@ private fun SetupLine(setup: RemoteSetup, enabled: Boolean, requester: FocusRequ
         Spacer(Modifier.width(RowGap))
         StateLabel(stringResource(setup.state), null, if (setup.state == R.string.setup_state_failed) FailedState else colors.tertiary, "remote-enable")
     }
+    Spacer(Modifier.height(RowSpacing))
 }
 
 @Composable
@@ -205,10 +206,10 @@ internal fun RemoteMessage(
 
 private val FailedState = ColorProducer { SygixColors.Error }
 private val ErrorBackground = SygixColors.Error.copy(alpha = .18f)
-private val MessageTitle = TextStyles.RowState.copy(fontWeight = FontWeight.Bold)
+private val MessageTitle = TextStyles.HeroSource.copy(fontWeight = FontWeight.Bold)
 private val MessageIcon = 22.dp
 private val MessageIconGap = 10.dp
 private val MessageGap = 10.dp
-private val TextTopPadding = 14.dp
+private val TextTopPadding = 9.dp
 private val TextBottomPadding = 4.dp
 private const val LockedAlpha = .5f
