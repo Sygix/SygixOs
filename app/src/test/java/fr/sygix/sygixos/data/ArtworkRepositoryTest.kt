@@ -57,7 +57,7 @@ internal class ArtworkFixture(directory: java.io.File, val read: ImageBytesReade
     else ArtworkRepository(context, db, disk, read, scheduler = ArtworkScheduler(capacity = capacity, executors = executors ?: virtualExecutors(dispatcher)), clock = now::get,
         io = dispatcher, decode = kotlinx.coroutines.Dispatchers.Unconfined, scope = scope,
         requestTimeoutMillis = timeoutMillis, localReader = localReader ?: LocalProgramImageReader(context.contentResolver))
-    val loader = coil.ImageLoader.Builder(context).diskCache(disk).allowHardware(false).apply { dispatcher?.let(::dispatcher) }.eventListener(object : coil.EventListener {
+    val loader = coil.ImageLoader.Builder(context).diskCache(disk).allowHardware(false).interceptorDispatcher(kotlinx.coroutines.Dispatchers.Main.immediate).apply { dispatcher?.let(::dispatcher) }.eventListener(object : coil.EventListener {
         override fun onSuccess(request: coil.request.ImageRequest, result: coil.request.SuccessResult) {
             if (result.drawable is android.graphics.drawable.BitmapDrawable) onRendered(result)
         }

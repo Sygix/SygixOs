@@ -6,6 +6,8 @@
 package fr.sygix.sygixos
 
 import android.content.res.Resources
+import coil.Coil
+import coil.ImageLoader
 import fr.sygix.sygixos.data.ShizukuApi
 import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.LauncherSystemStore
@@ -32,8 +34,12 @@ class TestSygixOsApp : SygixOsApp() {
     override fun onTerminate() = try {
         super.onTerminate()
     } finally {
+        Coil.reset()
         guard.release()
     }
+
+    override fun newImageLoader(): ImageLoader = super.newImageLoader().newBuilder().interceptorDispatcher(Dispatchers.Main.immediate).build()
+        .also { loader -> graph.programArtwork.imageLoader = { loader } }
 
     override fun bootCount() = boot
     override fun createHomeStateReader(): HomeStateReader = HomeStateReader { Result.success(home) }
