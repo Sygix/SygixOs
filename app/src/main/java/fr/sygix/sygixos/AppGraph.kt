@@ -19,6 +19,7 @@ import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.data.AccessibilityConnection
 import fr.sygix.sygixos.data.AdbAccessGateway
 import fr.sygix.sygixos.data.AndroidLauncherSystemGateway
+import fr.sygix.sygixos.data.AndroidTvInputs
 import fr.sygix.sygixos.data.AppArtworkSource
 import fr.sygix.sygixos.data.AppCatalogRepository
 import fr.sygix.sygixos.data.ArtworkDatabase
@@ -112,7 +113,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
 
     val sleepControl = SleepControl()
     val tvIntents by lazy { TvIntents(app) }
-    val tvSources by lazy { TvSources(app) { tvIntents.liveTv() != null } }
+    val tvSources by lazy { TvSources(AndroidTvInputs(app), { tvIntents.liveTv() != null }, app.sourceQueries) }
     val remoteActions by lazy {
         RemoteActionRunner(app, launcherIntents, tvIntents, tvSources.state, sleepControl, scope,
             showMessage = { remoteMessages.showMessage(it) }, sourcePanel = { Intent(app, SourcesActivity::class.java) })

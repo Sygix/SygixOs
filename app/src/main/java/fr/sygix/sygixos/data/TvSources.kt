@@ -49,8 +49,6 @@ class TvSources internal constructor(
     private val liveTv: () -> Boolean,
     private val queries: ProviderQueries,
 ) {
-    constructor(context: Context, liveTv: () -> Boolean) : this(AndroidTvInputs(context), liveTv, shared)
-
     internal constructor(inputs: AndroidTvInputs, liveTv: () -> Boolean, queries: ProviderQueries) :
         this(inputs::read, inputs.changes, liveTv, queries)
 
@@ -67,9 +65,9 @@ class TvSources internal constructor(
         }
     }.distinctUntilChanged()
 
-    private companion object {
-        const val READ_LIMIT_MS = 3_000L
-        const val THREADS = 2
+    internal companion object {
+        private const val READ_LIMIT_MS = 3_000L
+        private const val THREADS = 2
         val shared = ProviderQueries(ArtworkScheduler(parallelism = THREADS, capacity = 4, executors = ArtworkExecutors.threads(THREADS)))
     }
 }

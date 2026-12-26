@@ -21,7 +21,9 @@ import fr.sygix.sygixos.data.HomeScreenStateReader
 import fr.sygix.sygixos.data.InstallStatusRouting
 import fr.sygix.sygixos.data.ProgramArtworkInterceptor
 import fr.sygix.sygixos.data.ProgramImageFetcher
+import fr.sygix.sygixos.data.ProviderQueries
 import fr.sygix.sygixos.data.ShizukuApi
+import fr.sygix.sygixos.data.TvSources
 import fr.sygix.sygixos.data.followedSystem
 import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.LauncherSystemStore
@@ -87,6 +89,8 @@ open class SygixOsApp : Application(), ImageLoaderFactory, InstallStatusRouting 
     internal open fun createHomeStateReader(): HomeStateReader = HomeScreenStateReader(this, graph.accessibilityConnection.connected)
 
     internal open fun createShizukuApi(): ShizukuApi = AndroidShizukuApi(this)
+
+    internal open val sourceQueries: ProviderQueries get() = TvSources.shared
 
     internal open fun createLauncherSystemStore(): LauncherSystemStore = graph.launcherPrefs.followedSystem()
 
