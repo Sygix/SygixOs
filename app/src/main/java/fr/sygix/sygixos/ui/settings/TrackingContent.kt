@@ -59,8 +59,7 @@ internal fun TrackingSettingsContent(state: TrackingUiState, viewModel: Tracking
     LaunchedEffect(state.tracking.hasSession, enabled, state.providerSaving) {
         if (enabled && !state.providerSaving) requestAfterFrames { (if (!state.tracking.hasSession && returnToConnect) connectFocus else first).tryRequestFocus() }
     }
-    Column(Modifier.fillMaxWidth().testTag("tracking-settings")) {
-        SettingsHeader(R.string.tracking_title, R.string.tracking_description)
+    SettingsPaneScaffold("tracking-settings", { SettingsHeader(R.string.tracking_title, R.string.tracking_description) }) {
         val provider = TrackingProviderKind.fromId(state.providerId) ?: TrackingProviderKind.BETASERIES
         ChoicePreferenceRow(
             label = stringResource(R.string.tracking_provider),

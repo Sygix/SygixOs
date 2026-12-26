@@ -27,11 +27,16 @@ import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.domain.UpNextController
 import fr.sygix.sygixos.domain.UpNextSource
+import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.UpNextContentType
 import fr.sygix.sygixos.model.UpNextItem
 import fr.sygix.sygixos.model.UpNextPosition
 import fr.sygix.sygixos.model.UpNextSourceEntry
+import fr.sygix.sygixos.ui.settings.LauncherSystemActions
+import fr.sygix.sygixos.ui.settings.LauncherSystemControls
 import fr.sygix.sygixos.ui.settings.SettingsHarness
+import fr.sygix.sygixos.ui.settings.SettingsScreen
+import fr.sygix.sygixos.ui.settings.settingsSections
 import fr.sygix.sygixos.ui.settings.waitForToggle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +99,16 @@ class UpNextSettingsHomeTest : RemoteKeys {
                     LauncherHome(
                         catalog = catalogOf(emptyList(), listOf(app("com.alpha", "Alpha"), app("com.beta", "Beta"))),
                         hero = heroStateOf(emptyList()), onTogglePin = {}, glassBlur = false,
-                        settings = settings, settingsActions = harness.viewModel.actions,
+                        settings = { modifier, onBack ->
+                            SettingsScreen(
+                                settingsSections(
+                                    settings, actions = harness.viewModel.actions,
+                                    homeScreenRows = { enabled -> LauncherSystemControls(LauncherSystemState(), LauncherSystemActions(), enabled) },
+                                ),
+                                modifier, onBack,
+                            )
+                        },
+                        onSettingsOpened = harness.viewModel.actions.onSourcesEntered,
                         upNext = upNext,
                     )
                 }

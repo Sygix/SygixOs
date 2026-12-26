@@ -6,10 +6,8 @@
 package fr.sygix.sygixos.ui.settings
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,7 +21,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.core.designsystem.Dimens
-import fr.sygix.sygixos.core.designsystem.InitialFocus
 import fr.sygix.sygixos.core.designsystem.focusEdges
 import fr.sygix.sygixos.domain.AppLanguage
 import fr.sygix.sygixos.domain.LanguageState
@@ -36,9 +33,12 @@ internal fun LanguageContent(
     onSelect: (AppLanguage?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (focusEnabled) InitialFocus(contentFocus)
-    Column(modifier.fillMaxWidth().testTag("settings-language")) {
-        SettingsHeader(R.string.settings_category_language, R.string.language_description)
+    SettingsPaneScaffold(
+        tag = "settings-language",
+        header = { SettingsHeader(R.string.settings_category_language, R.string.language_description) },
+        modifier = modifier,
+        initialFocus = contentFocus.takeIf { focusEnabled },
+    ) {
         LanguageRow(
             label = stringResource(R.string.language_system),
             detail = state.system?.nativeName ?: stringResource(R.string.language_system_unsupported, AppLanguage.Fallback.nativeName),

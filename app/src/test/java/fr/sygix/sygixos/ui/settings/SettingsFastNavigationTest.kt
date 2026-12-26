@@ -49,8 +49,9 @@ class SettingsFastNavigationTest {
                 MaterialTheme {
                     FastNavigationHost {
                         SettingsScreen(
-                            state = SettingsState(version = "0.1.0"),
-                            actions = SettingsActions(onCategoryEntered = { entered += it }),
+                            settingsSections(SettingsState(version = "0.1.0")).map { section ->
+                                SettingsSection(section.id, section.title, section.available, onEnter = { entered += SettingsCategory.valueOf(section.id) }, content = section.content)
+                            },
                         )
                     }
                 }

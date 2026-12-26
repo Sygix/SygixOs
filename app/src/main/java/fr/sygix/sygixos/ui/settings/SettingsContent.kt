@@ -6,7 +6,6 @@
 package fr.sygix.sygixos.ui.settings
 
 import fr.sygix.sygixos.core.designsystem.FocusText
-import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.focus.focusProperties
@@ -42,7 +41,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -82,8 +80,6 @@ import kotlinx.coroutines.withContext
 
 internal val LocalAppIcons = staticCompositionLocalOf<AppIconCache?> { null }
 
-private const val HeaderItems = 1
-
 internal val RowShape = RoundedCornerShape(Dimens.SettingsRowCorner)
 internal val RowHeight = Dimens.SettingsRowHeight
 internal val RowVerticalPadding = 6.dp
@@ -97,12 +93,6 @@ private const val IconHeightFraction = 0.8f
 @Composable
 internal fun programCountLabel(count: Int): String =
     if (count == 0) stringResource(R.string.sources_program_none) else pluralStringResource(R.plurals.sources_program_count, count, count)
-
-internal suspend fun FocusTargets.revealRow(list: LazyListState, key: String, position: Int): Boolean =
-    position >= 0 && reveal(key) {
-        val index = position + HeaderItems
-        if (list.layoutInfo.visibleItemsInfo.none { it.index == index }) list.scrollToItem(index)
-    }
 
 @Composable
 internal fun SourcesContent(
@@ -121,8 +111,7 @@ internal fun SourcesContent(
         val target = focusedPackage ?: return@LaunchedEffect
         if (focusEnabled) focus.revealRow(listState, target, order.indexOf(target))
     }
-    LazyColumn(state = listState, modifier = modifier.testTag("settings-sources").fillMaxWidth().fillMaxHeight()) {
-        item { SettingsHeader(R.string.settings_category_sources, R.string.sources_description) }
+    SettingsPaneScaffold("settings-sources", { SettingsHeader(R.string.settings_category_sources, R.string.sources_description) }, listState, modifier) {
         items(rows, key = { it.app.packageName }) { row ->
             SourceRowLine(
                 row = row,
@@ -196,8 +185,7 @@ internal fun HiddenContent(
         if (focusEnabled) focus.revealRow(listState, target, entries.indexOfFirst { it.key == target })
     }
     fun onFocused(entry: HiddenEntry) = focused(entry.key)
-    LazyColumn(state = listState, modifier = modifier.testTag("hidden-pane").fillMaxWidth().fillMaxHeight()) {
-        item(key = "header") { SettingsHeader(R.string.settings_category_hidden, R.string.hidden_description) }
+    SettingsPaneScaffold("hidden-pane", { SettingsHeader(R.string.settings_category_hidden, R.string.hidden_description) }, listState, modifier) {
         items(entries, key = { it.key }) { entry ->
             val requester = focus.bind(entry.key, contentFocus.takeIf { entry.key == initialFocus })
             when (entry) {
@@ -247,14 +235,6 @@ internal fun HiddenContent(
             }
         }
     }
-}
-
-@Composable
-internal fun SettingsHeader(@StringRes title: Int, @StringRes description: Int) {
-    Text(stringResource(title), style = MaterialTheme.typography.headlineSmall, color = SygixColors.OnDark)
-    Spacer(Modifier.height(12.dp))
-    Text(stringResource(description), style = MaterialTheme.typography.bodyMedium, color = SygixColors.OnDarkSecondary)
-    Spacer(Modifier.height(Dimens.SettingsHeaderGap))
 }
 
 @Composable

@@ -28,6 +28,7 @@ import fr.sygix.sygixos.core.designsystem.GlassActive
 import fr.sygix.sygixos.model.BootStartState
 import fr.sygix.sygixos.model.SystemControlState
 import fr.sygix.sygixos.ui.settings.SettingsCategory
+import fr.sygix.sygixos.ui.settings.settingsSections
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -95,7 +96,7 @@ class LauncherSettingsTest : RemoteKeys {
         listOf("setting-home-role", "setting-boot-start", "setting-accessibility-home", "onboarding-row-boot").forEach {
             compose.onNodeWithTag(it).assertDoesNotExist()
         }
-        assertEquals(listOf(SettingsCategory.SOURCES, SettingsCategory.HIDDEN, SettingsCategory.HOME_SCREEN, SettingsCategory.TRACKING, SettingsCategory.LANGUAGE, SettingsCategory.ABOUT), SettingsCategory.entries)
+        assertEquals(listOf(SettingsCategory.SOURCES, SettingsCategory.HIDDEN, SettingsCategory.HOME_SCREEN, SettingsCategory.TRACKING, SettingsCategory.LANGUAGE, SettingsCategory.ABOUT).map { it.name }, settingsSections().map { it.id })
     }
 
     @Test

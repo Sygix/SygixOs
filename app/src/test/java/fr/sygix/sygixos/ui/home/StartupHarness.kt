@@ -36,6 +36,8 @@ import fr.sygix.sygixos.data.AppArtworkSource
 import fr.sygix.sygixos.data.MascotAnimationSource
 import fr.sygix.sygixos.domain.StartupGate
 import fr.sygix.sygixos.domain.StartupTimings
+import fr.sygix.sygixos.ui.settings.SettingsScreen
+import fr.sygix.sygixos.ui.settings.settingsSections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -121,6 +123,7 @@ abstract class StartupHostTest(motionScale: Float) : RemoteKeys {
                                 glassBlur = false,
                                 interactive = interactive,
                                 homeHandlesBack = homeHandlesBack,
+                                settings = { modifier, onBack -> SettingsScreen(settingsSections(), modifier, onBack, homeHandlesBack) },
                                 onHeroVisualReady = controller::heroVisualReady,
                             )
                         }

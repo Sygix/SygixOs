@@ -31,6 +31,12 @@ import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.ui.settings.SettingsActions
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.SettingsState
+import fr.sygix.sygixos.ui.settings.HiddenAppsState
+import fr.sygix.sygixos.ui.settings.LauncherSystemControls
+import fr.sygix.sygixos.ui.settings.SettingsScreen
+import fr.sygix.sygixos.ui.settings.TrackingSettingsContent
+import fr.sygix.sygixos.ui.settings.settingsSections
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,7 +76,8 @@ internal fun TestHome(
     initialZone: Zone = Zone.HERO,
     onTogglePin: (TvApp) -> Unit = {},
     onHide: (TvApp) -> Unit = {},
-    settings: SettingsState? = null,
+    settings: SettingsState = SettingsState(),
+    hidden: HiddenAppsState = HiddenAppsState(),
     glassBlur: Boolean = false,
     counts: StateFlow<Map<String, Int>?> = MutableStateFlow(emptyMap()),
     clock: StateFlow<String> = MutableStateFlow("21:47"),
@@ -103,8 +110,19 @@ internal fun TestHome(
                 initialZone = initialZone,
                 glassBlur = glassBlur,
                 onHideApp = onHide,
-                settings = settings,
-                counts = counts,
+                settings = { modifier, onBack ->
+                    SettingsScreen(
+                        settingsSections(
+                            settings, counts.collectAsStateWithLifecycle(), settingsActions, hidden,
+                            homeScreenRows = { enabled -> LauncherSystemControls(launcherState, launcherActions, enabled && !launcherState.guideShown) },
+                            trackingContent = { enabled, focus ->
+                                if (trackingUi != null && trackingViewModel != null) TrackingSettingsContent(trackingUi, trackingViewModel, enabled && !trackingUi.modal, focus)
+                            },
+                        ),
+                        modifier, onBack,
+                    )
+                },
+                onSettingsOpened = settingsActions.onSourcesEntered,
                 clock = clock,
                 updateBadge = updateBadge,
                 onHeroVisualReady = onHeroVisualReady,
@@ -118,7 +136,6 @@ internal fun TestHome(
                 upNext = upNext,
                 onOpenUpNext = onOpenUpNext,
                 onUpNextReturnHandled = onUpNextReturnHandled,
-                settingsActions = settingsActions,
                 trackingViewModel = trackingViewModel,
                 trackingUi = trackingUi,
                 visualMotion = visualMotion,

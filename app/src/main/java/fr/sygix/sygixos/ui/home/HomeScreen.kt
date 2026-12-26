@@ -122,11 +122,11 @@ import fr.sygix.sygixos.domain.UpNextContent
 import fr.sygix.sygixos.tracking.TrackingBubblePlacement
 import fr.sygix.sygixos.ui.hero.AmbientGradient
 import fr.sygix.sygixos.ui.hero.HeroStage
-import fr.sygix.sygixos.ui.settings.SettingsActions
 import fr.sygix.sygixos.ui.settings.LocalAppIcons
-import fr.sygix.sygixos.ui.settings.SettingsCategory
 import fr.sygix.sygixos.ui.settings.SettingsScreen
-import fr.sygix.sygixos.ui.settings.SettingsState
+import fr.sygix.sygixos.ui.settings.TrackingSettingsContent
+import fr.sygix.sygixos.ui.settings.hiddenAppsViewModel
+import fr.sygix.sygixos.ui.settings.settingsSections
 import fr.sygix.sygixos.ui.settings.settingsViewModel
 import fr.sygix.sygixos.ui.sygixViewModel
 import fr.sygix.sygixos.model.LauncherSystemState
@@ -138,12 +138,13 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
     val state by viewModel.state.collectAsStateWithLifecycle()
     val startup by viewModel.startup.collectAsStateWithLifecycle()
     val launcherState = launcher?.state?.collectAsStateWithLifecycle()?.value ?: LauncherSystemState()
+    val launcherActions = launcher?.actions ?: LauncherSystemActions()
     LaunchedEffect(startup) { if (startup == StartupPhase.Done) launcher?.onStartupFinished() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.heroUpdates.collect() } }
     val context = LocalContext.current
     val settingsViewModel = sygixViewModel(::settingsViewModel)
-    val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
+    val hiddenAppsViewModel = sygixViewModel(::hiddenAppsViewModel)
     val trackingViewModel = viewModel.tracking?.let { runtime ->
         sygixViewModel { fr.sygix.sygixos.tracking.TrackingViewModel(runtime, viewModel::removeUpNext) }
     }
@@ -183,9 +184,27 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
                 onMoveInGrid = viewModel::moveInGrid,
                 onRestoreOrder = viewModel::setGridOrder,
                 onHideApp = viewModel::hideApp,
-                settings = settingsState,
-                counts = settingsViewModel.counts,
-                settingsActions = settingsViewModel.actions,
+                settings = { modifier, onBack ->
+                    val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
+                    val hiddenAppsState by hiddenAppsViewModel.state.collectAsStateWithLifecycle()
+                    SettingsScreen(
+                        sections = settingsSections(
+                            state = settingsState,
+                            counts = settingsViewModel.counts.collectAsStateWithLifecycle(),
+                            actions = settingsViewModel.actions,
+                            hidden = hiddenAppsState,
+                            hiddenActions = hiddenAppsViewModel.actions,
+                            homeScreenRows = { enabled -> LauncherSystemControls(launcherState, launcherActions, enabled && !launcherState.guideShown) },
+                            trackingContent = { enabled, focus ->
+                                if (trackingUi != null) TrackingSettingsContent(trackingUi, trackingViewModel, enabled && !trackingUi.modal, focus)
+                            },
+                        ),
+                        modifier = modifier,
+                        onBack = onBack,
+                        homeHandlesBack = homeHandlesBack,
+                    )
+                },
+                onSettingsOpened = settingsViewModel.actions.onSourcesEntered,
                 glassBlur = glassBlur,
                 clock = viewModel.clock,
                 updateBadge = viewModel.updateBadge,
@@ -195,7 +214,7 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
                 onHeroDisplayed = viewModel::onHeroDisplayed,
                 gridReady = startup == StartupPhase.Done,
                 launcherState = launcherState,
-                launcherActions = launcher?.actions ?: LauncherSystemActions(),
+                launcherActions = launcherActions,
                 trackingViewModel = trackingViewModel,
                 trackingUi = trackingUi,
                 visualMotion = visualMotion,
@@ -365,9 +384,8 @@ internal fun LauncherHome(
     onMoveInGrid: (TvApp, Int) -> Unit = { _, _ -> },
     onRestoreOrder: (List<String>) -> Unit = {},
     onHideApp: (TvApp) -> Unit = {},
-    settings: SettingsState? = null,
-    counts: StateFlow<Map<String, Int>?> = remember { MutableStateFlow(emptyMap()) },
-    settingsActions: SettingsActions = SettingsActions(),
+    settings: @Composable (modifier: Modifier, onBack: () -> Unit) -> Unit = { _, _ -> },
+    onSettingsOpened: () -> Unit = {},
     initialZone: Zone = Zone.HERO,
     glassBlur: Boolean = true,
     clock: StateFlow<String> = remember { MutableStateFlow("") },
@@ -586,7 +604,7 @@ internal fun LauncherHome(
                                 gearFocus = gearFocus,
                                 onGearFocused = { gearFocused = it },
                                 onOpenSettings = {
-                                    settingsActions.onCategoryEntered(SettingsCategory.Initial)
+                                    onSettingsOpened()
                                     settingsOpen = true
                                 },
                                 modifier = Modifier
@@ -672,18 +690,7 @@ internal fun LauncherHome(
         }
         val overlayHaze = (if (settingsOpen) settingsHaze else haze).takeIf { glassBlur }
         if (settingsOpen) CompositionLocalProvider(LocalHazeState provides overlayHaze) {
-            SettingsScreen(
-                state = settings ?: SettingsState(),
-                modifier = Modifier.hazeSource(settingsHaze),
-                counts = counts.collectAsStateWithLifecycle(),
-                actions = settingsActions,
-                onBack = { settingsOpen = false },
-                homeHandlesBack = homeHandlesBack,
-                homeScreenRows = { enabled -> LauncherSystemControls(launcherState, launcherActions, enabled && !launcherOverlay) },
-                trackingContent = { enabled, focus ->
-                    if (trackingUi != null && trackingViewModel != null) fr.sygix.sygixos.ui.settings.TrackingSettingsContent(trackingUi, trackingViewModel, enabled && !trackingUi.modal, focus)
-                },
-            )
+            settings(Modifier.hazeSource(settingsHaze)) { settingsOpen = false }
         }
         menuItem?.let { item ->
             UpNextContextMenu(

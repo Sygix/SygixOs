@@ -13,7 +13,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.*
 import fr.sygix.sygixos.R
@@ -37,8 +36,7 @@ internal fun HomeScreenContent(
     additionalRows: @Composable ColumnScope.(focusEnabled: Boolean) -> Unit = {},
 ) {
     var choosing by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().testTag("settings-home-screen")) {
-        SettingsHeader(R.string.settings_category_home_screen, R.string.home_screen_description)
+    SettingsPaneScaffold("settings-home-screen", { SettingsHeader(R.string.settings_category_home_screen, R.string.home_screen_description) }, modifier) {
         SwitchPreferenceRow(
             label = stringResource(R.string.upnext_visible),
             checked = visible,

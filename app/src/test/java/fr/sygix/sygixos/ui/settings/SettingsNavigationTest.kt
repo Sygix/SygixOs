@@ -74,13 +74,12 @@ class SettingsNavigationTest : RemoteKeys {
                 MaterialTheme {
                     CompositionLocalProvider(LocalAppIcons provides icons) {
                         SettingsScreen(
-                            state = SettingsState(
-                                sources = sources,
-                                hiddenRows = hidden.map { HiddenRow(app = it, hidden = true, hiddenAt = null) },
-                                version = "0.1.0",
+                            sections = settingsSections(
+                                state = SettingsState(sources = sources, version = "0.1.0"),
+                                counts = mutableStateOf(counts),
+                                actions = SettingsActions(onToggleSource = { toggled.add(it) }),
+                                hidden = HiddenAppsState(rows = hidden.map { HiddenRow(app = it, hidden = true, hiddenAt = null) }),
                             ),
-                            counts = mutableStateOf(counts),
-                            actions = SettingsActions(onToggleSource = { toggled.add(it) }),
                             onBack = onBack,
                         )
                     }
