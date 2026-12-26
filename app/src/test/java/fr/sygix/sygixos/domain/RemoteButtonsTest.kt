@@ -87,6 +87,16 @@ class RemoteButtonsTest {
     }
 
     @Test
+    fun `only an added key that leaves the list can be removed`() = runTest {
+        choices.value = mapOf(addedKey to player, guideKey to player, netflixKey to player)
+        start()
+        fun removable() = buttons.state.value?.buttons?.filterValues { it.removable }?.keys
+        assertEquals(setOf(addedKey), removable())
+        change(stockHome, PackageState.ACTIVE)
+        assertEquals(setOf(addedKey, netflixKey), removable())
+    }
+
+    @Test
     fun `a missing target gives the default back, and the choice again when it returns`() = runTest {
         choices.value = mapOf(netflixKey to player, addedKey to player)
         start()

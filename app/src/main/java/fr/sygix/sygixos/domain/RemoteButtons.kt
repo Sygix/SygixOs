@@ -124,7 +124,9 @@ class RemoteButtons(
     }
 
     private fun listed(entry: Map.Entry<RemoteKey, Resolved>): Boolean =
-        entry.key in firmwareKeys || entry.key in stored.orEmpty() || entry.value.button.origin !is KeyOrigin.Original
+        entry.key in stored.orEmpty() || listedByDefault(entry.key, entry.value.button.origin)
+
+    private fun listedByDefault(key: RemoteKey, origin: KeyOrigin) = key in firmwareKeys || origin !is KeyOrigin.Original
 
     private fun resolve(key: RemoteKey): Resolved {
         usedPackages.clear()
@@ -136,7 +138,7 @@ class RemoteButtons(
             origin = origin,
             decision = resolver.decide(choice, origin),
             targetMissing = choice != null && !canRun(choice),
-            removable = key in stored.orEmpty() && key !in firmwareKeys,
+            removable = key in stored.orEmpty() && !listedByDefault(key, origin),
         )
         return Resolved(button, usedPackages.toSet(), usedTargets.toSet())
     }
