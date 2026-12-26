@@ -35,9 +35,8 @@ internal class TileFocus : FocusTargets() {
     fun gridEntry(sections: GridSections): String? = FocusFallback.gridEntry(sections, focusedApp, focusedIndex, card)
 
     fun track(sections: GridSections) {
-        val tracked = FocusFallback.track(sections.upNextKeys, focusedApp, card)
-        if (tracked == card || tracked == null) return
-        card = tracked
-        focusedIndex = sections.cardOrderIndex(tracked.index)
+        val index = sections.focusOrder.indexOf(focusedApp)
+        if (index >= 0) focusedIndex = index
+        card = FocusFallback.track(sections.upNextKeys, focusedApp, card)
     }
 }

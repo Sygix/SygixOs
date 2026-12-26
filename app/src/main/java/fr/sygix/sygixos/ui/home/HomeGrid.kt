@@ -135,7 +135,7 @@ internal fun HomeGrid(
     val entry = remember(returnEntry, sections) { derivedStateOf { returnEntry ?: focus.gridEntry(sections) } }
     val upNextEntry = remember(entry, sections) { derivedStateOf { entry.value?.takeIf { it in sections.upNextKeys || it == GridSections.ERROR_KEY } } }
     val navigation = LocalFastNavigation.current
-    LaunchedEffect(sections.upNextKeys) { focus.track(sections) }
+    LaunchedEffect(sections.focusOrder) { focus.track(sections) }
     var shelf by remember { mutableStateOf<Shelf?>(null) }
 
     val programs by rememberUpdatedState(shelfPrograms)

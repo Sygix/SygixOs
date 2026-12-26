@@ -96,6 +96,18 @@ class CatalogUpdateFocusTest : RemoteKeys {
     }
 
     @Test
+    fun `an app that arrived before the focused one does not shift the focus when that one leaves`() {
+        setContent(Zone.GRID)
+        press(Key.DirectionRight)
+        compose.runOnIdle { catalog = catalog.copy(grid = listOf(app("com.new", "Aaa")) + catalog.grid) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("app-tile-com.b").assertIsFocused()
+        compose.runOnIdle { catalog = catalog.withoutGrid("com.b") }
+        compose.waitForIdle()
+        compose.onNodeWithTag("app-tile-com.c").assertIsFocused()
+    }
+
+    @Test
     fun `hiding the only grid app returns the focus to the hero and back still works`() {
         catalog = catalogOf(dock = listOf(app("com.d1", "Dock 1")), grid = listOf(app("com.a", "Alpha")))
         setContent(Zone.GRID)
