@@ -9,6 +9,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.database.SQLException
+import android.hardware.input.InputManager
+import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -27,6 +29,7 @@ import fr.sygix.sygixos.data.ConnectivityNetworkStatus
 import fr.sygix.sygixos.data.ContextSystemScreenLauncher
 import fr.sygix.sygixos.data.DadbLocalTransport
 import fr.sygix.sygixos.data.DefaultLauncherPrefs
+import fr.sygix.sygixos.data.FirmwareKeyTable
 import fr.sygix.sygixos.data.ForegroundTracker
 import fr.sygix.sygixos.data.GitHubReleaseSource
 import fr.sygix.sygixos.data.HeroVideoCache
@@ -36,12 +39,16 @@ import fr.sygix.sygixos.data.InstallStatusRouter
 import fr.sygix.sygixos.data.InstalledAppsSource
 import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.data.LauncherSystemIntents
+import fr.sygix.sygixos.data.OtherKeyApps
 import fr.sygix.sygixos.data.PackageChanges
 import fr.sygix.sygixos.data.PackageManagerApkInspector
+import fr.sygix.sygixos.data.PackageStates
 import fr.sygix.sygixos.data.PrivilegedShell
 import fr.sygix.sygixos.data.ProgramImageReader
 import fr.sygix.sygixos.data.RawMascotAnimationSource
 import fr.sygix.sygixos.data.RemoteActionRunner
+import fr.sygix.sygixos.data.RemoteButtonStore
+import fr.sygix.sygixos.data.RemoteKeysLink
 import fr.sygix.sygixos.data.ShizukuTsuyuLink
 import fr.sygix.sygixos.data.SleepControl
 import fr.sygix.sygixos.data.SwitchingAccess
@@ -57,11 +64,17 @@ import fr.sygix.sygixos.data.UpdateInstaller
 import fr.sygix.sygixos.data.UpdatePrefs
 import fr.sygix.sygixos.data.UpdateRelaunchReceiver
 import fr.sygix.sygixos.data.UpdateRepository
+import fr.sygix.sygixos.data.broadcasts
+import fr.sygix.sygixos.data.gamepads
 import fr.sygix.sygixos.domain.AccessibilityCheck
 import fr.sygix.sygixos.domain.BootStartDispatcher
 import fr.sygix.sygixos.domain.DefaultLauncherController
 import fr.sygix.sygixos.domain.HeroSessionOrder
 import fr.sygix.sygixos.domain.ImageBounds
+import fr.sygix.sygixos.domain.KeyCapture
+import fr.sygix.sygixos.domain.KnownKeys
+import fr.sygix.sygixos.domain.RemoteButtons
+import fr.sygix.sygixos.domain.RemoteKeys
 import fr.sygix.sygixos.domain.StartupSession
 import fr.sygix.sygixos.domain.TsuyuPackage
 import fr.sygix.sygixos.domain.TsuyuSupport
@@ -73,7 +86,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 
@@ -200,8 +220,53 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     private val shizukuApi by lazy { AndroidShizukuApi(app) }
     private val tsuyuLink by lazy { ShizukuTsuyuLink(shizukuApi, app.packageManager, ::launchFromForeground) }
     private val privilegedAccess by lazy { SwitchingAccess(tsuyuLink, TsuyuAccess(shizukuApi), AdbAccessGateway.create(app)) }
+    val remoteButtonStore by lazy { RemoteButtonStore.open(app) }
+    val otherKeyApps by lazy { OtherKeyApps(app).apps.stateIn(scope, SharingStarted.Eagerly, null) }
+    val remoteButtons by lazy {
+        RemoteButtons(
+            firmware = FirmwareKeyTable(app.resources)::read,
+            knownKeys = KnownKeys.forBrand(Build.BRAND, Build.MANUFACTURER),
+            choices = remoteButtonStore.readable,
+            otherKeyApp = otherKeyApps.filterNotNull().map { it.isNotEmpty() },
+            packageChanges = packageChanges.events,
+            packageState = PackageStates(app.packageManager)::read,
+            actions = remoteActions,
+        ).also { it.start(scope, Dispatchers.IO.limitedParallelism(1)) }
+    }
+    val remoteKeysLink by lazy { RemoteKeysLink(shizukuApi) }
+    val keyCapture by lazy {
+        KeyCapture(
+            scope = scope,
+            now = SystemClock::uptimeMillis,
+            active = foregroundTracker.active,
+            connected = accessibilityConnection.connected,
+            volumeChanges = app.broadcasts("android.media.VOLUME_CHANGED_ACTION"),
+        )
+    }
+    val remoteKeys by lazy {
+        RemoteKeys(
+            scope = scope,
+            now = SystemClock::uptimeMillis,
+            buttons = remoteButtons.state,
+            helper = remoteKeysLink,
+            gamepads = app.getSystemService(InputManager::class.java).gamepads().stateIn(scope, SharingStarted.Eagerly, emptySet()),
+            foreground = foregroundTracker.foreground,
+            capture = keyCapture,
+            homeChanges = merge(
+                packageChanges.events.map { },
+                app.broadcasts(Intent.ACTION_SCREEN_ON),
+                foregroundTracker.foreground.filter { it }.map { },
+            ),
+            effectiveHome = { homeStateReader.read().getOrNull()?.effective },
+            openHome = { wasForeground -> app.startActivity(launcherIntents.home(wasForeground)) },
+            perform = { action -> scope.launch { remoteActions.run(action) } },
+            signalNoEffect = { Toast.makeText(app, R.string.remote_key_without_effect, Toast.LENGTH_LONG).show() },
+        )
+    }
+
+    private val homeStateReader by lazy { app.createHomeStateReader() }
     val defaultLauncherController by lazy {
-        val reader = app.createHomeStateReader()
+        val reader = homeStateReader
         val access = privilegedAccess
         val store = DefaultLauncherPrefs(app)
         val operations = PrivilegedShell(

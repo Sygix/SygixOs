@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_accessibility_label">Retour Home vers SygixOs</string>
-    <string name="home_accessibility_description">Ramène SygixOs à chaque appui sur la touche Home, à la place de l’accueil de la TV. Le service ne lit que la touche Home, jamais le contenu des écrans, et ne conserve aucune donnée. Il est facultatif et peut être désactivé dans ces réglages ; la touche Home retrouve alors son comportement habituel.</string>
+    <string name="home_accessibility_label">Touches de la télécommande pour SygixOs</string>
+    <string name="home_accessibility_description">Ouvre SygixOs avec la touche Home et donne aux touches de la télécommande les actions choisies dans SygixOs. Le service ne reçoit que les touches, jamais le contenu des écrans, et n’enregistre aucun appui. Il est facultatif et peut être désactivé dans ces réglages ; chaque touche retrouve alors son comportement habituel.</string>
+    <string name="remote_key_without_effect">Cette touche n’a plus d’effet. Réglez-la dans Réglages › Télécommande.</string>
     <string name="launcher_system_group">Launcher système</string>
     <string name="launcher_guide_row">Configurer SygixOs comme launcher principal</string>
 </resources>

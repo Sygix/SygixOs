@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_accessibility_label">Home-Taste öffnet SygixOs</string>
-    <string name="home_accessibility_description">Bringt dich bei jedem Druck auf die Home-Taste zu SygixOs statt zum Startbildschirm des Fernsehers. Der Dienst liest nur die Home-Taste, nie Bildschirminhalte, und speichert keine Daten. Er ist optional und lässt sich in diesen Einstellungen deaktivieren; die Home-Taste funktioniert dann wieder wie gewohnt.</string>
+    <string name="home_accessibility_label">Fernbedienungstasten für SygixOs</string>
+    <string name="home_accessibility_description">Öffnet SygixOs mit der Home-Taste und gibt den Tasten der Fernbedienung die Aktionen, die du in SygixOs auswählst. Der Dienst empfängt nur Tastendrücke, nie Bildschirminhalte, und speichert keinen davon. Er ist optional und lässt sich in diesen Einstellungen deaktivieren; jede Taste funktioniert dann wieder wie gewohnt.</string>
+    <string name="remote_key_without_effect">Diese Taste hat keine Funktion mehr. Lege sie unter Einstellungen › Fernbedienung fest.</string>
     <string name="launcher_system_group">System-Launcher</string>
     <string name="launcher_guide_row">SygixOs als Haupt-Launcher einrichten</string>
 </resources>

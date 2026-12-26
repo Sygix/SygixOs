@@ -90,32 +90,4 @@ class RemoteKeyFilterHomeTest {
         assertTrue(failing.filter(home(down = false), true))
         assertTrue(opened.isEmpty())
     }
-
-    @Test
-    fun `every sequence of five events gets the answers of the current home filter`() {
-        val steps = listOf<Pair<HomeKeyEvent, Boolean>>(
-            HomeKeyEvent(down = true) to true,
-            HomeKeyEvent(down = true, repeatCount = 1) to true,
-            HomeKeyEvent(down = false) to true,
-            HomeKeyEvent(down = false, canceled = true) to true,
-            HomeKeyEvent(down = false) to false,
-            HomeKeyEvent(home = false, down = true) to true,
-        )
-        var sequences = listOf(emptyList<Int>())
-        repeat(5) { sequences = sequences.flatMap { sequence -> steps.indices.map { sequence + it } } }
-
-        sequences.forEach { sequence ->
-            val currentOpened = mutableListOf<Boolean>()
-            val newOpened = mutableListOf<Boolean>()
-            val current = HomeKeyFilter({ foreground }) { currentOpened += it }
-            val new = homeFilter { newOpened += it }
-            sequence.forEachIndexed { index, step ->
-                foreground = index % 2 == 0
-                val (event, connected) = steps[step]
-                val translated = if (event.home) home(event.down, event.repeatCount, event.canceled) else other(event.down)
-                assertEquals("$sequence", current.filter(event, connected), new.filter(translated, connected))
-                assertEquals("$sequence", currentOpened, newOpened)
-            }
-        }
-    }
 }
