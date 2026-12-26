@@ -6,13 +6,10 @@
 package fr.sygix.sygixos.ui.home
 
 import fr.sygix.sygixos.core.designsystem.FocusText
-import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,12 +17,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -39,22 +34,19 @@ import fr.sygix.sygixos.domain.PinState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.sygix.sygixos.core.designsystem.Dimens
-import fr.sygix.sygixos.core.designsystem.GlassLook
-import fr.sygix.sygixos.core.designsystem.GlassSurface
+import fr.sygix.sygixos.core.designsystem.InitialFocus
+import fr.sygix.sygixos.core.designsystem.MenuPanel
 import fr.sygix.sygixos.core.designsystem.SygixColors
 import fr.sygix.sygixos.core.designsystem.TextStyles
 import fr.sygix.sygixos.core.designsystem.rememberPillPaint
 import fr.sygix.sygixos.core.designsystem.focusPill
-import fr.sygix.sygixos.core.designsystem.tryRequestFocus
 import fr.sygix.sygixos.core.designsystem.tvClickable
 import fr.sygix.sygixos.core.designsystem.tvFocusable
 import fr.sygix.sygixos.model.TvApp
 
 private val HeaderGap = 10.dp
 private val MenuThumbnailShape = RoundedCornerShape(Dimens.MenuThumbnailCorner)
-private val MenuShape = RoundedCornerShape(Dimens.MenuCorner)
 private val PillShape = RoundedCornerShape(Dimens.PillCorner)
-private val ActionGap = 4.dp
 private val UnavailablePadding = 4.dp
 
 @Composable
@@ -67,11 +59,8 @@ internal fun AppContextMenu(
     onMove: (() -> Unit)? = null,
 ) {
     val firstFocus = remember { FocusRequester() }
-    LaunchedEffect(app.packageName) {
-        withFrameNanos { }
-        firstFocus.tryRequestFocus()
-    }
-    ContextMenuPanel(modifier.testTag("app-menu")) {
+    InitialFocus(firstFocus, app.packageName)
+    MenuPanel(modifier.testTag("app-menu")) {
         MenuHeader(app)
         MenuAction(
             text = stringResource(if (pinState == PinState.PINNED) R.string.menu_unpin else R.string.menu_pin),
@@ -80,34 +69,6 @@ internal fun AppContextMenu(
         )
         if (onMove != null) MenuAction(text = stringResource(R.string.menu_move), action = "move", onClick = onMove)
         MenuAction(text = stringResource(R.string.menu_hide), action = "hide", onClick = onHide)
-    }
-}
-
-@Composable
-internal fun ContextMenuPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    var shadow by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; shadow = true }
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(SygixColors.Scrim),
-        contentAlignment = Alignment.Center,
-    ) {
-        GlassSurface(
-            modifier = Modifier.testTag("menu-glass").width(Dimens.MenuWidth),
-            shape = MenuShape,
-            look = GlassLook.Menu,
-            shadow = shadow,
-        ) {
-            Column(
-                Modifier
-                    .padding(Dimens.MenuPadding)
-                    .focusGroup(),
-                verticalArrangement = Arrangement.spacedBy(ActionGap),
-            ) {
-                content()
-            }
-        }
     }
 }
 

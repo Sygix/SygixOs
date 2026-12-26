@@ -33,8 +33,8 @@ import fr.sygix.sygixos.model.UpNextSourceEntry
 @Composable
 internal fun UpNextContextMenu(item: UpNextItem, onOpen: (UpNextSourceEntry) -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier, onAddToTracking: (() -> Unit)? = null) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(item.key) { withFrameNanos { }; first.tryRequestFocus() }
-    ContextMenuPanel(modifier.testTag("upnext-menu")) {
+    InitialFocus(first, item.key)
+    MenuPanel(modifier.testTag("upnext-menu")) {
         UpNextMenuHeader(item, stringResource(R.string.upnext_open_with))
         item.sources.distinctBy { it.packageName }.forEachIndexed { index, entry ->
             key(entry.packageName) {

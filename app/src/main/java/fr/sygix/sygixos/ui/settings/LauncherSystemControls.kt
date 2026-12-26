@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,7 +37,7 @@ import androidx.compose.ui.res.stringResource
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.TextStyles
-import fr.sygix.sygixos.core.designsystem.tryRequestFocus
+import fr.sygix.sygixos.core.designsystem.requestAfterFrames
 import fr.sygix.sygixos.model.LauncherSystemState
 
 class LauncherSystemActions(
@@ -69,8 +68,7 @@ internal fun ColumnScope.LauncherSystemControls(
     LaunchedEffect(state.settingsFocus, focusEnabled) {
         if (handled == state.settingsFocus || !focusEnabled) return@LaunchedEffect
         handled = state.settingsFocus
-        withFrameNanos { }
-        requester.tryRequestFocus()
+        requester.requestAfterFrames()
     }
     val tag = "setting-launcher-guide"
     PreferenceRow(

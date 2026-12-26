@@ -40,15 +40,12 @@ internal fun DefaultLauncherPanel(state: LauncherSystemState, actions: LauncherS
     val currentView by rememberUpdatedState(view)
     val returnFocus = p7.focusTarget ?: view.initialFocus
     LaunchedEffect(view.tag, p7.focusVersion) {
-        withFrameNanos { }
-        val target = returnFocus?.takeIf { it in currentTargets } ?: currentView.initialFocus ?: "setup-progress-focus"
-        requester(target).tryRequestFocus()
+        requestAfterFrames { requester(returnFocus?.takeIf { it in currentTargets } ?: currentView.initialFocus ?: "setup-progress-focus").tryRequestFocus() }
     }
     val manualReturn = state.focusReturn?.takeIf { !state.systemPending }
     LaunchedEffect(manualReturn) {
         if (manualReturn == null) return@LaunchedEffect
-        withFrameNanos { }
-        currentView.initialFocus?.let { requester(it).tryRequestFocus() }
+        requestAfterFrames { currentView.initialFocus?.let { requester(it).tryRequestFocus() } == true }
         actions.focusReturned()
     }
     val navigation = Modifier.onPreviewKeyEvent { event ->

@@ -47,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -105,6 +104,7 @@ import fr.sygix.sygixos.core.designsystem.GlassBackdrop
 import fr.sygix.sygixos.core.designsystem.LocalGlassBackdrop
 import fr.sygix.sygixos.core.designsystem.LocalHazeState
 import fr.sygix.sygixos.core.designsystem.Motion
+import fr.sygix.sygixos.core.designsystem.requestAfterFrames
 import fr.sygix.sygixos.core.designsystem.tryRequestFocus
 import fr.sygix.sygixos.core.designsystem.tvClickable
 import fr.sygix.sygixos.data.Catalog
@@ -411,7 +411,7 @@ internal fun LauncherHome(
     val menuOpen = menuApp != null || menuItem != null || trackingUi?.modal == true
     LaunchedEffect(trackingUi?.modal) {
         if (trackingUi?.modal != true && trackingReturnGear) {
-            trackingReturnGear = false; gearFocused = true; withFrameNanos { }; gearFocus.tryRequestFocus()
+            trackingReturnGear = false; gearFocused = true; gearFocus.requestAfterFrames()
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -437,8 +437,7 @@ internal fun LauncherHome(
         movingApp = null
         gearFocused = false
         zone = Zone.HERO
-        withFrameNanos { }
-        heroFocus.tryRequestFocus()
+        heroFocus.requestAfterFrames()
     }
 
     LaunchedEffect(dockAvailable) {
@@ -454,11 +453,7 @@ internal fun LauncherHome(
             Zone.DOCK -> dockFocus
             Zone.GRID -> gridFocus
         }
-        withFrameNanos { }
-        if (!target.tryRequestFocus()) {
-            withFrameNanos { }
-            target.tryRequestFocus()
-        }
+        target.requestAfterFrames(2)
     }
 
     val heroVisible = zone != Zone.GRID
