@@ -61,6 +61,7 @@ import androidx.compose.ui.zIndex
 import fr.sygix.sygixos.core.designsystem.tvClickable
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.core.designsystem.tryRequestFocus
+import fr.sygix.sygixos.ui.search.rememberDictation
 
 enum class SettingsPane { CATEGORIES, CONTENT }
 
@@ -77,6 +78,7 @@ fun SettingsScreen(
     val contentFocus = remember { FocusRequester() }
     val contentListState = remember(categoryIndex) { LazyListState() }
     val search = remember(categoryIndex) { SearchState() }
+    val dictation = rememberDictation(search)
     val scope = rememberCoroutineScope()
     val section = sections[categoryIndex]
     val navigation = LocalFastNavigation.current
@@ -128,6 +130,7 @@ fun SettingsScreen(
         when (pane) {
             SettingsPane.CATEGORIES -> categoryFocusers[categoryIndex].tryRequestFocus()
             SettingsPane.CONTENT -> {
+                if (dictation?.onMic == true) return@LaunchedEffect
                 contentListState.scrollToItem(0)
                 if (!contentFocus.tryRequestFocus()) pane = SettingsPane.CATEGORIES
             }
@@ -140,6 +143,10 @@ fun SettingsScreen(
             .fillMaxSize()
             .zIndex(20f)
             .onPreviewKeyEvent { e ->
+                if (dictation?.onKey(e) == true) {
+                    pane = SettingsPane.CONTENT
+                    return@onPreviewKeyEvent true
+                }
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
                     Key.DirectionUp, Key.DirectionDown -> if (pane == SettingsPane.CATEGORIES) {
@@ -149,9 +156,9 @@ fun SettingsScreen(
                         false
                     }
                     Key.DirectionRight -> if (pane == SettingsPane.CATEGORIES) { enterContent(); true } else false
-                    Key.DirectionLeft -> if (pane == SettingsPane.CONTENT) { pane = SettingsPane.CATEGORIES; true } else false
+                    Key.DirectionLeft -> if (pane == SettingsPane.CONTENT && dictation?.onMic != true) { pane = SettingsPane.CATEGORIES; true } else false
                     Key.Back -> when {
-                        clearSearch() -> true
+                        dictation?.stop() == true || clearSearch() -> true
                         homeHandlesBack -> { onBack(); true }
                         else -> false
                     }
@@ -190,7 +197,7 @@ fun SettingsScreen(
                 }
             }
             Box(Modifier.weight(1f).fillMaxHeight().padding(start = PaneGap, end = ContentEnd, top = PaneMargin)) {
-                key(section.id) { section.content(SettingsPaneState(pane == SettingsPane.CONTENT, contentFocus, contentListState, search)) }
+                key(section.id) { section.content(SettingsPaneState(pane == SettingsPane.CONTENT, contentFocus, contentListState, search, dictation)) }
             }
         }
     }

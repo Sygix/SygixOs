@@ -31,22 +31,26 @@ internal val LocalVoiceInput = staticCompositionLocalOf<VoiceInput?> { null }
 @Composable
 internal fun rememberDictation(search: SearchState): Dictation? {
     val voice = LocalVoiceInput.current
-    return remember(voice, search) { voice?.takeIf(VoiceInput::available)?.let { Dictation(it, search) } }
+    val usable = remember(voice) { voice?.takeIf(VoiceInput::available) }
+    return remember(usable, search) { usable?.let { Dictation(it, search) } }
 }
 
 @Stable
-internal class Dictation(private val voice: VoiceInput, private val search: SearchState) {
+class Dictation internal constructor(private val voice: VoiceInput, private val search: SearchState) {
     val mic = FocusRequester()
     var state by mutableStateOf<VoiceState>(VoiceState.Ended())
         private set
     var wanted by mutableStateOf(false)
         private set
+    var onMic by mutableStateOf(false)
+        internal set
     private var keyTaken = false
 
     val listening: Boolean get() = state !is VoiceState.Ended
 
     fun toggle(): Boolean {
         if (stop()) return true
+        wanted = true
         wanted = mic.tryRequestFocus()
         return wanted
     }

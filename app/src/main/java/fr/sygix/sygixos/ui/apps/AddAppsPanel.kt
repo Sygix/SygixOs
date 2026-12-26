@@ -44,6 +44,7 @@ import fr.sygix.sygixos.domain.AppSearch
 import fr.sygix.sygixos.domain.alphabetical
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.ui.home.TileFocus
+import fr.sygix.sygixos.ui.search.Dictation
 import fr.sygix.sygixos.ui.search.DictationField
 import fr.sygix.sygixos.ui.search.dictationKeys
 import fr.sygix.sygixos.ui.search.rememberDictation
@@ -68,20 +69,19 @@ internal fun AddAppsPanel(
     val search = remember { SearchState() }
     val dictation = if (searchable) rememberDictation(search) else null
     var onField by remember { mutableStateOf(false) }
-    var onMic by remember { mutableStateOf(false) }
     val found = remember(apps, search.text) { AppSearch(search.text).let { wanted -> apps.filter { wanted.matches(it.label) } } }
     TvDialog("add-app-panel", { if (!(dictation?.onBack() ?: search.onBack())) onClose() }, Dimens.OnboardingWidth, Dimens.OnboardingCorner, Modifier.dictationKeys(dictation)) {
         PanelHeader("add-app", stringResource(R.string.add_app_title), stringResource(R.string.add_app_description))
-        if (searchable) DictationField(search, dictation, stringResource(R.string.search_apps), onFieldFocused = { onField = it }, onMicFocused = { onMic = it })
-        AppsToAdd(found, failed, onAdd, search, onField || onMic, if (searchable) Modifier.height(ListHeight) else Modifier.heightIn(max = ListHeight))
-        PanelFooter("add-app", stringResource(help(onField, onMic, search.text.isNotEmpty(), dictation?.listening == true)), hintTag = "add-app-help")
+        if (searchable) DictationField(search, dictation, stringResource(R.string.search_apps), onFieldFocused = { onField = it })
+        AppsToAdd(found, failed, onAdd, search, onField || dictation?.onMic == true, if (searchable) Modifier.height(ListHeight) else Modifier.heightIn(max = ListHeight))
+        PanelFooter("add-app", stringResource(help(onField, dictation, search.text.isNotEmpty())), hintTag = "add-app-help")
     }
 }
 
 @StringRes
-private fun help(onField: Boolean, onMic: Boolean, searched: Boolean, listening: Boolean): Int = when {
-    listening -> R.string.dictation_help_stop
-    onMic -> if (searched) R.string.dictation_help_clear else R.string.dictation_help_close
+private fun help(onField: Boolean, dictation: Dictation?, searched: Boolean): Int = when {
+    dictation?.listening == true -> R.string.dictation_help_stop
+    dictation?.onMic == true -> if (searched) R.string.dictation_help_clear else R.string.dictation_help_close
     onField -> if (searched) R.string.search_help_write_clear else R.string.search_help_write_close
     else -> if (searched) R.string.search_help_add_clear else R.string.add_app_help
 }

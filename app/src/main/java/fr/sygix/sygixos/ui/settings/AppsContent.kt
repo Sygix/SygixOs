@@ -21,13 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.core.designsystem.FocusTargets
-import fr.sygix.sygixos.core.designsystem.SearchField
 import fr.sygix.sygixos.core.designsystem.SearchNoResult
 import fr.sygix.sygixos.core.designsystem.SearchState
 import fr.sygix.sygixos.core.designsystem.SygixColors
@@ -37,6 +35,8 @@ import fr.sygix.sygixos.domain.AppCatalog
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.ui.apps.AddAppsState
 import fr.sygix.sygixos.ui.home.AppMenu
+import fr.sygix.sygixos.ui.search.Dictation
+import fr.sygix.sygixos.ui.search.DictationField
 
 @Composable
 internal fun AppsContent(
@@ -74,6 +74,7 @@ internal fun AppsContent(
                 AppsEntryLine(
                     entry = entry,
                     search = pane.search,
+                    dictation = pane.dictation,
                     actions = actions,
                     onAdd = onAdd,
                     onMenu = { menu = it },
@@ -83,6 +84,12 @@ internal fun AppsContent(
                         if (it) {
                             focus.onFocused(entry.key)
                             if (!adding.open && entry != AppsEntry.Add) panel.forget()
+                        }
+                    },
+                    onMicFocused = {
+                        if (it) {
+                            focus.clear()
+                            panel.forget()
                         }
                     },
                 )
@@ -147,15 +154,25 @@ private fun AppsHeader(noApp: Boolean) {
 private fun AppsEntryLine(
     entry: AppsEntry,
     search: SearchState,
+    dictation: Dictation?,
     actions: AppsActions,
     onAdd: () -> Unit,
     onMenu: (String) -> Unit,
     enabled: Boolean,
     focusRequester: FocusRequester,
     onFocused: (Boolean) -> Unit,
+    onMicFocused: (Boolean) -> Unit,
 ) {
     when (entry) {
-        AppsEntry.Search -> SearchField(search, stringResource(R.string.search_apps), Modifier.focusRequester(focusRequester).focusProperties { canFocus = enabled }, onFocused)
+        AppsEntry.Search -> DictationField(
+            search,
+            dictation,
+            stringResource(R.string.search_apps),
+            fieldModifier = Modifier.focusRequester(focusRequester),
+            enabled = enabled,
+            onFieldFocused = onFocused,
+            onMicFocused = onMicFocused,
+        )
         AppsEntry.Add -> SettingsEntryButton(stringResource(R.string.add_app_title), enabled, focusRequester, onAdd, onFocused, Modifier.testTag("apps-add"))
         is AppsEntry.Title -> when (entry.group) {
             AppsGroup.HIDDEN -> SettingsGroupTitle(stringResource(R.string.apps_hidden), "apps-group-hidden")

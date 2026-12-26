@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -72,12 +73,14 @@ internal fun DictationField(
     dictation: Dictation?,
     hint: String,
     modifier: Modifier = Modifier,
+    fieldModifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onFieldFocused: (Boolean) -> Unit = {},
     onMicFocused: (Boolean) -> Unit = {},
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(MicGap)) {
-        SearchField(search, hint, Modifier.weight(1f), onFieldFocused, dictation?.message())
-        if (dictation != null) MicButton(dictation, onMicFocused)
+        SearchField(search, hint, fieldModifier.focusProperties { canFocus = enabled }.weight(1f), onFieldFocused, dictation?.message())
+        if (dictation != null) MicButton(dictation, enabled, onMicFocused)
     }
 }
 
@@ -97,7 +100,7 @@ private val VoiceFailure.message: Int
     }
 
 @Composable
-private fun MicButton(dictation: Dictation, onFocused: (Boolean) -> Unit) {
+private fun MicButton(dictation: Dictation, enabled: Boolean, onFocused: (Boolean) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val colors = rememberPillPaint(focused, rest = SygixColors.PillRest)
     val description = stringResource(R.string.dictation_mic)
@@ -129,9 +132,11 @@ private fun MicButton(dictation: Dictation, onFocused: (Boolean) -> Unit) {
                 focusRequester = dictation.mic,
                 onFocused = {
                     focused = it
+                    dictation.onMic = it
                     if (!it) dictation.stop()
                     onFocused(it)
                 },
+                admits = { enabled || dictation.wanted },
             )
             .tvClickable(onClick = { dictation.toggle() }),
         contentAlignment = Alignment.Center,

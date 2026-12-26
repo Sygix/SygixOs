@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import fr.sygix.sygixos.core.designsystem.SearchState
+import fr.sygix.sygixos.ui.search.Dictation
 
 class SettingsSection(
     val id: String,
@@ -25,4 +26,5 @@ class SettingsPaneState(
     val contentFocus: FocusRequester,
     val listState: LazyListState,
     val search: SearchState,
+    val dictation: Dictation?,
 )
