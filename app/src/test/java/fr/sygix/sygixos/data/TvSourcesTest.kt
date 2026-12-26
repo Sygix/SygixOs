@@ -21,13 +21,16 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -90,6 +93,20 @@ class TvSourcesTest {
             advanceTimeBy(2)
             runCurrent()
             assertEquals(listOf(TvSourcesState.Loading, TvSourcesState.Failed), states)
+        } finally {
+            released.countDown()
+        }
+    }
+
+    @Test
+    fun `the inputs are read while every image thread is blocked`() = runBlocking {
+        val threads = 6
+        val entered = CountDownLatch(threads)
+        val released = CountDownLatch(1)
+        try {
+            repeat(threads) { ArtworkExecutors.Shared.workers.execute { entered.countDown(); released.await() } }
+            assertTrue(entered.await(30, TimeUnit.SECONDS))
+            assertEquals(ready(), withTimeout(30_000) { TvSources(context) { false }.state.first { it != TvSourcesState.Loading } })
         } finally {
             released.countDown()
         }
