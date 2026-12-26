@@ -21,7 +21,12 @@ class HomeAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         graph?.accessibilityConnection?.update(true)
         graph?.remoteKeys?.connect(::filterKeys)
+        graph?.sleepControl?.connect(this)
         app?.onAccessibilityConnected()
+    }
+
+    override fun onSystemActionsChanged() {
+        graph?.sleepControl?.connect(this)
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean = graph?.remoteKeys?.onKey(
@@ -53,6 +58,7 @@ class HomeAccessibilityService : AccessibilityService() {
     private fun disconnect() {
         graph?.accessibilityConnection?.update(false)
         graph?.remoteKeys?.disconnect()
+        graph?.sleepControl?.disconnect()
     }
 
     private fun filterKeys(active: Boolean) {
