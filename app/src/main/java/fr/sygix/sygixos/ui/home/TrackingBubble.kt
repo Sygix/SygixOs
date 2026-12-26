@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -46,6 +45,7 @@ import fr.sygix.sygixos.core.designsystem.TextStyles
 import fr.sygix.sygixos.core.designsystem.FocusText
 import fr.sygix.sygixos.core.designsystem.rememberPillPaint
 import fr.sygix.sygixos.core.designsystem.focusPill
+import fr.sygix.sygixos.core.designsystem.requestAfterFrames
 import fr.sygix.sygixos.core.designsystem.tryRequestFocus
 import fr.sygix.sygixos.core.designsystem.tvClickable
 import fr.sygix.sygixos.core.designsystem.tvFocusable
@@ -114,10 +114,7 @@ internal fun TrackingBubbleRestoreEffect(restore: TrackingBubbleRestore?, blocke
             TrackingBubbleReturn.GRID -> grid.tryRequestFocus()
             TrackingBubbleReturn.HERO -> hero.tryRequestFocus()
         }
-        withFrameNanos { }
-        if (blocked || request()) return@LaunchedEffect
-        withFrameNanos { }
-        request()
+        requestAfterFrames(2) { blocked || request() }
     }
 }
 

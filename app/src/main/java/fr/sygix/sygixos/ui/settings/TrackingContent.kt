@@ -9,21 +9,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.core.designsystem.*
 import fr.sygix.sygixos.tracking.*
@@ -57,39 +49,33 @@ internal fun trackingStatusDetailLabel(state: TrackingState): Int? = state.failu
 
 @Composable
 internal fun TrackingSettingsContent(state: TrackingUiState, viewModel: TrackingViewModel, enabled: Boolean, first: FocusRequester) {
-    var dropdown by remember { mutableStateOf(false) }
-    var providerDropdown by remember { mutableStateOf(false) }
+    var choosingProvider by remember { mutableStateOf(false) }
     var returnToConnect by remember { mutableStateOf(false) }
-    val countryFocus = remember { FocusRequester() }
     val connectFocus = remember { FocusRequester() }
     val lockedProviderFocus = remember { FocusRequester() }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     LaunchedEffect(locale) { viewModel.displayLocale(locale) }
-    LaunchedEffect(enabled) { if (!enabled) { dropdown = false; providerDropdown = false } }
-    LaunchedEffect(state.tracking.hasSession) { if (state.tracking.hasSession) { returnToConnect = false; providerDropdown = false } }
+    LaunchedEffect(state.tracking.hasSession) { if (state.tracking.hasSession) returnToConnect = false }
     LaunchedEffect(state.tracking.hasSession, enabled, state.providerSaving) {
-        if (enabled && !state.providerSaving) {
-            withFrameNanos { }
-            if (!state.tracking.hasSession && returnToConnect) connectFocus.tryRequestFocus() else first.tryRequestFocus()
-        }
+        if (enabled && !state.providerSaving) requestAfterFrames { (if (!state.tracking.hasSession && returnToConnect) connectFocus else first).tryRequestFocus() }
     }
     Column(Modifier.fillMaxWidth().testTag("tracking-settings")) {
         SettingsHeader(R.string.tracking_title, R.string.tracking_description)
         val provider = TrackingProviderKind.fromId(state.providerId) ?: TrackingProviderKind.BETASERIES
-        val providerFocus = if (state.tracking.hasSession) lockedProviderFocus else first
-        Box {
-            PreferenceRow(stringResource(R.string.tracking_provider), enabled && !state.tracking.hasSession,
-                { if (!state.providerSaving && !state.tracking.hasSession) { returnToConnect = false; providerDropdown = true } },
-                Modifier.testTag("tracking-provider").semantics { if (state.tracking.hasSession) disabled() },
-                focusRequester = providerFocus, selected = providerDropdown,
-                detail = if (state.tracking.hasSession) stringResource(R.string.tracking_provider_locked) else null,
-                dimmed = state.tracking.hasSession, onFocused = { if (it) returnToConnect = false }) { colors ->
-                FocusText(if (state.providerSaving) stringResource(R.string.tracking_loading) else provider.displayName, style = TextStyles.RowState, color = colors.tertiary)
-                if (!state.tracking.hasSession) Chevron(providerDropdown, colors.tertiary, Modifier.padding(start = Dimens.SettingsChevronGap).size(Dimens.SettingsChevron))
-            }
-            if (providerDropdown) SettingsChoiceDropdown(TrackingProviderKind.entries, provider, "tracking-provider", { it.id }, { it.displayName },
-                onClose = { providerDropdown = false; providerFocus.tryRequestFocus() },
-                onSelect = { viewModel.selectProvider(it.id); providerDropdown = false; providerFocus.tryRequestFocus() })
+        ChoicePreferenceRow(
+            label = stringResource(R.string.tracking_provider),
+            value = if (state.providerSaving) stringResource(R.string.tracking_loading) else provider.displayName,
+            tag = "tracking-provider",
+            enabled = enabled,
+            open = choosingProvider,
+            onOpenChange = { choosingProvider = it && !state.providerSaving },
+            onSelect = { viewModel.selectProvider(it.id) },
+            focusRequester = if (state.tracking.hasSession) lockedProviderFocus else first,
+            detail = if (state.tracking.hasSession) stringResource(R.string.tracking_provider_locked) else null,
+            locked = state.tracking.hasSession,
+            onFocused = { if (it) returnToConnect = false },
+        ) { close, select ->
+            SettingsChoiceDropdown(TrackingProviderKind.entries, provider, "tracking-provider", { it.id }, { it.displayName }, close, select)
         }
         if (!state.tracking.hasSession) {
             TrackingRow(stringResource(R.string.tracking_connect), "tracking-connect", enabled && !state.providerSaving, connectFocus,
@@ -111,16 +97,16 @@ internal fun TrackingSettingsContent(state: TrackingUiState, viewModel: Tracking
             TrackingRow(stringResource(action), "tracking-sync", enabled, first) {
                 viewModel.synchronize()
             }
-            Box {
-                PreferenceRow(stringResource(R.string.tracking_country), enabled, { dropdown = true },
-                    Modifier.testTag("tracking-country"), focusRequester = countryFocus, selected = dropdown) { colors ->
-                    FocusText(state.countries.firstOrNull { it.code == (state.country ?: state.countryProposed) }?.label ?: stringResource(R.string.tracking_country_proposed), style = TextStyles.RowState, color = colors.tertiary)
-                    Chevron(dropdown, colors.tertiary, Modifier.padding(start = Dimens.SettingsChevronGap).size(Dimens.SettingsChevron))
-                }
-                if (dropdown) TrackingCountryDropdown(state, { dropdown = false; countryFocus.tryRequestFocus() }) { code ->
-                    viewModel.confirmCountry(code); dropdown = false; countryFocus.tryRequestFocus()
-                }
-            }
+            var choosingCountry by remember { mutableStateOf(false) }
+            ChoicePreferenceRow(
+                label = stringResource(R.string.tracking_country),
+                value = state.countries.firstOrNull { it.code == (state.country ?: state.countryProposed) }?.label ?: stringResource(R.string.tracking_country_proposed),
+                tag = "tracking-country",
+                enabled = enabled,
+                open = choosingCountry,
+                onOpenChange = { choosingCountry = it },
+                onSelect = viewModel::confirmCountry,
+            ) { close, select -> TrackingCountryDropdown(state, close, select) }
             TrackingRow(stringResource(R.string.tracking_disconnect), "tracking-disconnect", enabled, onClick = viewModel::disconnect)
         }
         if (state.tracking.revocationUnconfirmed) Text(stringResource(R.string.tracking_revocation_unconfirmed), style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary)
@@ -139,27 +125,15 @@ private fun TrackingCountryDropdown(state: TrackingUiState, onClose: () -> Unit,
     val selected = countries.indexOfFirst { it.code == (state.country ?: state.countryProposed) }.coerceAtLeast(0)
     val list = rememberLazyListState(selected)
     val requesters = remember(countries) { countries.map { FocusRequester() } }
-    val position = remember { object : PopupPositionProvider {
-        override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
-            IntOffset(anchorBounds.right - popupContentSize.width, minOf(anchorBounds.bottom, windowSize.height - popupContentSize.height))
-    } }
-    Popup(popupPositionProvider = position, onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
-        GlassSurface(Modifier.width(Dimens.TrackingCountryWidth).testTag("tracking-country-list").fastNavigationKeys(LocalFastNavigation.current).onPreviewKeyEvent {
-            when (it.key) {
-                Key.DirectionLeft, Key.DirectionRight -> true
-                Key.Back, Key.Escape -> { if (it.type == KeyEventType.KeyUp) onClose(); true }
-                else -> false
-            }
-        }, shape = RoundedCornerShape(Dimens.DropdownCorner), look = GlassLook.Menu) {
-            LazyColumn(Modifier.heightIn(max = Dimens.TrackingCountryHeight).padding(Dimens.DropdownPadding), state = list) {
-                itemsIndexed(countries, key = { _, country -> country.code }) { index, country ->
-                    Box(Modifier.focusProperties { if (index == 0) up = FocusRequester.Cancel; if (index == countries.lastIndex) down = FocusRequester.Cancel }) {
-                        TrackingRow(country.label, "tracking-country-${country.code}", requester = requesters[index]) { onSelect(country.code) }
-                    }
+    TvPopup("tracking-country-list", onClose, width = Dimens.TrackingCountryWidth, offset = 0.dp, insetEnd = 0.dp) {
+        LazyColumn(Modifier.heightIn(max = Dimens.TrackingCountryHeight).padding(Dimens.DropdownPadding), state = list) {
+            itemsIndexed(countries, key = { _, country -> country.code }) { index, country ->
+                Box(Modifier.focusEdges(index == 0, index == countries.lastIndex)) {
+                    TrackingRow(country.label, "tracking-country-${country.code}", requester = requesters[index]) { onSelect(country.code) }
                 }
             }
         }
-        LaunchedEffect(Unit) { withFrameNanos { }; requesters.getOrNull(selected)?.tryRequestFocus() }
+        requesters.getOrNull(selected)?.let { InitialFocus(it) }
     }
 }
 
@@ -174,31 +148,23 @@ internal fun TrackingModal(title: String, tag: String, actions: List<TrackingMod
     val requesters = remember(tag, keys) { keys.associateWith { FocusRequester() } }
     val focusedKey by focusModel.panelFocus.collectAsState()
     LaunchedEffect(tag, keys, loading) { focusModel.panelActions(tag, keys, index, focusFallbackKey, loading) }
-    Popup(onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
-        fr.sygix.sygixos.ui.home.ContextMenuPanel(Modifier.testTag(tag).fastNavigationKeys(LocalFastNavigation.current).onPreviewKeyEvent {
-            when (it.key) {
-                Key.DirectionLeft, Key.DirectionRight -> true
-                Key.Back, Key.Escape -> { if (it.type == KeyEventType.KeyUp) onClose(); true }
-                else -> false
-            }
-        }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Dimens.OnboardingSpacing)) {
-                    if (header != null) header() else Text(title, style = TextStyles.MenuTitle, color = SygixColors.OnDark)
-                    body()
-                    LazyColumn(Modifier.heightIn(max = Dimens.TrackingListHeight), state = list) {
-                        itemsIndexed(actions, key = { _, action -> action.key }) { i, action ->
-                            Box(Modifier.focusProperties { if (i == 0) up = FocusRequester.Cancel; if (i == actions.lastIndex) down = FocusRequester.Cancel }) {
-                                TrackingRow(action.label, action.key, requester = requesters[action.key], onFocused = { if (it && focusModel.panelFocused(action.key, keys)) onFocusedAction(action.key) }, onClick = action.click)
-                            }
-                        }
+    TvDialog(tag, onClose) {
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.OnboardingSpacing)) {
+            if (header != null) header() else Text(title, style = TextStyles.MenuTitle, color = SygixColors.OnDark)
+            body()
+            LazyColumn(Modifier.heightIn(max = Dimens.TrackingListHeight), state = list) {
+                itemsIndexed(actions, key = { _, action -> action.key }) { i, action ->
+                    Box(Modifier.focusEdges(i == 0, i == actions.lastIndex)) {
+                        TrackingRow(action.label, action.key, requester = requesters[action.key], onFocused = { if (it && focusModel.panelFocused(action.key, keys)) onFocusedAction(action.key) }, onClick = action.click)
                     }
                 }
+            }
         }
         LaunchedEffect(tag, keys, focusedKey) {
             val targetIndex = keys.indexOf(focusedKey)
             if (targetIndex >= 0) {
-                list.scrollToItem(targetIndex); withFrameNanos { }
-                if (requesters[focusedKey]?.tryRequestFocus() == true) focusModel.panelRestored(focusedKey)
+                list.scrollToItem(targetIndex)
+                if (requestAfterFrames { requesters[focusedKey]?.tryRequestFocus() == true }) focusModel.panelRestored(focusedKey)
             }
         }
     }
