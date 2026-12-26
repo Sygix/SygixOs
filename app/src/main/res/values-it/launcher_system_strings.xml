@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_accessibility_label">Tasti del telecomando per SygixOs</string>
-    <string name="home_accessibility_description">Apre SygixOs con il tasto Home e assegna ai tasti del telecomando le azioni che scegli in SygixOs. Il servizio riceve solo la pressione dei tasti, mai il contenuto dello schermo, e non ne registra nessuna. È facoltativo e puoi disattivarlo in queste impostazioni; ogni tasto tornerà allora a funzionare come sempre.</string>
+    <string name="home_accessibility_label">SygixOs: tasti del telecomando</string>
+    <string name="home_accessibility_description">Apre SygixOs con il tasto Home e applica le azioni di Impostazioni › Telecomando. Non legge mai lo schermo e non registra nessuna pressione. Facoltativo: una volta disattivato, ogni tasto torna a funzionare come sempre.</string>
     <string name="remote_key_without_effect">Questo tasto non fa più nulla. Impostalo in Impostazioni › Telecomando.</string>
     <string name="launcher_system_group">Launcher di sistema</string>
     <string name="launcher_guide_row">Imposta SygixOs come launcher principale</string>

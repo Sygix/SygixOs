@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_accessibility_label">Remote buttons for SygixOs</string>
-    <string name="home_accessibility_description">Opens SygixOs when you press Home, and gives the buttons of your remote the actions you choose in SygixOs. The service only receives button presses, never what\'s on screen, and records none of them. It\'s optional and can be turned off in these settings; every button then works as usual.</string>
+    <string name="home_accessibility_label">SygixOs: remote buttons</string>
+    <string name="home_accessibility_description">Opens SygixOs with the Home button and applies the actions from Settings › Remote control. Never reads the screen and records no button press. Optional: once turned off, every button works as usual again.</string>
     <string name="remote_key_without_effect">This button no longer does anything. Set it in Settings › Remote control.</string>
     <string name="launcher_system_group">System launcher</string>
     <string name="launcher_guide_row">Set SygixOs as the main launcher</string>
