@@ -35,7 +35,9 @@ import fr.sygix.sygixos.data.InstalledAppsSource
 import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.domain.RemovedUpNextContent
 import fr.sygix.sygixos.domain.UpNextContentKey
+import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.UpNextContentType
+import fr.sygix.sygixos.tracking.TrackingViewModel
 import fr.sygix.sygixos.ui.home.WithTestArtwork
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +57,8 @@ internal class SettingsHarness(
     dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
     val languages: FakeLanguageGateway = FakeLanguageGateway(),
     io: CoroutineDispatcher = dispatcher,
+    private val launcherRow: Boolean = false,
+    private val tracking: TrackingViewModel? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -145,6 +149,7 @@ internal class SettingsHarness(
         if (!open) return
         val state by viewModel.state.collectAsState()
         val counts = viewModel.counts.collectAsState()
+        val trackingState = tracking?.state?.collectAsState()
         MaterialTheme {
             SettingsScreen(
                 state = state,
@@ -162,6 +167,12 @@ internal class SettingsHarness(
                     homeScreen = viewModel.actions.homeScreen,
                 ),
                 onBack = { backs++; open = false },
+                homeScreenRows = { enabled ->
+                    if (launcherRow) LauncherSystemControls(LauncherSystemState(), LauncherSystemActions(), enabled)
+                },
+                trackingContent = { enabled, focus ->
+                    if (tracking != null && trackingState != null) TrackingSettingsContent(trackingState.value, tracking, enabled, focus)
+                },
             )
         }
     }
