@@ -26,7 +26,7 @@ interface RemoteKeysRemote {
 }
 
 interface ShizukuApi {
-    fun pingBinder(): Boolean
+    fun running(): Boolean
     fun version(): Int
     fun granted(): Boolean
     fun permanentlyDenied(): Boolean
@@ -39,10 +39,10 @@ interface ShizukuApi {
 }
 
 class AndroidShizukuApi(private val context: Context) : ShizukuApi {
-    override fun pingBinder(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+    override fun running(): Boolean = Shizuku.getBinder()?.isBinderAlive == true
     override fun version(): Int = Shizuku.getVersion()
-    override fun granted(): Boolean = pingBinder() && runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
-    override fun permanentlyDenied(): Boolean = pingBinder() && runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(false)
+    override fun granted(): Boolean = running() && runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
+    override fun permanentlyDenied(): Boolean = running() && runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(false)
     override fun request(requestCode: Int) = Shizuku.requestPermission(requestCode)
 
     override fun onBinderReceived(listener: () -> Unit): AutoCloseable {
@@ -80,7 +80,7 @@ class AndroidShizukuApi(private val context: Context) : ShizukuApi {
             .version(versionCode())
         val connection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-                if (service == null || !service.pingBinder()) { lost(); return }
+                if (service == null) { lost(); return }
                 runCatching { service.linkToDeath({ lost() }, 0) }.onFailure { lost(); return }
                 connected(service)
             }

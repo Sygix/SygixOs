@@ -16,13 +16,14 @@ class FakeShizukuApi : ShizukuApi {
     val sent = mutableListOf<String>()
     var binds = 0
     var unbinds = 0
+    var duringBind: () -> Unit = {}
     val received = mutableListOf<() -> Unit>()
     val dead = mutableListOf<() -> Unit>()
     val results = mutableListOf<(Int, Boolean) -> Unit>()
     var connected: ((PrivilegedOpsRemote) -> Unit)? = null
     var lost: (() -> Unit)? = null
 
-    override fun pingBinder() = binder
+    override fun running() = binder
     override fun version(): Int { check(binder); return apiVersion }
     override fun granted() = binder && permission
     override fun permanentlyDenied() = binder && denied
@@ -49,6 +50,7 @@ class FakeShizukuApi : ShizukuApi {
         binds++
         this.connected = connected
         this.lost = lost
+        duringBind()
         if (connectOnBind) connect()
         return AutoCloseable { unbinds++ }
     }

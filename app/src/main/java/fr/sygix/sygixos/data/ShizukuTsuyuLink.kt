@@ -23,7 +23,7 @@ class ShizukuTsuyuLink(
     constructor(api: ShizukuApi, packages: PackageManager, launch: (Intent) -> Boolean) : this(api, { packages.installed(TsuyuPackage) }, launch)
 
     override fun probe(): TsuyuProbe {
-        val binder = api.pingBinder()
+        val binder = api.running()
         val authorized = binder && api.granted()
         return TsuyuProbe(
             installed = runCatching(installed).getOrDefault(false),
@@ -38,14 +38,14 @@ class ShizukuTsuyuLink(
         val received = CompletableDeferred<Unit>()
         val subscription = api.onBinderReceived { received.complete(Unit) }
         return try {
-            withTimeoutOrNull(timeoutMs) { received.await() } != null && api.pingBinder()
+            withTimeoutOrNull(timeoutMs) { received.await() } != null && api.running()
         } finally {
             subscription.close()
         }
     }
 
     override suspend fun requestPermission(): TsuyuPermission {
-        if (!api.pingBinder()) return TsuyuPermission.DENIED
+        if (!api.running()) return TsuyuPermission.DENIED
         if (api.granted()) return TsuyuPermission.GRANTED
         if (api.permanentlyDenied()) return TsuyuPermission.NO_MORE_REQUESTS
         val result = CompletableDeferred<Boolean>()

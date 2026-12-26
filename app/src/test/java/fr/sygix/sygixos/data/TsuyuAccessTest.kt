@@ -7,17 +7,24 @@ package fr.sygix.sygixos.data
 
 import fr.sygix.sygixos.model.AdbAccessState
 import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TsuyuAccessTest {
     private val api = FakeShizukuApi()
-    private fun TestScope.access() = TsuyuAccess(api, io = StandardTestDispatcher(testScheduler))
+    private fun TestScope.access(confined: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) =
+        TsuyuAccess(api, confined, io = StandardTestDispatcher(testScheduler))
 
     @Test fun activeTsuyuConnectsAndRunsAllowedCommands() = runTest {
         val access = access()
@@ -117,7 +124,7 @@ class TsuyuAccessTest {
     }
 
     @Test fun unansweredCommandMakesAccessLost() = runTest {
-        val access = TsuyuAccess(api, commandMs = 12_000)
+        val access = TsuyuAccess(api, UnconfinedTestDispatcher(testScheduler), commandMs = 12_000)
         val release = CountDownLatch(1)
         access.connect()
         api.reply = { release.await(30, java.util.concurrent.TimeUnit.SECONDS); "0\n" }
@@ -146,5 +153,35 @@ class TsuyuAccessTest {
         assertEquals(AdbAccessState.LOST, access.state.value)
         assertTrue(api.dead.isEmpty())
         assertTrue(access.execute("cmd appops write-settings").isFailure)
+    }
+
+    @Test fun closingDuringASlowBindingUnbindsItOnceBound() = runTest {
+        val access = access(StandardTestDispatcher(testScheduler))
+        api.duringBind = {
+            access.close()
+            assertEquals(0, api.unbinds)
+        }
+        val interrupted = async { access.connect() }
+        runCurrent()
+        assertTrue(interrupted.await().isFailure)
+        assertEquals(listOf(1, 1), listOf(api.binds, api.unbinds))
+        assertTrue(api.dead.isEmpty())
+        api.duringBind = {}
+        assertTrue(access.connect().isSuccess)
+        assertEquals(listOf(2, 1), listOf(api.binds, api.unbinds))
+        assertEquals(AdbAccessState.READY, access.state.value)
+    }
+
+    @Test fun closingBeforeTheBindingStartsNeverBinds() = runTest {
+        val eager = UnconfinedTestDispatcher(testScheduler)
+        val access = TsuyuAccess(api, StandardTestDispatcher(testScheduler), io = eager)
+        val waiting = async(eager) { access.connect() }
+        assertEquals(AdbAccessState.WAITING, access.state.value)
+        access.close()
+        assertTrue(waiting.await().isFailure)
+        assertEquals(0L, testScheduler.currentTime)
+        runCurrent()
+        assertEquals(0, api.binds)
+        assertTrue(api.dead.isEmpty())
     }
 }

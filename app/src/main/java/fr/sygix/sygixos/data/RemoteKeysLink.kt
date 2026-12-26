@@ -11,9 +11,9 @@ import fr.sygix.sygixos.domain.RemoteKeysState
 import fr.sygix.sygixos.domain.TsuyuMinimumApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,9 +21,9 @@ import kotlinx.coroutines.launch
 
 class RemoteKeysLink(
     private val api: ShizukuApi,
-    confined: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    confined: CoroutineDispatcher,
     private val now: () -> Long = SystemClock::elapsedRealtime,
-) : KeyHelper {
+) : KeyHelper, AutoCloseable {
     private class Session {
         var binding: AutoCloseable? = null
         var remote: RemoteKeysRemote? = null
@@ -53,7 +53,14 @@ class RemoteKeysLink(
         )
     }
 
-    override fun stop() = confine {
+    override fun stop() = confine(::forget)
+
+    override fun close() = confine {
+        forget()
+        scope.cancel()
+    }
+
+    private fun forget() {
         wanted = false
         failures = 0
         retried = false

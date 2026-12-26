@@ -95,6 +95,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 
@@ -220,8 +221,9 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     fun bootCount(): Int? = app.bootCount()
 
     private val shizukuApi by lazy { app.createShizukuApi() }
+    internal val tsuyuBindings = Dispatchers.IO.limitedParallelism(1)
     private val tsuyuLink by lazy { ShizukuTsuyuLink(shizukuApi, app.packageManager, ::launchFromForeground) }
-    private val privilegedAccess by lazy { SwitchingAccess(tsuyuLink, TsuyuAccess(shizukuApi), AdbAccessGateway.create(app)) }
+    private val privilegedAccess by lazy { SwitchingAccess(tsuyuLink, TsuyuAccess(shizukuApi, tsuyuBindings), AdbAccessGateway.create(app)) }
     val knownKeys by lazy { KnownKeys.forBrand(Build.BRAND, Build.MANUFACTURER) }
     val remoteButtonStore by lazy { RemoteButtonStore.open(app) }
     val otherKeyApps by lazy { OtherKeyApps(app).apps.stateIn(scope, SharingStarted.Eagerly, null) }
@@ -236,7 +238,8 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
             actions = remoteActions,
         ).also { it.start(scope, Dispatchers.IO.limitedParallelism(1)) }
     }
-    val remoteKeysLink by lazy { RemoteKeysLink(shizukuApi) }
+    private val remoteKeysLinkInstance = lazy { RemoteKeysLink(shizukuApi, tsuyuBindings) }
+    val remoteKeysLink by remoteKeysLinkInstance
     private val keyThreadInstance = lazy { KeyThread(scope) }
     val keyThread by keyThreadInstance
     val keyCapture by lazy {
@@ -310,6 +313,8 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     fun close() {
         scope.cancel()
         if (keyThreadInstance.isInitialized()) keyThread.close()
+        if (remoteKeysLinkInstance.isInitialized()) remoteKeysLink.close()
+        runBlocking(tsuyuBindings) { }
         if (programArtworkInstance.isInitialized()) programArtwork.close()
     }
 
