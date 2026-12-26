@@ -301,6 +301,19 @@ class DefaultLauncherControllerTest {
         assertFalse(controller.state.value.busy)
     }
 
+    @Test fun aReplacementThatSucceedsAfterAFailureNoLongerShowsIt() = runTest {
+        val f = Fixture(backgroundScope).apply { failDisable = StockHomePackages.last() }
+        runCurrent()
+        f.controller.requestReplace()
+        f.controller.disable(); runCurrent()
+        assertEquals(SetupScreen.FAILED, f.controller.state.value.screen)
+        f.failDisable = null
+        f.controller.retry(); runCurrent()
+        assertEquals(SetupScreen.PANEL, f.controller.state.value.screen)
+        assertFalse(f.controller.state.value.error)
+        assertFalse(f.controller.state.value.replacing)
+    }
+
     @Test fun restoreWithoutPreviousDoesNotInventHomeOrRevokePermissions() = runTest {
         val f = Fixture(backgroundScope)
         f.snapshot = f.snapshot.copy(stock = StockHomePackages.associateWith { StockHomeState.DISABLED_USER }, overlay = true, accessibilityEnabled = true)

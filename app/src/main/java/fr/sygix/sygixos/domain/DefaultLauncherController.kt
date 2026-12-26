@@ -334,7 +334,7 @@ class DefaultLauncherController(
         if (access.previouslyAuthorized()) show(SetupScreen.DISABLE) else show(SetupScreen.AUTHORIZE)
     }
 
-    fun disable() = runSequence {
+    fun disable() = runSequence(clearErrors = state.value.replacing) {
         if (!connect()) return@runSequence
         if (!reader.read().getOrThrow().canDisable) { if (state.value.replacing) show(SetupScreen.PANEL, "launcher-panel-relaunch") else fallbackConnected(); return@runSequence }
         show(SetupScreen.PROGRESS)
