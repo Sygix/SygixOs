@@ -119,6 +119,11 @@ Remote control (D-pad) only, three tiers: hero → dock (pinned apps, at the bot
 
 A list of apps with eight apps or more, in "Add an app" or in Settings › Apps, has a search field above it. OK on the field opens the keyboard of the TV, and the list follows each letter; accents and capitals make no difference. Once the keyboard is closed, the arrows move as everywhere else, and Back clears the search before it leaves the list.
 
+The microphone button beside the field fills it by voice instead, without the keyboard. Press OK and speak; OK again or Back stops listening and keeps the words already heard. The button is only there when the TV has a speech recognition service.
+
+- **Permission.** Android asks to use the microphone when you dictate, never before. Without this permission, the keyboard still works.
+- **Privacy.** The speech service of the TV recognizes the words, and may send the sound to its own servers. SygixOs keeps neither the sound nor the words.
+
 ## Remote buttons
 
 Settings › Remote control lists the buttons that already have another job, and "Add a button" adds one: press it on the remote, then choose its action. Everything else keeps its original function. A button does its action when you release it; holding it does nothing more.
