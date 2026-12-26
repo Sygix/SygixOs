@@ -33,10 +33,14 @@ object PrivilegedReply {
     }
 }
 
-class ProcessCommandRunner(private val timeoutMs: Long = 10_000) : CommandRunner {
+class ProcessCommandRunner(
+    private val timeoutMs: Long = 10_000,
+    private val outputMs: Long = 1_000,
+    private val start: (String) -> Process = { ProcessBuilder("sh", "-c", it).redirectErrorStream(true).start() },
+) : CommandRunner {
     override fun run(command: String): CommandOutcome {
         val process = try {
-            ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
+            start(command)
         } catch (failure: Exception) {
             return CommandOutcome(127, failure.message.orEmpty())
         }
@@ -45,10 +49,10 @@ class ProcessCommandRunner(private val timeoutMs: Long = 10_000) : CommandRunner
         val reader = thread(isDaemon = true) { runCatching { process.inputStream.use { it.copyTo(output) } } }
         if (!process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
             process.destroyForcibly()
-            reader.join(1_000)
+            reader.join(outputMs)
             return CommandOutcome(PrivilegedReply.Timeout, output.toString(Charsets.UTF_8))
         }
-        reader.join(1_000)
+        reader.join(outputMs)
         return CommandOutcome(process.exitValue(), output.toString(Charsets.UTF_8))
     }
 }

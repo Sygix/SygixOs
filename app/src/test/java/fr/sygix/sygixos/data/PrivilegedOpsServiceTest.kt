@@ -5,6 +5,9 @@
 
 package fr.sygix.sygixos.data
 
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -35,15 +38,30 @@ class PrivilegedOpsServiceTest {
     }
 
     @Test fun processRunnerReturnsExitCodeAndCombinedOutput() {
-        val outcome = ProcessCommandRunner().run("echo out; echo err >&2; exit 3")
+        val outcome = ProcessCommandRunner(timeoutMs = Long.MAX_VALUE, outputMs = 0).run("echo out; echo err >&2; exit 3")
         assertEquals(3, outcome.code)
         assertTrue(outcome.output.contains("out") && outcome.output.contains("err"))
     }
 
     @Test fun processRunnerKillsCommandsPastTheDeadline() {
-        val started = System.nanoTime()
-        val outcome = ProcessCommandRunner(timeoutMs = 200).run("exec sleep 30")
-        assertEquals(PrivilegedReply.Timeout, outcome.code)
-        assertTrue(System.nanoTime() - started < 10_000_000_000)
+        val process = EndlessProcess()
+        val outcome = ProcessCommandRunner(timeoutMs = 200, outputMs = 0) { process }.run("cmd appops write-settings")
+        assertEquals(CommandOutcome(PrivilegedReply.Timeout, "begun"), outcome)
+        assertEquals(200L, process.waitedMs)
+        assertTrue(process.killed)
+    }
+
+    private class EndlessProcess : Process() {
+        var waitedMs = 0L
+        var killed = false
+        private val output = "begun".byteInputStream()
+        override fun waitFor(timeout: Long, unit: TimeUnit): Boolean = false.also { waitedMs = unit.toMillis(timeout) }
+        override fun destroyForcibly(): Process = apply { killed = true }
+        override fun getInputStream(): InputStream = output
+        override fun getErrorStream(): InputStream = InputStream.nullInputStream()
+        override fun getOutputStream(): OutputStream = OutputStream.nullOutputStream()
+        override fun waitFor(): Int = error("Endless")
+        override fun exitValue(): Int = throw IllegalThreadStateException()
+        override fun destroy() = error("Not forcible")
     }
 }
