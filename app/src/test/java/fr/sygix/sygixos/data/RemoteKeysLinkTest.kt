@@ -143,12 +143,71 @@ class RemoteKeysLinkTest {
         assertEquals(1, api.remoteKeys.size)
     }
 
-    @Test fun refusalAfterConnectionMakesItUnavailable() = runTest {
+    @Test fun aServiceThatEndsOnceIsNotUnavailableYet() = runTest {
         val link = started()
         api.remoteKeys.single().refuse()
         runCurrent()
-        assertEquals(RemoteKeysState.UNAVAILABLE, link.state.value)
+        assertEquals(RemoteKeysState.DISCONNECTED, link.state.value)
         assertTrue(api.remoteKeys.single().closed)
+    }
+
+    @Test fun aServiceThatEndsOnceIsBoundAgain() = runTest {
+        val link = started()
+        link.setFiltering(true)
+        api.remoteKeys.single().refuse()
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(RemoteKeysState.CONNECTED, link.state.value)
+        assertEquals(2, api.remoteKeys.size)
+        assertEquals(listOf(true), api.remoteKeys.last().filtering)
+    }
+
+    @Test fun aServiceThatEndsAgainWaitsForTheNextStart() = runTest {
+        val link = started()
+        api.remoteKeys.last().refuse()
+        advanceTimeBy(1_001)
+        api.remoteKeys.last().refuse()
+        advanceTimeBy(600_000)
+        api.receive()
+        runCurrent()
+        assertEquals(RemoteKeysState.UNAVAILABLE, link.state.value)
+        assertEquals(2, api.remoteKeys.size)
+        link.stop()
+        link.start()
+        runCurrent()
+        assertEquals(RemoteKeysState.CONNECTED, link.state.value)
+        api.remoteKeys.last().refuse()
+        advanceTimeBy(1_001)
+        assertEquals(RemoteKeysState.CONNECTED, link.state.value)
+        assertEquals(4, api.remoteKeys.size)
+    }
+
+    @Test fun aTvThatRefusesIsAskedOncePerStart() = runTest {
+        api.remoteKeysStarts = { false }
+        val link = started()
+        repeat(2) {
+            assertEquals(RemoteKeysState.UNAVAILABLE, link.state.value)
+            advanceTimeBy(600_000)
+            assertEquals(it + 1, api.remoteKeys.size)
+            link.stop()
+            link.start()
+            runCurrent()
+        }
+        assertEquals(RemoteKeysState.UNAVAILABLE, link.state.value)
+        assertEquals(3, api.remoteKeys.size)
+    }
+
+    @Test fun stoppedTsuyuDuringTheNewAttemptIsWaitedFor() = runTest {
+        val link = started()
+        api.remoteKeys.single().refuse()
+        runCurrent()
+        api.die()
+        advanceTimeBy(600_000)
+        assertEquals(RemoteKeysState.DISCONNECTED, link.state.value)
+        assertEquals(1, api.remoteKeys.size)
+        api.receive()
+        runCurrent()
+        assertEquals(RemoteKeysState.CONNECTED, link.state.value)
     }
 
     @Test fun failedStartIsALoss() = runTest {

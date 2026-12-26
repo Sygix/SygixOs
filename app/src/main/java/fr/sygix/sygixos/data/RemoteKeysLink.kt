@@ -39,6 +39,8 @@ class RemoteKeysLink(
     private var listeners = emptyList<AutoCloseable>()
     private var retry: Job? = null
     private var failures = 0
+    private var retried = false
+    private var refused = false
 
     fun start() = confine {
         if (wanted) return@confine connect()
@@ -53,6 +55,8 @@ class RemoteKeysLink(
     fun stop() = confine {
         wanted = false
         failures = 0
+        retried = false
+        refused = false
         listeners.forEach(AutoCloseable::close)
         listeners = emptyList()
         drop()
@@ -64,7 +68,7 @@ class RemoteKeysLink(
     }
 
     private fun connect() {
-        if (!wanted || session != null || state.value == RemoteKeysState.UNAVAILABLE) return
+        if (!wanted || session != null || refused) return
         retry?.cancel()
         if (!api.granted() || (runCatching { api.version() }.getOrNull() ?: 0) < TsuyuMinimumApi) return
         val current = Session()
@@ -82,8 +86,8 @@ class RemoteKeysLink(
 
     private fun attach(current: Session, remote: RemoteKeysRemote) {
         if (session !== current) return
-        val started = runCatching { remote.start { confine { unavailable(current) } } }.getOrElse { return lost(current) }
-        if (!started) return unavailable(current)
+        val started = runCatching { remote.start { confine { ended(current) } } }.getOrElse { return lost(current) }
+        if (!started) return refuse(current)
         current.remote = remote
         current.connectedAt = now()
         sendFiltering(remote)
@@ -94,22 +98,34 @@ class RemoteKeysLink(
         if (session !== current) return
         drop()
         if (current.connectedAt?.let { now() - it >= StableMs } == true) failures = 0
-        val wait = RetryMs shl failures.coerceAtMost(MaximumShift)
+        connectAfter(RetryMs shl failures.coerceAtMost(MaximumShift))
         failures++
-        retry = scope.launch { delay(wait); connect() }
     }
 
-    private fun unavailable(current: Session) {
+    private fun ended(current: Session) {
         if (session !== current) return
+        if (retried) return refuse(current)
+        retried = true
+        drop()
+        connectAfter(RetryMs)
+    }
+
+    private fun refuse(current: Session) {
+        if (session !== current) return
+        refused = true
         drop()
         mutableState.value = RemoteKeysState.UNAVAILABLE
+    }
+
+    private fun connectAfter(waitMs: Long) {
+        retry = scope.launch { delay(waitMs); connect() }
     }
 
     private fun drop() {
         retry?.cancel()
         val dropped = session
         session = null
-        if (state.value == RemoteKeysState.CONNECTED) mutableState.value = RemoteKeysState.DISCONNECTED
+        if (!refused) mutableState.value = RemoteKeysState.DISCONNECTED
         dropped?.let(::release)
     }
 
