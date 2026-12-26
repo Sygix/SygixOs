@@ -35,7 +35,9 @@ data class TsuyuProbe(
     val apiVersion: Int? = null,
     val authorized: Boolean = false,
     val permanentlyDenied: Boolean = false,
-)
+) {
+    val active: Boolean get() = binder && (apiVersion ?: 0) >= TsuyuMinimumApi && authorized
+}
 
 enum class TsuyuPermission { GRANTED, DENIED, NO_MORE_REQUESTS }
 

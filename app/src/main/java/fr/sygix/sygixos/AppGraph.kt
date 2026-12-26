@@ -299,7 +299,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
                 canInstallPackages = { app.packageManager.canRequestPackageInstalls() },
             ),
             bootCount = ::bootCount,
-            hasButtonChoices = { remoteButtonStore.buttons.first().values.any { it != null } },
+            buttonsNeedService = { remoteButtonStore.needsService() },
         )
     }
 

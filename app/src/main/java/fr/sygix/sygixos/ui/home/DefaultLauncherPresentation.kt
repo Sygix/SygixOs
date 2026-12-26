@@ -99,7 +99,7 @@ private fun stepRow(step: SetupStep, state: DefaultLauncherState): SetupRow {
         SetupStep.OVERLAY -> Triple("setup-fallback-overlay", R.string.setup_overlay, R.string.setup_overlay_detail)
         SetupStep.BOOT -> Triple("setup-fallback-boot", R.string.setup_boot, R.string.setup_boot_detail)
         SetupStep.TSUYU -> Triple("setup-step-tsuyu", R.string.tsuyu_name, R.string.setup_details_tsuyu_detail)
-        SetupStep.REPAIR -> Triple("setup-step-repair", R.string.setup_repair, R.string.setup_repair_done_detail)
+        SetupStep.REPAIR, SetupStep.SERVICE_REPAIR -> Triple("setup-step-repair", R.string.setup_repair, R.string.setup_repair_done_detail)
     }
     val status = state.steps[step] ?: SetupStepState.TODO
     return SetupRow(tag, title, if (status == SetupStepState.CANCELLED) R.string.setup_not_done else detail, status.label())
@@ -253,7 +253,7 @@ fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
                 add(SetupRow("setup-details-item-stock", R.string.setup_stock, if (state.snapshot?.canRestore == true) R.string.setup_stock_disabled else R.string.setup_stock_unchanged, if (state.snapshot?.canRestore == true) R.string.setup_state_done else R.string.setup_state_unchanged))
             }.toMutableList()
             if (SetupStep.TSUYU in state.modifications) rows.add(SetupRow("setup-details-item-tsuyu", R.string.tsuyu_name, R.string.setup_details_tsuyu_detail, R.string.setup_state_done))
-            if (SetupStep.REPAIR in state.modifications) rows.add(SetupRow("setup-details-item-repairs", R.string.setup_details_repairs,
+            if (SetupStep.REPAIR in state.modifications || SetupStep.SERVICE_REPAIR in state.modifications) rows.add(SetupRow("setup-details-item-repairs", R.string.setup_details_repairs,
                 if (state.lastRepair == null) R.string.setup_details_repairs_none else R.string.setup_details_repairs_last,
                 if (state.tsuyuState == TsuyuState.ACTIVE) R.string.setup_state_active else R.string.setup_state_stopped_route,
                 detailArg = state.lastRepair?.let { RepairArg(it.step, it.timeMs) }))

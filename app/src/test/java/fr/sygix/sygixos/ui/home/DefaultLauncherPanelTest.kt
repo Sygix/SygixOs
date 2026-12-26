@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
+import fr.sygix.sygixos.domain.TsuyuProbe
 import fr.sygix.sygixos.model.*
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.LauncherSystemControls
@@ -177,6 +178,19 @@ class DefaultLauncherPanelTest : RemoteKeys {
         assertEquals(R.string.setup_state_partial, launcherSummaryLabel(snapshot, LauncherSystemState(bootEnabled = true)))
         assertEquals(R.string.setup_state_blocked, launcherSummaryLabel(snapshot, LauncherSystemState(accessibility = SystemControlState.BLOCKED)))
         assertEquals(R.string.setup_state_active_summary, launcherSummaryLabel(snapshot.copy(snapshot = HomeScreenSnapshot(effective = true)), LauncherSystemState(accessibility = SystemControlState.BLOCKED)))
+    }
+
+    @Test fun aServiceActivatedThroughTsuyuDoesNotChangeTheSetupRoutes() {
+        val configured = DefaultLauncherState(
+            snapshot = HomeScreenSnapshot(effective = true),
+            modifications = setOf(SetupStep.STOCK, SetupStep.ACCESSIBILITY),
+            tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 13, authorized = true),
+        )
+        fun rows(state: DefaultLauncherState) = defaultLauncherView(LauncherSystemState(defaultLauncher = state)).rows
+        val activated = configured.copy(modifications = configured.modifications + SetupStep.SERVICE_REPAIR)
+        assertEquals(rows(configured), rows(activated))
+        val details = rows(activated.copy(screen = SetupScreen.DETAILS)).map { it.tag }
+        assertEquals(rows(configured.copy(screen = SetupScreen.DETAILS)).map { it.tag } + "setup-details-item-repairs", details)
     }
 
     @Test fun settingsRowRendersBothRouteStatesAndOnlyActiveHasDot() {

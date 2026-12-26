@@ -46,12 +46,13 @@ class DefaultLauncherTsuyuTest {
         var vendorModified = true
         var failDisable: String? = null
         var serviceFailure = false
-        var buttonChoices = false
+        var buttonsNeedService = false
+        val reads = ArrayDeque<HomeScreenSnapshot>()
         val calls = mutableListOf<String>()
         var sourceAllowed = true
         val support = TsuyuSupport(this, this, this, includePrereleases = { false }, portReachable = { calls += "port"; portReplies.removeFirstOrNull()?.let { withContext(NonCancellable) { it.await() } } ?: port }, usingTsuyu = { probe.authorized && probe.binder }, binderWaitMs = 100, canInstallPackages = { sourceAllowed })
         val controller = DefaultLauncherController(this, this, this, this, scope, {}, { calls += "open-dev"; true }, verificationMs = 200,
-            openAbout = { calls += "open-about"; true }, devOptions = { options }, tsuyu = support, bootCount = { boot }, clock = { 42L }, hasButtonChoices = { buttonChoices })
+            openAbout = { calls += "open-about"; true }, devOptions = { options }, tsuyu = support, bootCount = { boot }, clock = { 42L }, buttonsNeedService = { buttonsNeedService })
 
         override fun debugEnabled() = debug || probe.binder && probe.authorized
         override fun previouslyAuthorized() = adbAuthorized || probe.binder && probe.authorized
@@ -62,7 +63,7 @@ class DefaultLauncherTsuyuTest {
         }
         override suspend fun execute(command: String) = Result.success("")
         override fun close() { if (state.value == AdbAccessState.READY) state.value = AdbAccessState.LOST }
-        override suspend fun read(): Result<HomeScreenSnapshot> = Result.success(snapshot)
+        override suspend fun read(): Result<HomeScreenSnapshot> = Result.success(reads.removeFirstOrNull() ?: snapshot)
         override suspend fun loadMemory() = memory
         override suspend fun rememberPrevious(component: String) = Unit
         override suspend fun record(step: SetupStep) { recordFailure?.let { throw it }; memory = memory.copy(modifications = memory.modifications + step) }
@@ -443,7 +444,7 @@ class DefaultLauncherTsuyuTest {
         f.controller.disable(); advanceTimeBy(5_000); runCurrent()
         assertEquals(SetupScreen.DONE, f.controller.state.value.screen)
         assertEquals(listOf("connect") + StockHomePackages.map { "disable:$it" } + "accessibility", f.calls)
-        assertEquals(setOf(SetupStep.STOCK, SetupStep.ACCESSIBILITY, SetupStep.REPAIR), f.memory.modifications)
+        assertEquals(setOf(SetupStep.STOCK, SetupStep.ACCESSIBILITY, SetupStep.SERVICE_REPAIR), f.memory.modifications)
         assertEquals(f.memory.modifications, f.controller.state.value.modifications)
         assertEquals(true, f.memory.serviceActivated)
     }
@@ -481,7 +482,7 @@ class DefaultLauncherTsuyuTest {
         f.controller.onResume(); runCurrent()
         assertEquals(listOf("connect", "accessibility"), f.calls)
         assertEquals(SetupScreen.CHOICE, f.controller.state.value.screen)
-        assertEquals(setOf(SetupStep.ACCESSIBILITY, SetupStep.REPAIR), f.controller.state.value.modifications)
+        assertEquals(setOf(SetupStep.ACCESSIBILITY, SetupStep.SERVICE_REPAIR), f.controller.state.value.modifications)
         f.snapshot = f.snapshot.copy(accessibilityEnabled = false, accessibilityConnected = false)
         f.controller.onResume(); runCurrent()
         assertEquals(2, f.calls.size)
@@ -499,7 +500,7 @@ class DefaultLauncherTsuyuTest {
     @Test fun anActiveStockHomeNeverActivatesTheService() = runTest {
         val f = Fixture(backgroundScope).apply {
             probe = active
-            snapshot = snapshot.copy(stock = snapshot.stock + (StockHomePackages.first() to StockHomeState.DISABLED_USER))
+            snapshot = snapshot.copy(stock = snapshot.stock + (StockHomePackages.first() to StockHomeState.DISABLED_USER), effective = true)
         }
         runCurrent()
         f.controller.onResume(); runCurrent()
@@ -510,8 +511,8 @@ class DefaultLauncherTsuyuTest {
     @Test fun restoringTheStockHomeRemovesOnlyAServiceItNeeded() = runTest {
         fun service(activated: Boolean?, choices: Boolean = false, failure: Boolean = false) = disabledHome(backgroundScope) {
             snapshot = snapshot.copy(accessibilityEnabled = true, accessibilityConnected = true)
-            memory = DefaultLauncherMemory(modifications = setOf(SetupStep.STOCK, SetupStep.ACCESSIBILITY, SetupStep.REPAIR), serviceActivated = activated)
-            buttonChoices = choices
+            memory = DefaultLauncherMemory(modifications = setOf(SetupStep.STOCK, SetupStep.ACCESSIBILITY, SetupStep.REPAIR, SetupStep.SERVICE_REPAIR), serviceActivated = activated)
+            buttonsNeedService = choices
             serviceFailure = failure
         }
         val removed = service(activated = true)
@@ -533,14 +534,76 @@ class DefaultLauncherTsuyuTest {
     }
 
     @Test fun aServiceTheUserAsksForStaysAfterARestore() = runTest {
-        val f = disabledHome(backgroundScope) { memory = DefaultLauncherMemory(serviceActivated = true) }
+        val f = disabledHome(backgroundScope) { memory = DefaultLauncherMemory(serviceActivated = false) }
         runCurrent()
+        f.memory = f.memory.copy(serviceActivated = true)
         assertTrue(f.controller.activateService())
-        assertEquals(setOf(SetupStep.ACCESSIBILITY, SetupStep.REPAIR), f.memory.modifications)
+        assertEquals(DefaultLauncherMemory(modifications = setOf(SetupStep.ACCESSIBILITY, SetupStep.SERVICE_REPAIR), serviceActivated = false), f.memory)
         assertTrue(f.controller.activateService())
         assertEquals(1, f.calls.count { it == "accessibility" })
         f.controller.restore(); advanceTimeBy(5_000); runCurrent()
         assertTrue(f.snapshot.accessibilityEnabled)
+    }
+
+    @Test fun aServiceTheUserPutBackStaysAfterARestore() = runTest {
+        val f = disabledHome(backgroundScope)
+        runCurrent()
+        assertEquals(true, f.memory.serviceActivated)
+        f.snapshot = f.snapshot.copy(accessibilityEnabled = false)
+        f.controller.onResume(); runCurrent()
+        f.snapshot = f.snapshot.copy(accessibilityEnabled = true)
+        f.controller.onResume(); runCurrent()
+        f.controller.restore(); advanceTimeBy(5_000); runCurrent()
+        assertEquals(SetupScreen.PANEL, f.controller.state.value.screen)
+        assertTrue(f.snapshot.accessibilityEnabled)
+    }
+
+    @Test fun aServiceMissingOnlyWhileItIsLinkedAgainIsStillRemovedByARestore() = runTest {
+        val f = disabledHome(backgroundScope)
+        runCurrent()
+        f.reads += f.snapshot.copy(accessibilityEnabled = false)
+        f.controller.onResume(); runCurrent()
+        assertTrue(f.reads.isEmpty())
+        assertEquals(true, f.memory.serviceActivated)
+        f.controller.restore(); advanceTimeBy(5_000); runCurrent()
+        assertFalse(f.snapshot.accessibilityEnabled)
+    }
+
+    @Test fun aServiceRemovedBeforeTheUpdateIsNotActivated() = runTest {
+        val f = disabledHome(backgroundScope) { memory = DefaultLauncherMemory(modifications = setOf(SetupStep.STOCK, SetupStep.ACCESSIBILITY)) }
+        runCurrent()
+        assertTrue(f.calls.isEmpty())
+        assertEquals(false, f.memory.serviceActivated)
+    }
+
+    @Test fun anotherChosenHomeKeepsTheHomeButton() = runTest {
+        val f = disabledHome(backgroundScope) { snapshot = snapshot.copy(effective = false) }
+        runCurrent()
+        f.reads += f.snapshot.copy(effective = true)
+        f.controller.onResume(); runCurrent()
+        assertTrue(f.reads.isEmpty())
+        assertTrue(f.calls.isEmpty())
+        assertNull(f.memory.serviceActivated)
+        f.snapshot = f.snapshot.copy(effective = true)
+        f.controller.onResume(); runCurrent()
+        assertTrue(f.snapshot.accessibilityEnabled)
+    }
+
+    @Test fun anUnreachableTsuyuIsTriedAgain() = runTest {
+        val f = Fixture(backgroundScope).apply { probe = active; state.value = AdbAccessState.UNREACHABLE }
+        runCurrent()
+        assertEquals(TsuyuState.UNAVAILABLE_TV, f.controller.state.value.tsuyuState)
+        assertTrue(f.controller.activateService())
+        assertTrue(f.snapshot.accessibilityEnabled)
+    }
+
+    @Test fun activatingTheServiceOnlyAddsTheRepairOfTheHomeKey() = runTest {
+        val f = disabledHome(backgroundScope) { memory = DefaultLauncherMemory(modifications = setOf(SetupStep.STOCK, SetupStep.VENDOR_BOOT)) }
+        runCurrent()
+        assertEquals(setOf(SetupStep.STOCK, SetupStep.VENDOR_BOOT, SetupStep.ACCESSIBILITY, SetupStep.SERVICE_REPAIR), f.memory.modifications)
+        f.calls.clear()
+        f.controller.repair(RepairSymptoms(homeKeyBlocked = true, bootMissed = true)); advanceTimeBy(5_000); runCurrent()
+        assertEquals(listOf("connect", "rebind"), f.calls)
     }
 
     @Test fun aBlockedServiceIsLinkedAgainAndAFailureIsReported() = runTest {
