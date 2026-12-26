@@ -169,7 +169,7 @@ private fun RemoteText(text: String, tag: String) {
         text,
         style = TextStyles.HeroDetails,
         color = SygixColors.OnDarkSecondary,
-        modifier = Modifier.testTag(tag).padding(horizontal = RowPadding, vertical = TextPadding),
+        modifier = Modifier.testTag(tag).padding(start = RowPadding, end = RowPadding, top = TextTopPadding, bottom = TextBottomPadding),
     )
 }
 
@@ -209,5 +209,6 @@ private val MessageTitle = TextStyles.RowState.copy(fontWeight = FontWeight.Bold
 private val MessageIcon = 22.dp
 private val MessageIconGap = 10.dp
 private val MessageGap = 10.dp
-private val TextPadding = 14.dp
+private val TextTopPadding = 14.dp
+private val TextBottomPadding = 4.dp
 private const val LockedAlpha = .5f

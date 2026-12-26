@@ -5,17 +5,22 @@
 
 package fr.sygix.sygixos.ui.settings
 
+import android.content.Context
+import android.content.pm.PackageManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.data.KeyApp
@@ -32,9 +37,11 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -45,6 +52,10 @@ class RemoteTextsTest : RemoteKeys {
     override val keyTarget = "settings-screen"
     private val harness = RemoteHarness()
     private val textLayout = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+
+    @Before
+    fun useTv() = shadowOf(ApplicationProvider.getApplicationContext<Context>().packageManager)
+        .setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
 
     @After
     fun clear() = harness.clear()
@@ -156,6 +167,7 @@ class RemoteTextsTest : RemoteKeys {
         check("list-top")
         repeat(LISTED) { press(Key.DirectionDown) }
         compose.onNodeWithTag("remote-reset").assertIsFocused()
+        assertTrue(compose.onNodeWithTag("remote-reserved").getUnclippedBoundsInRoot().bottom <= 540.dp)
         check("list-bottom")
         press(Key.Enter)
         check("reset")
