@@ -106,6 +106,19 @@ class KeyCaptureTest {
     }
 
     @Test
+    fun `nothing starts once SygixOs left the screen`() = runTest {
+        active.value = false
+        val capture = capture()
+        assertEquals(KeyCaptureState.Off, capture.state.value)
+        assertEquals(0, volume.subscriptionCount.value)
+        active.value = true
+        capture.start()
+        runCurrent()
+        assertTrue(capture.state.value is KeyCaptureState.Waiting)
+        assertEquals(1, volume.subscriptionCount.value)
+    }
+
+    @Test
     fun `a key the TV keeps is reported when SygixOs loses the screen`() = runTest {
         val capture = capture()
         active.value = false

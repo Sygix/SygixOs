@@ -50,6 +50,7 @@ import fr.sygix.sygixos.data.RemoteActionRunner
 import fr.sygix.sygixos.data.RemoteButtonStore
 import fr.sygix.sygixos.data.RemoteKeysLink
 import fr.sygix.sygixos.data.ShizukuTsuyuLink
+import fr.sygix.sygixos.data.SingleToast
 import fr.sygix.sygixos.data.SleepControl
 import fr.sygix.sygixos.data.SwitchingAccess
 import fr.sygix.sygixos.data.SystemPackageInstallerGateway
@@ -257,10 +258,11 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
                 app.broadcasts(Intent.ACTION_SCREEN_ON),
                 foregroundTracker.foreground.filter { it }.map { },
             ),
+            screenOff = app.broadcasts(Intent.ACTION_SCREEN_OFF),
             effectiveHome = { homeStateReader.read().getOrNull()?.effective },
             openHome = { wasForeground -> app.startActivity(launcherIntents.home(wasForeground)) },
             perform = { action -> scope.launch { remoteActions.run(action) } },
-            signalNoEffect = { Toast.makeText(app, R.string.remote_key_without_effect, Toast.LENGTH_LONG).show() },
+            signalNoEffect = SingleToast(app, R.string.remote_key_without_effect)::show,
         )
     }
 

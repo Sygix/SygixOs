@@ -44,7 +44,7 @@ class KeyCapture(
 
     fun start() {
         end(KeyCaptureState.Off)
-        if (!connected.value) return
+        if (!connected.value || !active.value) return
         waitAgain(null)
         watching = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             launch { volumeChanges.collect { waitAgain(CaptureNotice.VOLUME) } }
@@ -55,8 +55,10 @@ class KeyCapture(
 
     fun stop() = end(KeyCaptureState.Off)
 
+    fun forgetPresses() = pressed.clear()
+
     fun reset() {
-        pressed.clear()
+        forgetPresses()
         stop()
     }
 

@@ -104,6 +104,16 @@ class KeyFilteringTest {
     }
 
     @Test
+    fun `a press never keeps a paused filter paused`() {
+        val pressing = idle.copy(pressing = true, gamepad = true)
+        assertTrue(KeyFiltering.shouldFilter(current = true, pressing))
+        assertFalse(KeyFiltering.shouldFilter(current = false, pressing))
+        assertTrue(KeyFiltering.shouldFilter(current = false, pressing.copy(gamepad = false, decisions = chosen)))
+        assertTrue(KeyFiltering.shouldFilter(current = false, pressing.copy(addingKey = true)))
+        assertTrue(KeyFiltering.shouldFilter(current = false, pressing.copy(effectiveHome = false)))
+    }
+
+    @Test
     fun `a gamepad declares both gamepad and joystick and is not virtual`() {
         val pad = InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK
         assertTrue(KeyFiltering.isGamepad(pad, virtual = false))
