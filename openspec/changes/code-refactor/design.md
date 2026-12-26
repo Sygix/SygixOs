@@ -117,7 +117,7 @@ Un orchestrateur répartit le travail entre des sous-agents, un par PR, chacun d
 | A | 1.1 à 1.3, tests du suivi | – |
 | B | 1.4 à 1.6, CI et SDK | – |
 | C | 2.1 à 2.4, défauts de l'application | B, qui supprime les téléchargements refusés pendant les tests |
-| D | 2.5 et 2.6, défauts du suivi | A |
+| D | 2.5 à 2.7, défauts du suivi et d'un téléchargement d'image | A |
 | E | 3, socle | C, D |
 | F | 4, réglages | E |
 | G | `remote-button-mapping` 3, règles et stockage | E |

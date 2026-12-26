@@ -21,6 +21,7 @@ Aucune tâche ne change un comportement visible, un texte ou une donnée enregis
 - [ ] 2.4 `ArtworkRepository` : erreurs des rafraîchissements en arrière-plan rattrapées ; vérifié par un test d'erreur de base sur chacun des trois chemins
 - [ ] 2.5 Suivi : une coupure pendant la lecture d'une réponse est une erreur réseau, réessayée pour une lecture ; vérifié par un serveur de test qui coupe au milieu du corps
 - [ ] 2.6 Suivi : un échec d'ouverture du cache d'identités est classé en erreur de stockage ; vérifié par un fichier ordinaire à la place de son dossier
+- [ ] 2.7 Images de programmes : une demande qui arrive pendant l'annulation du même téléchargement en lance un nouveau, au lieu de recevoir cette annulation ; vérifié par un test qui échoue avant
 
 ## 3. Socle commun
 
