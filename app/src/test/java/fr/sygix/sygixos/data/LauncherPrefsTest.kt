@@ -171,14 +171,14 @@ class LauncherPrefsTest {
     }
 
     @Test
-    fun `toggling an app hides it with a date and unpins it, toggling again unhides it`() = runBlocking {
+    fun `removing a TV app hides it with a date and unpins it, adding it again unhides it`() = runBlocking {
         seedApps("com.a", "com.b")
         prefs.updateGrid { it.copy(pinned = listOf("com.a", "com.b")) }
         now = 30L
-        repo.toggleHidden("com.a")
+        repo.removeFromGrid("com.a")
         assertEquals(mapOf<String, Long?>("com.a" to 30L), prefs.hiddenWithDates.first())
         assertEquals(listOf("com.b"), prefs.gridChoices.first().pinned)
-        repo.toggleHidden("com.a")
+        repo.addToGrid("com.a")
         assertEquals(emptyMap<String, Long?>(), prefs.hiddenWithDates.first())
         assertNull(context.dataStore.data.first()[datesKey])
         assertTrue("com.a" in repo.catalog.first().grid.map { it.packageName })

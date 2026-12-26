@@ -115,13 +115,13 @@ class AppCatalogRepositoryTest {
     fun `an app that is not made for TV is removed and never hidden`() = runTest {
         val repo = follow()
         repo.addToGrid("com.phone")
-        repo.toggleHidden("com.phone")
+        repo.removeFromGrid("com.phone")
         runCurrent()
         assertEquals(Catalog(emptyList(), listOf(tv), listOf(phone)), published.last())
         assertEquals(emptyMap<String, Long?>(), repo.hiddenWithDates.first())
-        repo.toggleHidden("com.tv")
+        repo.removeFromGrid("com.tv")
         assertEquals(setOf("com.tv"), repo.hiddenWithDates.first().keys)
-        repo.toggleHidden("com.tv")
+        repo.addToGrid("com.tv")
         runCurrent()
         assertEquals(Catalog(emptyList(), listOf(tv), listOf(phone)), published.last())
     }

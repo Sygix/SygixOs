@@ -152,10 +152,6 @@ class AppCatalogRepository(
             .filterNotNull() + remaining
     }
 
-    suspend fun toggleHidden(packageName: String) {
-        choose { choices, apps -> if (packageName in choices.hidden) choices.add(packageName, apps) else choices.remove(packageName, apps) }
-    }
-
     suspend fun unhideApps(packages: Collection<String>) {
         prefs.updateGrid { it.unhide(packages) }
     }
