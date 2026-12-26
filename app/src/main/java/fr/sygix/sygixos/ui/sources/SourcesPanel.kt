@@ -36,14 +36,15 @@ import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.FocusTargets
 import fr.sygix.sygixos.core.designsystem.FocusText
 import fr.sygix.sygixos.core.designsystem.InitialFocus
+import fr.sygix.sygixos.core.designsystem.MenuPanel
 import fr.sygix.sygixos.core.designsystem.PanelButton
 import fr.sygix.sygixos.core.designsystem.PanelFooter
 import fr.sygix.sygixos.core.designsystem.PanelHeader
 import fr.sygix.sygixos.core.designsystem.PanelMessage
 import fr.sygix.sygixos.core.designsystem.TextStyles
-import fr.sygix.sygixos.core.designsystem.TvDialog
 import fr.sygix.sygixos.core.designsystem.focusEdges
 import fr.sygix.sygixos.core.designsystem.focusPill
+import fr.sygix.sygixos.core.designsystem.panelKeys
 import fr.sygix.sygixos.core.designsystem.rememberPillPaint
 import fr.sygix.sygixos.core.designsystem.requestAfterFrames
 import fr.sygix.sygixos.core.designsystem.tvClickable
@@ -64,7 +65,7 @@ internal fun SourcesPanel(state: SourcesState, actions: SourcesActions) {
         LaunchedEffect(Unit) { actions.onClose() }
         return
     }
-    TvDialog(Tag, actions.onClose, PanelWidth, Dimens.OnboardingCorner) {
+    MenuPanel(Modifier.testTag(Tag).panelKeys(actions.onClose), PanelWidth, Dimens.OnboardingCorner) {
         when (state) {
             is SourcesState.Listed -> SourceList(state, actions)
             SourcesState.Failed -> ReadFailure(actions)

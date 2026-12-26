@@ -99,8 +99,9 @@ fun MenuPanel(
     }
 }
 
-private fun Modifier.windowKeys(navigation: FastNavigation, onClose: () -> Unit): Modifier = this
-    .fastNavigationKeys(navigation)
+private fun Modifier.windowKeys(navigation: FastNavigation, onClose: () -> Unit): Modifier = fastNavigationKeys(navigation).panelKeys(onClose)
+
+fun Modifier.panelKeys(onClose: () -> Unit): Modifier = this
     .onPreviewKeyEvent {
         val back = it.key == Key.Back || it.key == Key.Escape
         if (back && it.type == KeyEventType.KeyUp) onClose()
