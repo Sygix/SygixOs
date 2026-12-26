@@ -17,6 +17,15 @@
         <package android:name="com.google.android.apps.tv.launcherx" />
         <package android:name="com.tcl.guard" />
         <package android:name="fr.sygix.tsuyu" />
+        <package android:name="com.google.android.youtube.tv" />
+        <package android:name="com.netflix.ninja" />
+        <package android:name="com.amazon.amazonvideo.livingroom" />
+        <package android:name="com.disney.disneyplus" />
+        <package android:name="com.tubitv" />
+        <package android:name="com.tcl.suspension" />
+        <package android:name="com.realtek.globalkeyhandler" />
+        <package android:name="com.realtek.advancesetting" />
+        <package android:name="com.mediatek.tv.service" />
         <intent><action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS" /></intent>
         <intent><action android:name="android.settings.DEVICE_INFO_SETTINGS" /></intent>
         <intent>
