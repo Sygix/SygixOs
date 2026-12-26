@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_accessibility_label">Botones del mando para SygixOs</string>
-    <string name="home_accessibility_description">Abre SygixOs con el botón de inicio y da a los botones del mando las acciones que eliges en SygixOs. El servicio solo recibe las pulsaciones, nunca el contenido de la pantalla, y no guarda ninguna. Es opcional y puedes desactivarlo en estos ajustes; cada botón vuelve entonces a su comportamiento habitual.</string>
+    <string name="home_accessibility_label">SygixOs: botones del mando</string>
+    <string name="home_accessibility_description">Abre SygixOs con el botón de inicio y aplica las acciones de Ajustes › Mando. Nunca lee la pantalla ni guarda ninguna pulsación. Opcional: al desactivarlo, cada botón vuelve a su comportamiento habitual.</string>
     <string name="remote_key_without_effect">Este botón ya no hace nada. Configúralo en Ajustes › Mando.</string>
     <string name="launcher_system_group">Launcher del sistema</string>
     <string name="launcher_guide_row">Configurar SygixOs como launcher principal</string>
