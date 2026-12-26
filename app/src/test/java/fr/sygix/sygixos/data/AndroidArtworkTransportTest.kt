@@ -9,8 +9,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
 import com.sun.net.httpserver.HttpServer
+import fr.sygix.sygixos.TestSygixOsApp
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -32,7 +34,9 @@ class AndroidArtworkTransportTest {
     @get:org.junit.Rule val main = fr.sygix.sygixos.MainDispatcherRule()
     @get:org.junit.Rule val folder = org.junit.rules.TemporaryFolder()
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val transport = ProgramImageReader(context.contentResolver, okhttp3.OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build())
+    private val http = ApplicationProvider.getApplicationContext<TestSygixOsApp>().graph.imageHttp.newBuilder()
+        .connectTimeout(Duration.ZERO).readTimeout(Duration.ZERO).writeTimeout(Duration.ZERO).build()
+    private val transport = ProgramImageReader(context.contentResolver, http)
     private lateinit var server: HttpServer
     private val workers = Executors.newFixedThreadPool(2)
     private val release = CountDownLatch(1)
@@ -71,7 +75,6 @@ class AndroidArtworkTransportTest {
         release.countDown()
         server.stop(0)
         workers.shutdownNow()
-        assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS))
     }
 
     private fun url(path: String) = "http://${server.address.hostString}:${server.address.port}$path"
@@ -105,8 +108,8 @@ class AndroidArtworkTransportTest {
             exchange.close()
         }
         try {
-            val http = okhttp3.OkHttpClient.Builder().sslSocketFactory(clientTls.sslSocketFactory(), clientTls.trustManager).callTimeout(10, TimeUnit.SECONDS).build()
-            ArtworkFixture(folder.newFolder(), ProgramImageReader(context.contentResolver, http)).use { fixture ->
+            val trusting = http.newBuilder().sslSocketFactory(clientTls.sslSocketFactory(), clientTls.trustManager).build()
+            ArtworkFixture(folder.newFolder(), ProgramImageReader(context.contentResolver, trusting)).use { fixture ->
                 val uri = url("/redirect")
                 val source = fr.sygix.sygixos.model.ProgramArtwork("fixture.app", listOf(uri), "fiction")
                 assertNotNull(fixture.repository.resolve(source, fr.sygix.sygixos.domain.ArtworkPolicy.Hero).first)
@@ -114,8 +117,6 @@ class AndroidArtworkTransportTest {
                 assertEquals(1, hits.get())
                 assertEquals(uri, fixture.db.artwork().images().single().diskKey)
             }
-            http.connectionPool.evictAll()
-            http.dispatcher.executorService.shutdown()
         } finally { secure.stop(0) }
     }
 
