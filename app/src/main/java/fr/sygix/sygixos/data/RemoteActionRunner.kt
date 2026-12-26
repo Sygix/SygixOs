@@ -45,6 +45,7 @@ class RemoteActionRunner(
     private val audio = context.getSystemService(AudioManager::class.java)
     private val sources = tvSources.stateIn(scope, SharingStarted.Eagerly, TvSourcesState.Loading)
     private val askedInputs = ConcurrentHashMap.newKeySet<String>()
+    private val appLabels = ConcurrentHashMap<String, String>()
 
     override val changes: Flow<RemoteAction> = merge(inputChanges(), sleep.available.map { RemoteAction.UseTv(TvFunction.SLEEP) })
 
@@ -53,7 +54,8 @@ class RemoteActionRunner(
     }.filter(::available)
 
     override fun available(action: RemoteAction): Boolean = when (action) {
-        is RemoteAction.OpenApp -> context.packageManager.launchIntent(action.packageName) != null
+        is RemoteAction.OpenApp -> (context.packageManager.launchIntent(action.packageName) != null)
+            .also { if (it && !appLabels.containsKey(action.packageName)) appLabel(action.packageName) }
         is RemoteAction.OpenInput -> {
             askedInputs += action.inputId
             val ids = readInputs()
@@ -150,8 +152,10 @@ class RemoteActionRunner(
         else -> appLabel(context.packageName)
     }
 
-    private fun appLabel(packageName: String): CharSequence = context.packageManager.run {
-        runCatching { getApplicationLabel(getApplicationInfo(packageName, 0)) }.getOrDefault(packageName)
+    private fun appLabel(packageName: String): String {
+        val label = context.packageManager.run { runCatching { getApplicationLabel(getApplicationInfo(packageName, 0)).toString() }.getOrNull() }
+        if (label != null && label != packageName) appLabels[packageName] = label
+        return appLabels[packageName] ?: context.getString(R.string.unknown_app)
     }
 
     private companion object {

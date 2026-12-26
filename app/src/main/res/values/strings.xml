@@ -73,6 +73,7 @@
     <string name="upnext_load_error">Couldn\'t load</string>
     <string name="upnext_retry">Press OK to try again</string>
     <string name="upnext_open_error">Couldn\'t open %1$s</string>
+    <string name="unknown_app">the app</string>
     <string name="upnext_open_fallback">Content unavailable. Opening %1$s</string>
     <string name="tv_function_settings">Android settings</string>
     <string name="tv_function_sources">Source selection</string>

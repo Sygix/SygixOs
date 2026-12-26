@@ -161,13 +161,15 @@ class RemoteActionRunnerTest {
         val runner = runner()
         assertFalse(runner.available(open))
         runner.run(open)
-        assertRefused("com.films")
+        assertRefused("l'application")
         installApp("com.films", "Films")
         assertTrue(runner.available(open))
         runner.run(open)
         assertOpened("com.films", Intent.ACTION_MAIN)
         packages.deletePackage("com.films")
         assertFalse(runner.available(open))
+        runner.run(open)
+        assertRefused("Films")
     }
 
     @Test
