@@ -13,6 +13,8 @@ enum class GuideStep { ACCESSIBILITY, BOOT, OVERLAY }
 
 enum class GuideOrigin { AUTOMATIC, SETTINGS }
 
+data class LauncherRequest(val id: Long, val action: RemoteAction)
+
 data class LauncherSystemState(
     val accessibility: SystemControlState = SystemControlState.UNAVAILABLE,
     val overlay: SystemControlState = SystemControlState.UNAVAILABLE,
@@ -20,7 +22,7 @@ data class LauncherSystemState(
     val bootNotObserved: Boolean = false,
     val guide: GuideOrigin? = null,
     val homeRequest: Long = 0,
-    val request: RemoteAction? = null,
+    val request: LauncherRequest? = null,
     val focusReturn: GuideStep? = null,
     val settingsFocus: Long = 0,
     val preferencesLoaded: Boolean = false,

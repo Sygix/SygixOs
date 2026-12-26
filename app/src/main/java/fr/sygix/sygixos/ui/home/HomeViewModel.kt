@@ -308,9 +308,9 @@ class HomeViewModel(
         else state.mapNotNull { (it as? HomeState.Ready)?.upNext.items.firstOrNull()?.key }.first()
     }
 
-    suspend fun resumeWatching(): Boolean {
+    suspend fun resumeWatching(pending: () -> Boolean): Boolean {
         val item = upNext?.first(UP_NEXT_WAIT_MS) ?: return false
-        openUpNext(item)
+        if (pending()) openUpNext(item)
         return true
     }
 

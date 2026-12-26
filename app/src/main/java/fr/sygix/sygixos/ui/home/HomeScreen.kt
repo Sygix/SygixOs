@@ -409,7 +409,7 @@ internal fun LauncherHome(
     onUpNextReturnHandled: (Long) -> Unit = {},
     upNextUpdates: Flow<Unit> = emptyFlow(),
     firstUpNextCard: suspend () -> String? = { null },
-    resumeWatching: suspend () -> Boolean = { false },
+    resumeWatching: suspend (pending: () -> Boolean) -> Boolean = { false },
     launcherState: LauncherSystemState = LauncherSystemState(),
     launcherActions: LauncherSystemActions = LauncherSystemActions(),
     trackingViewModel: fr.sygix.sygixos.tracking.TrackingViewModel? = null,
@@ -480,15 +480,16 @@ internal fun LauncherHome(
         gridTarget = target
         zone = Zone.GRID
     }
-    LaunchedEffect(launcherState.request, gridReady) {
+    LaunchedEffect(launcherState.request?.id, gridReady) {
         val request = launcherState.request
         if (request == null || !gridReady) return@LaunchedEffect
+        val pending = { launcherActions.requestPending(request) }
         closeOverlays()
-        when (request) {
-            RemoteAction.ResumeWatching -> if (!resumeWatching()) showHero()
-            is RemoteAction.OpenScreen -> when (request.screen) {
+        when (val action = request.action) {
+            RemoteAction.ResumeWatching -> if (!resumeWatching(pending) && pending()) showHero()
+            is RemoteAction.OpenScreen -> when (action.screen) {
                 SygixScreen.HOME -> showHero()
-                SygixScreen.UP_NEXT -> showInGrid(firstUpNextCard())
+                SygixScreen.UP_NEXT -> firstUpNextCard().let { card -> if (pending()) showInGrid(card) }
                 SygixScreen.APPS -> showInGrid(currentApps.firstOrNull()?.packageName)
                 SygixScreen.SETTINGS -> {
                     gearFocused = false

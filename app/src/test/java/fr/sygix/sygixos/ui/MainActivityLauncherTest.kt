@@ -211,14 +211,28 @@ class MainActivityLauncherTest {
     fun `a request is read at creation and on a new intent, never again by a recreated activity`() {
         val controller = launch(intent = intents.request(RemoteAction.OpenScreen(SygixScreen.APPS)))
         val launcher = launcherOf(controller)
-        assertEquals(RemoteAction.OpenScreen(SygixScreen.APPS), launcher.state.value.request)
-        launcher.actions.requestHandled(RemoteAction.OpenScreen(SygixScreen.APPS))
+        val request = checkNotNull(launcher.state.value.request)
+        assertEquals(RemoteAction.OpenScreen(SygixScreen.APPS), request.action)
+        controller.recreate()
+        assertEquals(request, launcherOf(controller).state.value.request)
+        launcherOf(controller).actions.requestHandled(request)
         controller.recreate()
         assertNull(launcherOf(controller).state.value.request)
         controller.deliverFromBackground(intents.request(RemoteAction.ResumeWatching))
-        assertEquals(RemoteAction.ResumeWatching, launcherOf(controller).state.value.request)
+        assertEquals(RemoteAction.ResumeWatching, launcherOf(controller).state.value.request?.action)
         controller.deliverInFront(intents.home(wasForeground = false))
-        assertEquals(RemoteAction.ResumeWatching, launcherOf(controller).state.value.request)
+        assertEquals(RemoteAction.ResumeWatching, launcherOf(controller).state.value.request?.action)
+    }
+
+    @Test
+    fun `leaving SygixOs drops the request that still waits`() {
+        val controller = launch()
+        controller.deliverFromBackground(intents.request(RemoteAction.ResumeWatching))
+        assertEquals(RemoteAction.ResumeWatching, launcherOf(controller).state.value.request?.action)
+        controller.pause()
+        assertEquals(RemoteAction.ResumeWatching, launcherOf(controller).state.value.request?.action)
+        controller.stop()
+        assertNull(launcherOf(controller).state.value.request)
     }
 
     @Test

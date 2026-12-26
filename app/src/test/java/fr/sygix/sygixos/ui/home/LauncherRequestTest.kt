@@ -148,7 +148,7 @@ class LauncherRequestTest : RemoteKeys {
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { launcher.onRequest(action) }
         compose.mainClock.advanceTimeBy(millis)
-        assertEquals(action, launcher.state.value.request)
+        assertEquals(action, launcher.state.value.request?.action)
         compose.mainClock.autoAdvance = true
     }
 
@@ -206,7 +206,7 @@ class LauncherRequestTest : RemoteKeys {
         launch(coldStart = true)
         request(SygixScreen.APPS)
         compose.onNodeWithTag("startup-splash").assertExists()
-        assertEquals(RemoteAction.OpenScreen(SygixScreen.APPS), launcher.state.value.request)
+        assertEquals(RemoteAction.OpenScreen(SygixScreen.APPS), launcher.state.value.request?.action)
         compose.mainClock.advanceTimeBy(Motion.SPLASH_CAP_MS + Motion.SPLASH_FADE_MS)
         compose.waitForIdle()
         compose.onNodeWithTag("startup-splash").assertDoesNotExist()
@@ -324,6 +324,33 @@ class LauncherRequestTest : RemoteKeys {
         compose.waitForIdle()
         assertFocused(HERO)
         assertEquals(emptyList<String>(), opened)
+    }
+
+    @Test
+    fun `leaving SygixOs while the row loads opens nothing over the next app`() {
+        val row = Row(loading = true)
+        launch(row)
+        requestWhileLoading(RemoteAction.ResumeWatching)
+        compose.runOnIdle {
+            launcher.onLeft()
+            row.loaded.complete(Unit)
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), opened)
+        request(RemoteAction.ResumeWatching)
+        assertEquals(listOf("Film"), opened)
+    }
+
+    @Test
+    fun `the same button pressed again starts its own wait and opens once`() {
+        val row = Row(loading = true)
+        launch(row)
+        requestWhileLoading(RemoteAction.ResumeWatching, millis = 2_000)
+        requestWhileLoading(RemoteAction.ResumeWatching, millis = 2_000)
+        row.loaded.complete(Unit)
+        compose.waitForIdle()
+        assertEquals(listOf("Film"), opened)
+        assertNull(launcher.state.value.request)
     }
 
     @Test

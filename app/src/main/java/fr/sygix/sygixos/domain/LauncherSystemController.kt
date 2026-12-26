@@ -8,6 +8,7 @@ package fr.sygix.sygixos.domain
 import fr.sygix.sygixos.model.GuideOrigin
 import fr.sygix.sygixos.model.GuideStep
 import fr.sygix.sygixos.model.LauncherSystemPreferences
+import fr.sygix.sygixos.model.LauncherRequest
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.SystemControlState
 import kotlinx.coroutines.CancellationException
@@ -54,6 +55,7 @@ class LauncherSystemController(
     private var startupFinished = false
     private var permissionFinished = false
     private var seenRequested = false
+    private var requests = 0L
     private var openedFromSettings = false
     private var bootTarget: Boolean? = null
     private var bootWrites = 0
@@ -142,11 +144,16 @@ class LauncherSystemController(
     }
 
     fun onRequest(action: RemoteAction) {
-        if (startupFinished) leaveGuide { it.copy(request = action) } else publish { it.copy(request = action) }
+        val request = LauncherRequest(++requests, action)
+        if (startupFinished) leaveGuide { it.copy(request = request) } else publish { it.copy(request = request) }
     }
 
-    fun requestHandled(action: RemoteAction) {
-        publish { if (it.request == action) it.copy(request = null) else it }
+    fun requestHandled(request: LauncherRequest) {
+        publish { if (it.request == request) it.copy(request = null) else it }
+    }
+
+    fun cancelRequest() {
+        publish { it.copy(request = null) }
     }
 
     private fun leaveGuide(transform: (LauncherSystemState) -> LauncherSystemState) {
