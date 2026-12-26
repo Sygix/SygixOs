@@ -14,7 +14,7 @@ import fr.sygix.sygixos.domain.TsuyuRelease
 enum class AdbAccessState { DISABLED, UNREACHABLE, WAITING, REFUSED, READY, LOST }
 enum class StockHomeState { ACTIVE, DISABLED_USER, OUT_OF_REACH, ABSENT }
 enum class SetupScreen { CHOICE, PANEL, DEBUG, AUTHORIZE, TSUYU_INSTALL, TSUYU_START, TSUYU_AUTHORIZE, PROGRESS, DONE, MORE, FALLBACK, FAILED, MANUAL, DETAILS, DISABLE, RESTORE }
-enum class SetupStep { VENDOR_BOOT, HOME, VERIFY, STOCK, ACCESSIBILITY, OVERLAY, BOOT, TSUYU, REPAIR }
+enum class SetupStep { VENDOR_BOOT, HOME, VERIFY, STOCK, ACCESSIBILITY, OVERLAY, BOOT, TSUYU, REPAIR, SERVICE_REPAIR }
 enum class SetupRoute { ADB, TSUYU }
 enum class SetupPhase { DEBUG, INSTALL, START, AUTHORIZE, SETTINGS }
 enum class TsuyuState { HIDDEN, UNAVAILABLE_TV, ABSENT, OUTDATED, STOPPED, UNAUTHORIZED, ACTIVE }
@@ -39,7 +39,7 @@ data class HomeScreenSnapshot(
 ) {
     val canDisable: Boolean get() = provisioned && ownHomeEnabled && stock.values.any { it == StockHomeState.ACTIVE }
     val canRestore: Boolean get() = stock.values.any { it == StockHomeState.DISABLED_USER }
-    val stockHomeDisabled: Boolean get() = canRestore && stock.values.none { it == StockHomeState.ACTIVE }
+    val replacesStockHome: Boolean get() = effective && canRestore && stock.values.none { it == StockHomeState.ACTIVE }
 }
 
 data class DefaultLauncherState(

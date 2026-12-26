@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +54,19 @@ class RemoteButtonStoreTest {
 
     private suspend fun TestScope.written(change: (MutablePreferences) -> Unit = {}): Map<String, Any> = session { scope ->
         PreferenceDataStoreFactory.create(scope = scope) { file }.edit { change(it) }.asMap().mapKeys { it.key.name }
+    }
+
+    @Test
+    fun `only a choice handled by SygixOs needs the service`() = runTest {
+        opened { store ->
+            store.add(key(83))
+            store.choose(key(190), RemoteAction.KeepOriginal)
+            assertFalse(store.needsService())
+            store.choose(key(83), RemoteAction.DoNothing)
+            assertTrue(store.needsService())
+            store.choose(key(83), netflix)
+            assertTrue(store.needsService())
+        }
     }
 
     @Test

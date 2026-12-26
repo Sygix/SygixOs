@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class RemoteButtonStore private constructor(private val store: DataStore<Preferences>) {
@@ -39,6 +40,8 @@ class RemoteButtonStore private constructor(private val store: DataStore<Prefere
             emit(null)
             throw failure
         }.retryingReads()
+
+    suspend fun needsService(): Boolean = buttons.first().values.any { it != null && it != RemoteAction.KeepOriginal }
 
     suspend fun add(key: RemoteKey) {
         store.edit { if (entry(key) !in it) it[entry(key)] = LISTED }

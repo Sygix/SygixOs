@@ -9,7 +9,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import fr.sygix.sygixos.domain.TsuyuLink
-import fr.sygix.sygixos.domain.TsuyuMinimumApi
 import fr.sygix.sygixos.domain.TsuyuPackage
 import fr.sygix.sygixos.domain.TsuyuPermission
 import fr.sygix.sygixos.domain.TsuyuProbe
@@ -84,5 +83,3 @@ class ShizukuTsuyuLink(
         }
     }
 }
-
-val TsuyuProbe.active: Boolean get() = binder && (apiVersion ?: 0) >= TsuyuMinimumApi && authorized
