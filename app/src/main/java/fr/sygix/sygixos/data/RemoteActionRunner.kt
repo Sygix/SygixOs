@@ -10,7 +10,6 @@ import android.content.Intent
 import android.media.AudioManager
 import android.os.SystemClock
 import android.view.KeyEvent
-import android.widget.Toast
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.domain.RemoteActions
@@ -38,6 +37,7 @@ class RemoteActionRunner(
     tvSources: Flow<TvSourcesState>,
     private val sleep: SleepControl,
     private val scope: CoroutineScope,
+    private val showMessage: (String) -> Unit,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val main: CoroutineDispatcher = Dispatchers.Main,
     private val sourcePanel: () -> Intent? = { null },
@@ -75,7 +75,7 @@ class RemoteActionRunner(
         if (withTimeoutOrNull(LIMIT_MS) { work.await() } == true) return
         work.cancel()
         val message = withContext(io) { context.getString(R.string.upnext_open_error, label(action)) }
-        withContext(main) { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+        withContext(main) { showMessage(message) }
     }
 
     private fun perform(action: RemoteAction): Boolean = when (action) {

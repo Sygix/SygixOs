@@ -12,6 +12,7 @@ import android.database.SQLException
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import android.widget.Toast
 import coil.disk.DiskCache
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.data.AccessibilityConnection
@@ -90,7 +91,9 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     val sleepControl = SleepControl()
     val tvIntents by lazy { TvIntents(app) }
     val tvSources by lazy { TvSources(app) { tvIntents.liveTv() != null } }
-    val remoteActions by lazy { RemoteActionRunner(app, launcherIntents, tvIntents, tvSources.state, sleepControl, scope) }
+    val remoteActions by lazy {
+        RemoteActionRunner(app, launcherIntents, tvIntents, tvSources.state, sleepControl, scope, showMessage = { Toast.makeText(app, it, Toast.LENGTH_SHORT).show() })
+    }
 
     val launcherPrefs by lazy { LauncherPrefs(app) }
     val appCatalogRepository by lazy { AppCatalogRepository(InstalledAppsSource(app), launcherPrefs) }

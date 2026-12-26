@@ -57,7 +57,6 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowAudioManager
-import org.robolectric.shadows.ShadowToast
 import org.w3c.dom.Element
 
 @Implements(AudioManager::class)
@@ -89,6 +88,7 @@ class RemoteActionRunnerTest {
     private val packages = shadowOf(base.packageManager)
     private val volume = Shadow.extract<VolumeAudioManager>(base.getSystemService(AudioManager::class.java))
     private val started = mutableListOf<Intent>()
+    private val messages = mutableListOf<String>()
     private var refusal: RuntimeException? = null
     private val context = object : ContextWrapper(base) {
         override fun startActivity(intent: Intent) {
@@ -107,7 +107,7 @@ class RemoteActionRunnerTest {
     private fun TestScope.runner(io: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler), panel: Intent? = null): RemoteActionRunner {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         return RemoteActionRunner(context, launcherIntents, TvIntents(context), sources, sleep, CoroutineScope(backgroundScope.coroutineContext + dispatcher),
-            io = io, main = dispatcher, sourcePanel = { panel })
+            messages::add, io = io, main = dispatcher, sourcePanel = { panel })
     }
 
     private fun ready(vararg inputs: TvInput) = TvSourcesState.Ready(liveTv = false, sources = tvSources(inputs.toList()))
@@ -143,14 +143,14 @@ class RemoteActionRunnerTest {
         assertEquals(ComponentName(packageName, "$packageName.Main"), intent.component)
         assertEquals(action, intent.action)
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-        assertNull(ShadowToast.getLatestToast())
+        assertEquals(emptyList<String>(), messages)
         started.clear()
     }
 
     private fun assertRefused(name: String) {
         assertEquals(emptyList<Intent>(), started)
-        assertEquals(base.getString(R.string.upnext_open_error, name), ShadowToast.getTextOfLatestToast())
-        ShadowToast.reset()
+        assertEquals(listOf(base.getString(R.string.upnext_open_error, name)), messages)
+        messages.clear()
     }
 
     private fun use(function: TvFunction) = RemoteAction.UseTv(function)
@@ -308,7 +308,7 @@ class RemoteActionRunnerTest {
         assertTrue(runner.available(use(TvFunction.SLEEP)))
         runner.run(use(TvFunction.SLEEP))
         assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN), shadowOf(service).globalActionsPerformed)
-        assertNull(ShadowToast.getLatestToast())
+        assertEquals(emptyList<String>(), messages)
         sleep.disconnect()
         assertFalse(runner.available(use(TvFunction.SLEEP)))
     }
@@ -360,7 +360,7 @@ class RemoteActionRunnerTest {
             runner.run(action)
         }
         assertEquals(emptyList<Intent>(), started)
-        assertNull(ShadowToast.getLatestToast())
+        assertEquals(emptyList<String>(), messages)
     }
 
     @Test
