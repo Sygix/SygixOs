@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.os.LocaleList
 import fr.sygix.sygixos.domain.AppLanguage
 import fr.sygix.sygixos.domain.LanguageState
+import fr.sygix.sygixos.domain.spokenOn
 
 interface AppLanguageGateway {
     fun current(): LanguageState
@@ -28,6 +29,8 @@ class AndroidAppLanguageGateway(context: Context) : AppLanguageGateway {
     override fun select(language: AppLanguage?) {
         manager.applicationLocales = language?.let { LocaleList.forLanguageTags(it.tag) } ?: LocaleList.getEmptyLocaleList()
     }
+
+    fun spoken(): String = current().effective.spokenOn(manager.systemLocales.toList())
 
     private fun LocaleList.toList() = List(size()) { get(it) }
 }

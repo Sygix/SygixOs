@@ -7,12 +7,12 @@ package fr.sygix.sygixos.domain
 
 import java.util.Locale
 
-enum class AppLanguage(val tag: String, val nativeName: String) {
-    GERMAN("de", "Deutsch"),
-    ENGLISH("en", "English"),
-    SPANISH("es", "Español"),
-    FRENCH("fr", "Français"),
-    ITALIAN("it", "Italiano"),
+enum class AppLanguage(val tag: String, val nativeName: String, val speechTag: String) {
+    GERMAN("de", "Deutsch", "de-DE"),
+    ENGLISH("en", "English", "en-US"),
+    SPANISH("es", "Español", "es-ES"),
+    FRENCH("fr", "Français", "fr-FR"),
+    ITALIAN("it", "Italiano", "it-IT"),
     ;
 
     companion object {
