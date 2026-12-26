@@ -19,7 +19,7 @@ import org.junit.Test
 class RemoteKeysLinkTest {
     private val api = FakeShizukuApi()
 
-    private fun TestScope.link() = StandardTestDispatcher(testScheduler).let { RemoteKeysLink(api, it, it) }
+    private fun TestScope.link() = RemoteKeysLink(api, StandardTestDispatcher(testScheduler), now = { testScheduler.currentTime })
 
     private fun TestScope.started() = link().also { it.start(); runCurrent() }
 
@@ -90,6 +90,23 @@ class RemoteKeysLinkTest {
         assertEquals(3, api.remoteKeys.size)
     }
 
+    @Test fun stableConnectionForgetsEarlierLosses() = runTest {
+        started()
+        repeat(6) {
+            api.remoteKeys.last().lose()
+            advanceTimeBy(300_000)
+        }
+        assertEquals(7, api.remoteKeys.size)
+        api.remoteKeys.last().lose()
+        advanceTimeBy(1_001)
+        assertEquals(8, api.remoteKeys.size)
+        api.remoteKeys.last().lose()
+        advanceTimeBy(1_999)
+        assertEquals(8, api.remoteKeys.size)
+        advanceTimeBy(2)
+        assertEquals(9, api.remoteKeys.size)
+    }
+
     @Test fun staleLossDoesNotCloseTheNewConnection() = runTest {
         val link = started()
         val first = api.remoteKeys.single()
@@ -139,6 +156,16 @@ class RemoteKeysLinkTest {
         val link = started()
         assertEquals(RemoteKeysState.DISCONNECTED, link.state.value)
         api.remoteKeysStarts = { true }
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(RemoteKeysState.CONNECTED, link.state.value)
+    }
+
+    @Test fun refusedBindingIsTriedAgain() = runTest {
+        api.remoteKeysRefused = true
+        val link = started()
+        assertEquals(RemoteKeysState.DISCONNECTED, link.state.value)
+        api.remoteKeysRefused = false
         advanceTimeBy(1_001)
         runCurrent()
         assertEquals(RemoteKeysState.CONNECTED, link.state.value)

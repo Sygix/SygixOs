@@ -55,9 +55,10 @@ class FakeShizukuApi : ShizukuApi {
 
     val remoteKeys = mutableListOf<FakeRemoteKeys>()
     var remoteKeysStarts: () -> Boolean = { true }
+    var remoteKeysRefused = false
 
     override fun bindRemoteKeys(connected: (RemoteKeysRemote) -> Unit, lost: () -> Unit): AutoCloseable {
-        check(binder)
+        check(binder && !remoteKeysRefused)
         val service = FakeRemoteKeys(connected, lost, remoteKeysStarts)
         remoteKeys += service
         if (connectOnBind) service.connect()
