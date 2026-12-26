@@ -37,19 +37,13 @@ class SettingsRowCornerTest {
         compose.setContent {
             WithTestArtwork {
                 CompositionLocalProvider(LocalAppIcons provides AppIconCache { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }) {
-                    HiddenRowLine(
-                        row = HiddenRow(app, hidden = false, hiddenAt = null),
-                        focusEnabled = false,
-                        focusRequester = FocusRequester(),
-                        onFocused = {},
-                        onToggle = {},
-                    )
+                    AppLine(AppsEntry.App(app, inGrid = true), enabled = false, FocusRequester(), onFocused = {}, onSwitch = {})
                 }
             }
         }
         compose.waitForIdle()
         val density = compose.density.density
-        val row = compose.onNodeWithTag("hidden-row-com.row").fetchSemanticsNode().boundsInRoot
+        val row = compose.onNodeWithTag("apps-row-com.row").fetchSemanticsNode().boundsInRoot
         val thumbnail = compose.onNodeWithTag("app-thumbnail-com.row", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val pair = NestedCorners.first { it.name == "settings-row-thumbnail" }
         assertEquals(Dimens.SettingsRowHeight.value * density, row.height, 1f)

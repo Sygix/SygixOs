@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_category_apps">"Apps"</string>
+    <string name="apps_description">"Wähle die Apps im Raster. Gedrückt halten: deinstallieren, anpinnen."</string>
+    <string name="apps_hidden">"Ausgeblendet"</string>
+    <string name="apps_in_grid">"Im Raster"</string>
+    <string name="apps_unhide_all">"Alle wieder einblenden"</string>
+</resources>

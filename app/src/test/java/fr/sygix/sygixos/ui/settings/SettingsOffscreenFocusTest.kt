@@ -36,26 +36,6 @@ import org.robolectric.annotation.Config
 class SettingsOffscreenFocusTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun hiddenRefocusRevealsAnUncomposedTargetBeforeRequestingFocus() {
-        val entries = (0 until 100).map { HiddenEntry.App(HiddenRow(TvApp("com.fixture.app$it", "Application $it"), true, null)) }
-        val request = mutableStateOf<PaneRefocus?>(null)
-        compose.setContent {
-            WithTestArtwork {
-                MaterialTheme {
-                    HiddenContent(
-                        entries = entries, listState = rememberLazyListState(), focusEnabled = true,
-                        contentFocus = remember { FocusRequester() }, onToggle = {}, onUnhideAll = {}, refocus = request.value,
-                    )
-                }
-            }
-        }
-        compose.onNodeWithTag("hidden-row-com.fixture.app0").assertIsDisplayed()
-        compose.onNodeWithTag("hidden-row-com.fixture.app99").assertDoesNotExist()
-        compose.runOnIdle { request.value = PaneRefocus(entries.last().key, 1) }
-        compose.waitForIdle()
-        compose.onNodeWithTag("hidden-row-com.fixture.app99").assertIsDisplayed().assertIsFocused()
-    }
-
     @Test fun reorderingSourcesKeepsTheFocusedPackageWhenItMovesOutsideTheWindow() {
         val original = (0 until 100).map { SourceRow(TvApp("com.fixture.app$it", "Application $it"), true) }
         val rows = mutableStateOf(original)

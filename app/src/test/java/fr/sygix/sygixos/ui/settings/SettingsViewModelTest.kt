@@ -49,7 +49,6 @@ class SettingsViewModelTest {
     private fun CoroutineScope.counting(vm: SettingsViewModel): Job =
         launch(Dispatchers.Unconfined) { vm.counts.collect { } }
 
-    private fun HiddenAppsState.labels() = rows.map { it.app.label }
 
     private fun SettingsState.sourceLabels() = sources.map { it.app.label }
 
@@ -60,7 +59,7 @@ class SettingsViewModelTest {
         val state = h.viewModel.state.await { it.sources.size == 2 }
         assertEquals(listOf("A", "B"), state.sourceLabels())
         assertTrue(state.sources.all { it.enabled })
-        assertTrue(h.hidden.state.value.rows.isEmpty())
+        assertTrue(h.apps.state.value.hidden.isEmpty())
     }
 
     @Test
@@ -96,80 +95,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `hidden rows are ordered by hiding date, most recent first`() = runTest(mainDispatcher.dispatcher) {
-        val h = harness()
-        h.install("Alpha", "Beta", "Gamma")
-        h.hideInOrder("Beta", "Alpha", "Gamma")
-        h.hidden.enter()
-        assertEquals(listOf("Gamma", "Alpha", "Beta"), h.hidden.state.await { it.rows.size == 3 }.labels())
-    }
-
-    @Test
-    fun `toggling a hidden row unhides it in place, hides it again with a new date, and it leaves on refresh`() = runTest(mainDispatcher.dispatcher) {
-        val h = harness()
-        h.install("A", "B")
-        h.hideInOrder("A", "B")
-        val vm = h.hidden
-        vm.enter()
-        vm.state.await { it.rows.size == 2 }
-
-        vm.toggle("com.a")
-        val unhidden = vm.state.await { s -> s.rows.any { it.app.packageName == "com.a" && !it.hidden } }
-        assertEquals(listOf("B", "A"), unhidden.labels())
-        assertFalse("com.a" in h.hiddenNow())
-
-        h.now = 9_000L
-        vm.toggle("com.a")
-        val hiddenAgain = vm.state.await { s -> s.rows.all { it.hidden } }
-        assertEquals(listOf("B", "A"), hiddenAgain.labels())
-        assertEquals(9_000L, h.prefs.hiddenWithDates.first()["com.a"])
-
-        vm.toggle("com.a")
-        vm.state.await { s -> s.rows.any { !it.hidden } }
-        vm.refreshRows()
-        assertEquals(listOf("B"), vm.state.await { it.rows.size == 1 }.labels())
-    }
-
-    @Test
-    fun `unhideAll keeps every row listed as visible until the list is recomputed`() = runTest(mainDispatcher.dispatcher) {
-        val h = harness()
-        h.install("A", "B")
-        h.hideInOrder("A", "B")
-        val vm = h.hidden
-        vm.enter()
-        vm.state.await { it.rows.size == 2 }
-
-        vm.unhideAll()
-        val state = vm.state.await { s -> s.rows.none { it.hidden } }
-        assertEquals(listOf("B", "A"), state.labels())
-        assertEquals(emptySet<String>(), h.hiddenNow())
-
-        vm.enter()
-        assertTrue(vm.state.await { it.rows.isEmpty() }.rows.isEmpty())
-    }
-
-    @Test
-    fun `unhideAll only unhides the listed apps, an uninstalled hidden app stays hidden after reinstall`() = runTest(mainDispatcher.dispatcher) {
-        val h = harness()
-        h.install("Alpha", "Beta", "Keep")
-        h.hideInOrder("Alpha", "Beta")
-        h.uninstall("Beta")
-        val vm = h.hidden
-        vm.enter()
-        assertEquals(listOf("Alpha"), vm.state.await { it.rows.size == 1 }.labels())
-
-        vm.unhideAll()
-        vm.state.await { s -> s.rows.none { it.hidden } }
-        assertEquals(setOf("com.beta"), h.hiddenNow())
-
-        h.install("Beta")
-        val grid = h.repo.catalog.first { it.grid.size == 2 }.grid.map { it.packageName }
-        assertEquals(listOf("com.alpha", "com.keep"), grid.sorted())
-        vm.enter()
-        assertEquals(listOf("Beta"), vm.state.await { it.rows.size == 1 && it.rows.single().app.label == "Beta" }.labels())
-    }
-
-    @Test
     fun `sources are ordered by the counts known when the category is entered`() = runTest(mainDispatcher.dispatcher) {
         val counts = MutableSharedFlow<Map<String, Int>>(replay = 1)
         counts.emit(mapOf("com.b" to 12, "com.d" to 3))
@@ -185,7 +110,7 @@ class SettingsViewModelTest {
         vm.counts.await { it?.get("com.d") == 20 }
         assertEquals(listOf("B", "D", "A", "C"), vm.state.value.sourceLabels())
 
-        h.enterCategory(SettingsCategory.HIDDEN)
+        h.enterCategory(SettingsCategory.APPS)
         h.enterCategory(SettingsCategory.SOURCES)
         assertEquals(listOf("D", "B", "A", "C"), vm.state.await { it.sources.first().app.label == "D" }.sourceLabels())
         counting.cancel()

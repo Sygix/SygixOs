@@ -89,13 +89,8 @@
     <string name="settings_title">Impostazioni</string>
     <string name="sources_description">Scegli le app che alimentano il banner in evidenza, il Top Shelf e Prossimi.</string>
     <string name="settings_category_sources">App di origine</string>
-    <string name="settings_category_hidden">App nascoste</string>
     <string name="settings_category_about">Informazioni</string>
-    <string name="hidden_description">Le app nascoste non compaiono più nella griglia né nel Dock.</string>
-    <string name="hidden_unhide_all">Mostra tutte</string>
-    <string name="hidden_empty">Nessuna app nascosta</string>
     <string name="hidden_state_hidden">Nascosta</string>
-    <string name="hidden_state_visible">Visibile</string>
     <string name="hidden_group_upnext">Rimossi da Prossimi</string>
     <string name="hidden_content_restore">Mostra di nuovo</string>
     <string name="hidden_content_series">Serie</string>

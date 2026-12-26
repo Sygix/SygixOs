@@ -26,7 +26,7 @@ Music: **“Electric Dreams” by Scott Buckley**, released under [CC BY 4.0](ht
 - **Dark frosted glass**: blurred, darkened glass with a light rim on the dock, capsule, hero button, menus and move-mode banner.
 - **Top Shelf preview**: artwork appears above an app tile after a short hover and pans once.
 - **Clock and settings capsule**: time and settings gear in a small glass capsule at the top right of the hero.
-- **Settings**: choose source apps, hide and restore apps, manage removed content, show and place À suivre, turn off the slow zoom of the hero and Top Shelf visuals (“Mouvement des visuels”) for a still home screen on modest TVs, choose the interface language, version and licenses, check for updates.
+- **Settings**: choose source apps, manage the apps of the grid from one list with a search (show, hide, add, pin, uninstall), show and place À suivre and bring back the titles removed from it, turn off the slow zoom of the hero and Top Shelf visuals (“Mouvement des visuels”) for a still home screen on modest TVs, choose the interface language, version and licenses, check for updates.
 - **System launcher**: guided setup to make SygixOs your home screen, automatic or by permissions, with restore before uninstall.
 - **Remote buttons**: give a button of the remote another job, in every app: open an app or a SygixOs screen, use a TV function such as the source, sleep or mute, resume playback, or do nothing. See [Remote buttons](#remote-buttons).
 - **Self-update**: daily background check, signaled by a blue dot; nothing downloads without your consent.
@@ -41,7 +41,7 @@ Music: **“Electric Dreams” by Scott Buckley**, released under [CC BY 4.0](ht
 - **Launcher core** — app grid, dock, dark glass design system, tvOS-inspired focus and animations
 - **Home hero** — full-screen slideshow of the content published by your apps, with preview video, source attribution and progress
 - **À suivre** — unified Up Next row across all apps, with opened-first ordering and removal
-- **Settings** — source apps, hidden apps, language, about, updates
+- **Settings** — source apps, apps of the grid, home screen, language, about, updates
 - **Languages** — English, French, German, Italian and Spanish, following the TV's language by default
 - **Startup splash** — animated mascot on cold start
 - **Built-in updates** — check, download and install new versions from GitHub

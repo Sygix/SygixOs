@@ -89,11 +89,11 @@ class SettingsFastNavigationTest {
         assertTrue(emphasized(SettingsCategory.ABOUT))
         assertFalse(emphasized(SettingsCategory.LANGUAGE))
         compose.onNodeWithTag("settings-about").assertDoesNotExist()
-        assertEquals(listOf(SettingsCategory.HIDDEN), entered)
+        assertEquals(listOf(SettingsCategory.APPS), entered)
         compose.mainClock.advanceTimeBy(Motion.FOCUS_MS.toLong() + REPEAT_MS)
         compose.onNodeWithTag("settings-about").assertExists()
         compose.onNodeWithTag("settings-category-ABOUT").assertIsFocused()
-        assertEquals(listOf(SettingsCategory.HIDDEN, SettingsCategory.ABOUT), entered)
+        assertEquals(listOf(SettingsCategory.APPS, SettingsCategory.ABOUT), entered)
     }
 
     @Test
@@ -101,11 +101,11 @@ class SettingsFastNavigationTest {
         show()
         send(NativeKeyEvent.ACTION_DOWN, time, 0)
         compose.mainClock.advanceTimeByFrame()
-        compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
-        assertEquals(listOf(SettingsCategory.HIDDEN), entered)
-        assertFalse(emphasized(SettingsCategory.HIDDEN))
+        compose.onNodeWithTag("settings-category-APPS").assertIsFocused()
+        assertEquals(listOf(SettingsCategory.APPS), entered)
+        assertFalse(emphasized(SettingsCategory.APPS))
         compose.mainClock.advanceTimeBy(Motion.FOCUS_MS.toLong())
-        assertTrue(emphasized(SettingsCategory.HIDDEN))
+        assertTrue(emphasized(SettingsCategory.APPS))
     }
 
     private companion object {

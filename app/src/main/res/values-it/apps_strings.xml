@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_category_apps">"App"</string>
+    <string name="apps_description">"Scegli le app della griglia. Tieni premuto: disinstallare, aggiungere al Dock."</string>
+    <string name="apps_hidden">"Nascoste"</string>
+    <string name="apps_in_grid">"Nella griglia"</string>
+    <string name="apps_unhide_all">"Mostra di nuovo tutte"</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_category_apps">"Apps"</string>
+    <string name="apps_description">"Elige las apps de la cuadrícula. Mantén pulsado: desinstalar, fijar."</string>
+    <string name="apps_hidden">"Ocultas"</string>
+    <string name="apps_in_grid">"En la cuadrícula"</string>
+    <string name="apps_unhide_all">"Volver a mostrar todas"</string>
+</resources>

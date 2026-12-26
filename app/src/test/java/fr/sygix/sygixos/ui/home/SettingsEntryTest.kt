@@ -26,8 +26,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.model.TvApp
-import fr.sygix.sygixos.ui.settings.HiddenAppsState
-import fr.sygix.sygixos.ui.settings.HiddenRow
+import fr.sygix.sygixos.ui.settings.AppsEntry
+import fr.sygix.sygixos.ui.settings.AppsState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -44,7 +44,7 @@ class SettingsEntryTest : RemoteKeys {
 
     private val hidden = mutableListOf<TvApp>()
 
-    private fun setupHome(hiddenApps: HiddenAppsState = HiddenAppsState()) {
+    private fun setupHome(apps: AppsState = AppsState()) {
         compose.setContent {
             TestHome(
                 catalog = catalogOf(
@@ -53,7 +53,7 @@ class SettingsEntryTest : RemoteKeys {
                 ),
                 hero = heroStateOf(items = emptyList()),
                 onHide = { hidden.add(it) },
-                hidden = hiddenApps,
+                apps = apps,
             )
         }
         compose.waitForIdle()
@@ -173,15 +173,15 @@ class SettingsEntryTest : RemoteKeys {
     }
 
     @Test
-    fun `back from the hidden apps pane closes the settings and resumes the hero`() {
-        setupHome(HiddenAppsState(rows = listOf(HiddenRow(app("com.hidden", "Hidden"), hidden = true, hiddenAt = null))))
+    fun `back from the applications pane closes the settings and resumes the hero`() {
+        setupHome(AppsState(hidden = listOf(AppsEntry.App(app("com.hidden", "Hidden"), inGrid = false))))
         press(Key.DirectionUp)
         press(Key.Enter)
         compose.onNodeWithTag("settings-screen").assertExists()
         press(Key.DirectionDown)
         press(Key.DirectionRight)
-        compose.onNodeWithTag("hidden-row-com.hidden").assertIsFocused()
-        compose.onNode(hasTestTag("hidden-row-com.hidden") and hasAnyAncestor(hasTestTag("hidden-pane"))).assertIsDisplayed()
+        compose.onNodeWithTag("apps-row-com.hidden").assertIsFocused()
+        compose.onNode(hasTestTag("apps-row-com.hidden") and hasAnyAncestor(hasTestTag("apps-pane"))).assertIsDisplayed()
         press(Key.Back)
         compose.onNodeWithTag("settings-screen").assertDoesNotExist()
         compose.onNodeWithTag("zone-hero").assertIsFocused()

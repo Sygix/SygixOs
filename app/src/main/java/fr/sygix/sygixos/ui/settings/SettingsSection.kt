@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
+import fr.sygix.sygixos.core.designsystem.SearchState
 
 class SettingsSection(
     val id: String,
@@ -23,4 +24,5 @@ class SettingsPaneState(
     val focusEnabled: Boolean,
     val contentFocus: FocusRequester,
     val listState: LazyListState,
+    val search: SearchState,
 )

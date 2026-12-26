@@ -9,6 +9,9 @@ import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.installActivity
 
 import fr.sygix.sygixos.testDataStore
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import java.io.IOException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -64,13 +67,15 @@ internal class SettingsHarness(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val leanback = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
     private val store = ViewModelStore()
     var now = 1_000L
-    val prefs = LauncherPrefs(testDataStore(scope)) { now }
+    var storageFails = false
+    private val stored = testDataStore(scope)
+    val prefs = LauncherPrefs(object : DataStore<Preferences> by stored {
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+            if (storageFails) throw IOException("full") else stored.updateData(transform)
+    }) { now }
     val repo = AppCatalogRepository(InstalledAppsSource(context), prefs, dispatcher)
-    val toggled = mutableListOf<String>()
-    var unhideAllCalls = 0
     var backs = 0
     var open by mutableStateOf(false)
         private set
@@ -90,7 +95,9 @@ internal class SettingsHarness(
         )
     }
 
-    val hidden: HiddenAppsViewModel by lazy { stored(HiddenAppsViewModel(repo)) }
+    val apps: AppsViewModel by lazy {
+        stored(AppsViewModel(repo, { context.resources.configuration.locales[0] }, { showChoiceNotSaved(context) }))
+    }
 
     val contents: HiddenContentsViewModel by lazy { stored(HiddenContentsViewModel(repo, context.packageManager, io)) }
 
@@ -101,6 +108,8 @@ internal class SettingsHarness(
     }
 
     fun packageOf(label: String) = "com.${label.lowercase()}"
+
+    fun installForPhone(vararg labels: String) = install(*labels, category = Intent.CATEGORY_LAUNCHER)
 
     fun install(vararg labels: String, category: String = Intent.CATEGORY_LEANBACK_LAUNCHER) = runBlocking {
         labels.forEach { label ->
@@ -123,7 +132,7 @@ internal class SettingsHarness(
     fun uninstall(vararg labels: String) = runBlocking {
         val pm = Shadows.shadowOf(context.packageManager)
         labels.forEach { pm.removeActivity(android.content.ComponentName(packageOf(it), "${packageOf(it)}.Main")) }
-        repo.refreshApps()
+        labels.forEach { repo.refreshApp(packageOf(it)) }
     }
 
     fun hideInOrder(vararg labels: String) = runBlocking {
@@ -132,6 +141,18 @@ internal class SettingsHarness(
             repo.removeFromGrid(packageOf(it))
         }
     }
+
+    fun add(label: String) = runBlocking { repo.addToGrid(packageOf(label)) }
+
+    fun pin(vararg labels: String) = runBlocking { labels.forEach { repo.togglePin(packageOf(it)) } }
+
+    fun move(label: String, delta: Int) = runBlocking { repo.moveInGrid(packageOf(label), delta) }
+
+    fun gridNow(): List<String> = runBlocking { repo.catalog.first().grid.map { it.label } }
+
+    fun dockNow(): List<String> = runBlocking { repo.catalog.first().dock.map { it.label } }
+
+    fun hiddenAt(label: String): Long? = runBlocking { prefs.hiddenWithDates.first()[packageOf(label)] }
 
     fun hiddenNow(): Set<String> = runBlocking { prefs.gridChoices.first().hidden }
 
@@ -161,18 +182,18 @@ internal class SettingsHarness(
     fun Content() {
         if (!open) return
         val state by viewModel.state.collectAsState()
-        val hiddenState by hidden.state.collectAsState()
+        val appsState by apps.state.collectAsState()
         val contentsState by contents.state.collectAsState()
         val counts = viewModel.counts.collectAsState()
         val trackingState = tracking?.state?.collectAsState()
         MaterialTheme {
-            SettingsScreen(sections(state, hiddenState, contentsState, counts, trackingState), onBack = { backs++; open = false })
+            SettingsScreen(sections(state, appsState, contentsState, counts, trackingState), onBack = { backs++; open = false })
         }
     }
 
     private fun sections(
         state: SettingsState = SettingsState(),
-        hiddenState: HiddenAppsState = HiddenAppsState(),
+        appsState: AppsState = AppsState(),
         contentsState: HiddenContentsState = HiddenContentsState(),
         counts: State<Map<String, Int>?> = mutableStateOf(null),
         trackingState: State<TrackingUiState>? = null,
@@ -180,14 +201,8 @@ internal class SettingsHarness(
         state = state,
         counts = counts,
         actions = viewModel.actions,
-        hidden = hiddenState,
-        hiddenActions = HiddenAppsActions(
-            onEnter = hidden::enter,
-            onToggle = { toggled += it; hidden.toggle(it) },
-            onUnhideAll = { unhideAllCalls++; hidden.unhideAll() },
-            onExpand = hidden::expand,
-            onFocused = hidden.actions.onFocused,
-        ),
+        apps = appsState,
+        appsActions = apps.actions,
         contents = contentsState,
         contentsActions = contents.actions,
         homeScreenRows = { enabled ->
@@ -199,7 +214,7 @@ internal class SettingsHarness(
     )
 }
 
-internal enum class SettingsCategory { SOURCES, HIDDEN, HOME_SCREEN, REMOTE, TRACKING, LANGUAGE, ABOUT }
+internal enum class SettingsCategory { SOURCES, APPS, HOME_SCREEN, REMOTE, TRACKING, LANGUAGE, ABOUT }
 
 internal fun ComposeContentTestRule.showSettings(harness: SettingsHarness) {
     harness.openSettings()

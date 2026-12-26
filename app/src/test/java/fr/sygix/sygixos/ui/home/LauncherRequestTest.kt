@@ -15,6 +15,9 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
@@ -42,6 +45,7 @@ import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.model.UpNextContentType
 import fr.sygix.sygixos.model.UpNextItem
 import fr.sygix.sygixos.model.UpNextSourceEntry
+import fr.sygix.sygixos.ui.settings.AppsViewModel
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.emptyFlow
@@ -51,7 +55,9 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -207,6 +213,17 @@ class LauncherRequestTest : RemoteKeys {
             request(screen)
             assertShown(screen)
         }
+    }
+
+    @Test
+    fun `the apps of the settings are read only once the settings are open`() {
+        val missing = viewModelFactory { initializer<AppsViewModel> { error("not created") } }
+        fun created() = compose.runOnIdle { runCatching { ViewModelProvider(compose.activity, missing)[AppsViewModel::class.java] }.isSuccess }
+        launch()
+        request(SygixScreen.APPS)
+        assertFalse(created())
+        request(SygixScreen.SETTINGS)
+        assertTrue(created())
     }
 
     @Test

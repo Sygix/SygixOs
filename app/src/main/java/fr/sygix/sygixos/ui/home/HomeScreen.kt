@@ -135,7 +135,7 @@ import fr.sygix.sygixos.ui.settings.RemoteSettingsActions
 import fr.sygix.sygixos.ui.settings.RemoteState
 import fr.sygix.sygixos.ui.settings.SettingsScreen
 import fr.sygix.sygixos.ui.settings.TrackingSettingsContent
-import fr.sygix.sygixos.ui.settings.hiddenAppsViewModel
+import fr.sygix.sygixos.ui.settings.appsViewModel
 import fr.sygix.sygixos.ui.settings.hiddenContentsViewModel
 import fr.sygix.sygixos.ui.settings.remoteViewModel
 import fr.sygix.sygixos.ui.settings.settingsSections
@@ -156,7 +156,6 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.heroUpdates.collect() } }
     val context = LocalContext.current
     val settingsViewModel = sygixViewModel(::settingsViewModel)
-    val hiddenAppsViewModel = sygixViewModel(::hiddenAppsViewModel)
     val hiddenContentsViewModel = sygixViewModel(::hiddenContentsViewModel)
     val trackingViewModel = viewModel.tracking?.let { runtime ->
         sygixViewModel { fr.sygix.sygixos.tracking.TrackingViewModel(runtime, viewModel::removeUpNext) }
@@ -204,7 +203,8 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
                 onUninstallApp = onUninstall,
                 settings = { modifier, onBack ->
                     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
-                    val hiddenAppsState by hiddenAppsViewModel.state.collectAsStateWithLifecycle()
+                    val appsViewModel = sygixViewModel(::appsViewModel)
+                    val appsState by appsViewModel.state.collectAsStateWithLifecycle()
                     val hiddenContentsState by hiddenContentsViewModel.state.collectAsStateWithLifecycle()
                     val remoteViewModel = launcher?.let { system -> sygixViewModel { graph -> remoteViewModel(graph, system.state, system.actions) } }
                     val remoteState = remoteViewModel?.state?.collectAsStateWithLifecycle()?.value ?: RemoteState()
@@ -213,8 +213,8 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
                             state = settingsState,
                             counts = settingsViewModel.counts.collectAsStateWithLifecycle(),
                             actions = settingsViewModel.actions,
-                            hidden = hiddenAppsState,
-                            hiddenActions = hiddenAppsViewModel.actions,
+                            apps = appsState,
+                            appsActions = appsViewModel.actions,
                             contents = hiddenContentsState,
                             contentsActions = hiddenContentsViewModel.actions,
                             homeScreenRows = { enabled -> LauncherSystemControls(launcherState, launcherActions, enabled && !launcherState.guideShown) },

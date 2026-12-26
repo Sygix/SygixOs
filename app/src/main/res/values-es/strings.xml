@@ -89,13 +89,8 @@
     <string name="settings_title">Ajustes</string>
     <string name="sources_description">Elige qué apps alimentan el destacado, el Top Shelf y A continuación.</string>
     <string name="settings_category_sources">Fuentes de contenido</string>
-    <string name="settings_category_hidden">Apps ocultas</string>
     <string name="settings_category_about">Información</string>
-    <string name="hidden_description">Las apps ocultas ya no aparecen en la cuadrícula ni en el Dock.</string>
-    <string name="hidden_unhide_all">Mostrar todas</string>
-    <string name="hidden_empty">No hay apps ocultas</string>
     <string name="hidden_state_hidden">Oculta</string>
-    <string name="hidden_state_visible">Visible</string>
     <string name="hidden_group_upnext">Quitados de A continuación</string>
     <string name="hidden_content_restore">Volver a mostrar</string>
     <string name="hidden_content_series">Serie</string>

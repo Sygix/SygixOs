@@ -33,7 +33,7 @@ import fr.sygix.sygixos.ui.apps.AddAppsState
 import fr.sygix.sygixos.ui.settings.SettingsActions
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.SettingsState
-import fr.sygix.sygixos.ui.settings.HiddenAppsState
+import fr.sygix.sygixos.ui.settings.AppsState
 import fr.sygix.sygixos.ui.settings.LauncherSystemControls
 import fr.sygix.sygixos.ui.settings.SettingsScreen
 import fr.sygix.sygixos.ui.settings.TrackingSettingsContent
@@ -80,7 +80,7 @@ internal fun TestHome(
     onHide: (TvApp) -> Unit = {},
     onUninstall: (TvApp) -> Unit = {},
     settings: SettingsState = SettingsState(),
-    hidden: HiddenAppsState = HiddenAppsState(),
+    apps: AppsState = AppsState(),
     glassBlur: Boolean = false,
     counts: StateFlow<Map<String, Int>?> = MutableStateFlow(emptyMap()),
     clock: StateFlow<String> = MutableStateFlow("21:47"),
@@ -120,7 +120,7 @@ internal fun TestHome(
                 settings = { modifier, onBack ->
                     SettingsScreen(
                         settingsSections(
-                            settings, counts.collectAsStateWithLifecycle(), settingsActions, hidden,
+                            settings, counts.collectAsStateWithLifecycle(), settingsActions, apps,
                             homeScreenRows = { enabled -> LauncherSystemControls(launcherState, launcherActions, enabled && !launcherState.guideShown) },
                             trackingContent = { enabled, focus ->
                                 if (trackingUi != null && trackingViewModel != null) TrackingSettingsContent(trackingUi, trackingViewModel, enabled && !trackingUi.modal, focus)

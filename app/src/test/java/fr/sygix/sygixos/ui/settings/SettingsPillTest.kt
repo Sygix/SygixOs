@@ -49,7 +49,7 @@ class SettingsPillTest : RemoteKeys {
         open()
         val focused = label("Apps sources", "settings-category-SOURCES")
         press(Key.DirectionDown)
-        compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
+        compose.onNodeWithTag("settings-category-APPS").assertIsFocused()
         assertEquals(focused, label("Apps sources", "settings-category-SOURCES"))
     }
 
@@ -65,18 +65,21 @@ class SettingsPillTest : RemoteKeys {
     }
 
     @Test
-    fun `hidden rows and the unhide all button keep their place and size when focused`() {
+    fun `app rows and the buttons above them keep their place and size when focused`() {
         open()
         press(Key.DirectionDown)
         press(Key.DirectionRight)
-        compose.onNodeWithTag("hidden-row-com.beta").assertIsFocused()
-        val row = label("Beta", "hidden-row-com.beta")
-        press(Key.DirectionUp)
-        compose.onNodeWithTag("unhide-all").assertIsFocused()
-        assertEquals(row, label("Beta", "hidden-row-com.beta"))
-        val button = label("Tout réactiver", "unhide-all")
+        compose.onNodeWithTag("apps-add").assertIsFocused()
+        val add = label("Ajouter une application", "apps-add")
+        val unhideAll = label("Tout réafficher", "apps-unhide-all")
+        val row = label("Beta", "apps-row-com.beta")
         press(Key.DirectionDown)
-        compose.onNodeWithTag("hidden-row-com.beta").assertIsFocused()
-        assertEquals(button, label("Tout réactiver", "unhide-all"))
+        compose.onNodeWithTag("apps-unhide-all").assertIsFocused()
+        assertEquals(add, label("Ajouter une application", "apps-add"))
+        assertEquals(unhideAll, label("Tout réafficher", "apps-unhide-all"))
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("apps-row-com.beta").assertIsFocused()
+        assertEquals(unhideAll, label("Tout réafficher", "apps-unhide-all"))
+        assertEquals(row, label("Beta", "apps-row-com.beta"))
     }
 }

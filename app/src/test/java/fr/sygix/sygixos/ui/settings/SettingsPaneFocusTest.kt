@@ -119,11 +119,11 @@ class SettingsPaneFocusTest {
     }
 
     @Test
-    fun `hidden apps focus their first app, stop at their edges and close on back`() {
+    fun `applications focus their first control, stop at their edges and close on back`() {
         harness = SettingsHarness()
         harness.install("Alpha", "Beta")
         harness.hideInOrder("Alpha", "Beta")
-        assertPane("HIDDEN", listOf("unhide-all", "hidden-row-com.beta", "hidden-row-com.alpha"), entry = "hidden-row-com.beta")
+        assertPane("APPS", listOf("apps-add", "apps-unhide-all", "apps-row-com.beta", "apps-row-com.alpha"))
     }
 
     @Test

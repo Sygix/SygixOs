@@ -12,6 +12,7 @@ import fr.sygix.sygixos.core.designsystem.BadgePlacement
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.LocalFastNavigation
 import fr.sygix.sygixos.core.designsystem.Motion
+import fr.sygix.sygixos.core.designsystem.SearchState
 import fr.sygix.sygixos.core.designsystem.SygixColors
 import fr.sygix.sygixos.core.designsystem.TextStyles
 import fr.sygix.sygixos.core.designsystem.rememberPillPaint
@@ -37,12 +38,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -73,6 +76,8 @@ fun SettingsScreen(
     val categoryFocusers = remember(sections.size) { sections.map { FocusRequester() } }
     val contentFocus = remember { FocusRequester() }
     val contentListState = remember(categoryIndex) { LazyListState() }
+    val search = remember(categoryIndex) { SearchState() }
+    val scope = rememberCoroutineScope()
     val section = sections[categoryIndex]
     val navigation = LocalFastNavigation.current
     var pendingCategory by remember { mutableStateOf<Int?>(null) }
@@ -107,6 +112,15 @@ fun SettingsScreen(
         }
     }
 
+    fun clearSearch(): Boolean {
+        if (pane != SettingsPane.CONTENT || !search.onBack()) return false
+        scope.launch {
+            contentListState.scrollToItem(0)
+            search.requestFocus()
+        }
+        return true
+    }
+
     LaunchedEffect(section.available) {
         if (!section.available && pane == SettingsPane.CONTENT) pane = SettingsPane.CATEGORIES
     }
@@ -136,7 +150,11 @@ fun SettingsScreen(
                     }
                     Key.DirectionRight -> if (pane == SettingsPane.CATEGORIES) { enterContent(); true } else false
                     Key.DirectionLeft -> if (pane == SettingsPane.CONTENT) { pane = SettingsPane.CATEGORIES; true } else false
-                    Key.Back -> if (homeHandlesBack) { onBack(); true } else false
+                    Key.Back -> when {
+                        clearSearch() -> true
+                        homeHandlesBack -> { onBack(); true }
+                        else -> false
+                    }
                     else -> false
                 }
             },
@@ -172,7 +190,7 @@ fun SettingsScreen(
                 }
             }
             Box(Modifier.weight(1f).fillMaxHeight().padding(start = PaneGap, end = ContentEnd, top = PaneMargin)) {
-                key(section.id) { section.content(SettingsPaneState(pane == SettingsPane.CONTENT, contentFocus, contentListState)) }
+                key(section.id) { section.content(SettingsPaneState(pane == SettingsPane.CONTENT, contentFocus, contentListState, search)) }
             }
         }
     }

@@ -24,8 +24,6 @@ import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.data.AppIconCache
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -65,7 +63,7 @@ class SettingsNavigationTest : RemoteKeys {
 
     private fun setState(
         sources: List<SourceRow> = emptyList(),
-        hidden: List<TvApp> = emptyList(),
+        apps: AppsState = AppsState(),
         counts: Map<String, Int>? = emptyMap(),
         icons: AppIconCache? = null,
         onBack: () -> Unit = {},
@@ -79,7 +77,7 @@ class SettingsNavigationTest : RemoteKeys {
                                 state = SettingsState(sources = sources, version = "0.1.0"),
                                 counts = mutableStateOf(counts),
                                 actions = SettingsActions(onToggleSource = { toggled.add(it) }),
-                                hidden = HiddenAppsState(rows = hidden.map { HiddenRow(app = it, hidden = true, hiddenAt = null) }),
+                                apps = apps,
                             ),
                             onBack = onBack,
                         )
@@ -131,7 +129,7 @@ class SettingsNavigationTest : RemoteKeys {
     fun `up and down in left pane switch the active category`() {
         setState()
         press(Key.DirectionDown)
-        compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
+        compose.onNodeWithTag("settings-category-APPS").assertIsFocused()
         press(Key.DirectionDown)
         compose.onNodeWithTag("settings-category-HOME_SCREEN").assertIsFocused()
         press(Key.DirectionDown)
@@ -151,7 +149,7 @@ class SettingsNavigationTest : RemoteKeys {
         press(Key.DirectionUp)
         compose.onNodeWithTag("settings-category-HOME_SCREEN").assertIsFocused()
         press(Key.DirectionUp)
-        compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
+        compose.onNodeWithTag("settings-category-APPS").assertIsFocused()
     }
 
     @Test
@@ -234,94 +232,10 @@ class SettingsNavigationTest : RemoteKeys {
     }
 
     @Test
-    fun `right on hidden category focuses the first row, not unhide-all, and up reaches unhide-all`() {
-        setState(hidden = listOf(TvApp("com.h1", "H1"), TvApp("com.h2", "H2")))
-        press(Key.DirectionDown)
-        press(Key.DirectionRight)
-        compose.onNodeWithTag("hidden-row-com.h1").assertIsFocused()
-        compose.onNode(hasTestTag("hidden-row-com.h1") and hasAnyAncestor(hasTestTag("hidden-pane"))).assertIsDisplayed()
-        press(Key.DirectionUp)
-        compose.onNodeWithTag("unhide-all").assertIsFocused()
-    }
-
-    @Test
     fun `right on sources still focuses the first element of the pane`() {
-        setState(sources = sourceRows(), hidden = listOf(TvApp("com.h", "H")))
+        setState(sources = sourceRows(), apps = AppsState(grid = listOf(AppsEntry.App(TvApp("com.h", "H"), inGrid = true))))
         press(Key.DirectionRight)
         compose.onNodeWithTag("source-row-com.a").assertIsFocused()
-    }
-
-    @Test
-    fun `right on an empty hidden category keeps the category focused and back closes`() {
-        var backs = 0
-        setState(onBack = { backs++ })
-        press(Key.DirectionDown)
-        compose.onNodeWithTag("hidden-empty").assertExists()
-        press(Key.DirectionRight)
-        compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
-        press(Key.Back)
-        assertEquals(1, backs)
-    }
-
-    @Test
-    fun `a list emptied by unhide-all shows the empty state after leaving and coming back`() {
-        val harness = harness()
-        harness.install("Alpha", "Keep")
-        harness.hideInOrder("Alpha")
-        compose.showSettings(harness)
-        press(Key.DirectionDown)
-        waitForTag("hidden-row-com.alpha")
-        press(Key.DirectionRight)
-        press(Key.DirectionUp)
-        compose.onNodeWithTag("unhide-all").assertIsFocused()
-        press(Key.Enter)
-        compose.waitForToggle("hidden-row-com.alpha", on = false)
-        assertEquals(emptySet<String>(), harness.hiddenNow())
-        press(Key.DirectionLeft)
-        press(Key.DirectionDown)
-        press(Key.DirectionUp)
-        compose.onNodeWithTag("hidden-empty").assertExists()
-        compose.onNodeWithTag("unhide-all").assertDoesNotExist()
-        press(Key.Back)
-        assertEquals(1, harness.backs)
-    }
-
-    @Test
-    fun `an unhidden row stays until the category is left, including after closing the settings`() {
-        val harness = harness()
-        harness.install("Alpha", "Beta", "Keep")
-        harness.hideInOrder("Alpha", "Beta")
-        compose.showSettings(harness)
-        press(Key.DirectionDown)
-        waitForTag("hidden-row-com.alpha")
-        press(Key.DirectionRight)
-        compose.onNodeWithTag("hidden-row-com.beta").assertIsFocused()
-        press(Key.Enter)
-        compose.waitForToggle("hidden-row-com.beta", on = false)
-        assertEquals(setOf("com.alpha"), harness.hiddenNow())
-
-        press(Key.DirectionLeft)
-        press(Key.DirectionRight)
-        compose.onNodeWithTag("hidden-row-com.beta").assertExists().assertIsOff()
-
-        press(Key.DirectionLeft)
-        press(Key.DirectionDown)
-        press(Key.DirectionUp)
-        compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
-        compose.onNodeWithTag("hidden-row-com.beta").assertDoesNotExist()
-        compose.onNodeWithTag("hidden-row-com.alpha").assertExists()
-
-        press(Key.DirectionRight)
-        press(Key.Enter)
-        compose.waitForToggle("hidden-row-com.alpha", on = false)
-        assertEquals(emptySet<String>(), harness.hiddenNow())
-        press(Key.Back)
-        compose.onNodeWithTag("settings-screen").assertDoesNotExist()
-        compose.runOnIdle { harness.openSettings() }
-        compose.waitForIdle()
-        press(Key.DirectionDown)
-        compose.onNodeWithTag("hidden-empty").assertExists()
-        compose.onNodeWithTag("hidden-row-com.alpha").assertDoesNotExist()
     }
 
     @Test
@@ -457,7 +371,7 @@ class SettingsNavigationTest : RemoteKeys {
         press(Key.Enter)
         compose.onNodeWithTag("settings-category-SOURCES").assertIsFocused()
         press(Key.DirectionDown)
-        compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
+        compose.onNodeWithTag("settings-category-APPS").assertIsFocused()
         press(Key.Back)
         assertEquals(1, backs)
     }

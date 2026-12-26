@@ -39,7 +39,7 @@ class SettingsSectionTest {
         badgeTag = "fictional-badge",
         onEnter = { events += "enter" },
     ) { pane ->
-        SettingsPaneScaffold("fictional-pane", { SettingsHeader(R.string.settings_title, R.string.hidden_description) }, pane.listState) {
+        SettingsPaneScaffold("fictional-pane", { SettingsHeader(R.string.settings_title, R.string.apps_description) }, pane.listState) {
             items(rows, key = { it }) { row ->
                 PreferenceRow(
                     label = row,
@@ -87,7 +87,7 @@ class SettingsSectionTest {
         press(Key.DirectionLeft)
         assertFocused("settings-category-FICTIONAL")
         press(Key.DirectionDown)
-        assertFocused("settings-category-HIDDEN")
+        assertFocused("settings-category-APPS")
         compose.onNodeWithTag("fictional-pane").assertDoesNotExist()
         press(Key.Back)
         assertEquals(listOf("enter", "two", "back"), events)

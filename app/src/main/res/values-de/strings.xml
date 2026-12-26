@@ -89,13 +89,8 @@
     <string name="settings_title">Einstellungen</string>
     <string name="sources_description">Wähle die Apps, die den Hero-Bereich, das Top Shelf und „Als Nächstes“ füllen.</string>
     <string name="settings_category_sources">Quell-Apps</string>
-    <string name="settings_category_hidden">Ausgeblendete Apps</string>
     <string name="settings_category_about">Info</string>
-    <string name="hidden_description">Ausgeblendete Apps erscheinen weder im App-Raster noch im Dock.</string>
-    <string name="hidden_unhide_all">Alle wieder einblenden</string>
-    <string name="hidden_empty">Keine ausgeblendeten Apps</string>
     <string name="hidden_state_hidden">Ausgeblendet</string>
-    <string name="hidden_state_visible">Sichtbar</string>
     <string name="hidden_group_upnext">Aus „Als Nächstes“ entfernt</string>
     <string name="hidden_content_restore">Wieder einblenden</string>
     <string name="hidden_content_series">Serie</string>

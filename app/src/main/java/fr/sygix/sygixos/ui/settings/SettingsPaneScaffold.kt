@@ -35,7 +35,7 @@ import fr.sygix.sygixos.core.designsystem.FocusTargets
 import fr.sygix.sygixos.core.designsystem.InitialFocus
 import fr.sygix.sygixos.core.designsystem.SygixColors
 
-private const val HeaderItems = 1
+internal const val HeaderItems = 1
 
 @Composable
 internal fun SettingsPaneScaffold(

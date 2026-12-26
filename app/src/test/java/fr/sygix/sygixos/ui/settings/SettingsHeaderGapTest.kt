@@ -45,7 +45,7 @@ class SettingsHeaderGapTest : RemoteKeys {
         val expected = Dimens.SettingsHeaderGap.value
         assertEquals(expected, gap(hasText("Choisissez les applications qui alimentent le héro, le Top Shelf et À suivre."), "source-row-com.alpha"), 0.5f)
         press(Key.DirectionDown)
-        assertEquals(expected, gap(hasText("Les applications cachées n'apparaissent plus dans la grille ni dans le dock."), "unhide-all"), 0.5f)
+        assertEquals(expected, gap(hasText("Choisissez les applications de la grille. Appui long : désinstaller, épingler."), "apps-add"), 0.5f)
         press(Key.DirectionDown)
         assertEquals(expected, gap(hasText("Choisissez ce qu'affiche l'accueil de SygixOs."), "setting-upnext-visible"), 0.5f)
         press(Key.DirectionDown)

@@ -17,8 +17,9 @@ internal fun settingsSections(
     state: SettingsState = SettingsState(),
     counts: State<Map<String, Int>?> = mutableStateOf(null),
     actions: SettingsActions = SettingsActions(),
-    hidden: HiddenAppsState = HiddenAppsState(),
-    hiddenActions: HiddenAppsActions = HiddenAppsActions(),
+    apps: AppsState = AppsState(),
+    appsActions: AppsActions = AppsActions(),
+    onAddApps: () -> Unit = {},
     contents: HiddenContentsState = HiddenContentsState(),
     contentsActions: HiddenContentsActions = HiddenContentsActions(),
     homeScreenRows: @Composable ColumnScope.(Boolean) -> Unit = {},
@@ -27,7 +28,7 @@ internal fun settingsSections(
     trackingContent: @Composable (Boolean, FocusRequester) -> Unit = { _, _ -> },
 ): List<SettingsSection> = listOf(
     sourcesSection(state.sources, counts, actions),
-    hiddenSection(hidden, hiddenActions),
+    appsSection(apps, appsActions, onAddApps),
     homeScreenSection(state, actions.homeScreen, contents, contentsActions, homeScreenRows),
     remoteSection(remote, remoteActions),
     trackingSection(trackingContent),
@@ -51,24 +52,13 @@ private fun sourcesSection(rows: List<SourceRow>, counts: State<Map<String, Int>
     )
 }
 
-internal fun hiddenSection(state: HiddenAppsState, actions: HiddenAppsActions) = SettingsSection(
-    id = "HIDDEN",
-    title = R.string.settings_category_hidden,
-    available = state.rows.isNotEmpty(),
+private fun appsSection(state: AppsState, actions: AppsActions, onAdd: () -> Unit) = SettingsSection(
+    id = "APPS",
+    title = R.string.settings_category_apps,
+    available = state.available,
     onEnter = actions.onEnter,
 ) { pane ->
-    HiddenContent(
-        entries = state.entries,
-        listState = pane.listState,
-        focusEnabled = pane.focusEnabled,
-        contentFocus = pane.contentFocus,
-        onToggle = actions.onToggle,
-        onUnhideAll = actions.onUnhideAll,
-        onExpand = actions.onExpand,
-        initialFocus = state.initialFocus,
-        refocus = state.refocus,
-        onFocused = actions.onFocused,
-    )
+    AppsContent(state, actions, pane, onAdd)
 }
 
 private fun homeScreenSection(

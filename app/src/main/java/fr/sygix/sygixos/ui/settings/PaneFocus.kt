@@ -10,7 +10,8 @@ import fr.sygix.sygixos.domain.HiddenPaneLayout
 data class PaneRefocus(val key: String, val request: Long)
 
 class PaneFocus {
-    private var focused: String? = null
+    var focused: String? = null
+        private set
     private var focusedIndex = 0
     private var asked: String? = null
     private var shownOrder = emptyList<String>()
