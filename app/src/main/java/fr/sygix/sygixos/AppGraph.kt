@@ -50,7 +50,6 @@ import fr.sygix.sygixos.data.RemoteActionRunner
 import fr.sygix.sygixos.data.RemoteButtonStore
 import fr.sygix.sygixos.data.RemoteKeysLink
 import fr.sygix.sygixos.data.ShizukuTsuyuLink
-import fr.sygix.sygixos.data.SingleToast
 import fr.sygix.sygixos.data.SleepControl
 import fr.sygix.sygixos.data.SwitchingAccess
 import fr.sygix.sygixos.data.SystemPackageInstallerGateway
@@ -81,6 +80,7 @@ import fr.sygix.sygixos.domain.TsuyuPackage
 import fr.sygix.sygixos.domain.TsuyuSupport
 import fr.sygix.sygixos.tracking.TrackingRuntime
 import fr.sygix.sygixos.ui.MainActivity
+import fr.sygix.sygixos.ui.RemoteMessages
 import java.io.IOException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -244,6 +244,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
             volumeChanges = app.broadcasts("android.media.VOLUME_CHANGED_ACTION"),
         )
     }
+    val remoteMessages by lazy { RemoteMessages(app, scope) }
     val remoteKeys by lazy {
         RemoteKeys(
             scope = scope,
@@ -262,7 +263,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
             effectiveHome = { homeStateReader.read().getOrNull()?.effective },
             openHome = { wasForeground -> app.startActivity(launcherIntents.home(wasForeground)) },
             perform = { action -> scope.launch { remoteActions.run(action) } },
-            signalNoEffect = SingleToast(app, R.string.remote_key_without_effect)::show,
+            signalNoEffect = { remoteMessages.showMessage(app.getString(R.string.remote_key_without_effect)) },
         )
     }
 

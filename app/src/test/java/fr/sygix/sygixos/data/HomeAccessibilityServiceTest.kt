@@ -15,7 +15,9 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
+import android.widget.TextView
 import fr.sygix.sygixos.SygixOsApp
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
@@ -29,6 +31,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowToast
+import org.robolectric.shadows.ShadowWindowManagerImpl
 
 @RunWith(RobolectricTestRunner::class)
 class HomeAccessibilityServiceTest {
@@ -87,6 +92,19 @@ class HomeAccessibilityServiceTest {
         assertFalse(sleep.available.value)
         connect()
         assertTrue(sleep.available.value)
+    }
+
+    @Test
+    fun `messages use a window of the connected service`() {
+        val windows = Shadow.extract<ShadowWindowManagerImpl>(service.getSystemService(WindowManager::class.java))
+        app.graph.remoteMessages.showMessage("before")
+        assertEquals("before", ShadowToast.getTextOfLatestToast())
+        connect()
+        app.graph.remoteMessages.showMessage("connected")
+        assertEquals(1, ShadowToast.shownToastCount())
+        assertEquals(listOf("connected"), windows.views.map { (it as TextView).text.toString() })
+        service.onUnbind(Intent())
+        assertTrue(windows.views.isEmpty())
     }
 
     private class FakeSystem : InvocationHandler {
