@@ -24,6 +24,7 @@ import fr.sygix.sygixos.model.LauncherSystemPreferences
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.model.UpNextPosition
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -65,9 +66,9 @@ class LauncherPrefs(
     private val upNextOpenedKey = stringPreferencesKey("up_next_opened")
     private val upNextRemovedKey = stringPreferencesKey("up_next_removed")
 
-    override val opened: Flow<Map<UpNextContentKey, Long>> = projection(::readOpened)
+    override val opened: Flow<Map<UpNextContentKey, Long>> = projection(::readOpened).retryingReads()
 
-    override val removed: Flow<List<RemovedUpNextContent>> = projection(::readRemoved)
+    override val removed: Flow<List<RemovedUpNextContent>> = projection(::readRemoved).retryingReads()
 
     override suspend fun recordOpened(key: UpNextContentKey, at: Long) {
         store.edit { prefs -> writeOpened(prefs, readOpened(prefs) + (key to at)) }
@@ -298,4 +299,11 @@ class LauncherPrefs(
         const val FIELD = "\t"
         const val LIST = ","
     }
+}
+
+fun LauncherPrefs.followedSystem(): LauncherSystemStore = object : LauncherSystemStore by this {
+    override val launcherSystem = this@followedSystem.launcherSystem.catch { failure ->
+        emit(LauncherSystemPreferences(guideSeen = true))
+        throw failure
+    }.retryingReads()
 }

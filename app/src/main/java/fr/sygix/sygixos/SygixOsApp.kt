@@ -22,6 +22,7 @@ import fr.sygix.sygixos.data.InstallStatusRouting
 import fr.sygix.sygixos.data.ProgramArtworkInterceptor
 import fr.sygix.sygixos.data.ProgramImageFetcher
 import fr.sygix.sygixos.data.ShizukuApi
+import fr.sygix.sygixos.data.followedSystem
 import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.domain.PackageChange
@@ -87,7 +88,7 @@ open class SygixOsApp : Application(), ImageLoaderFactory, InstallStatusRouting 
 
     internal open fun createShizukuApi(): ShizukuApi = AndroidShizukuApi(this)
 
-    internal open fun createLauncherSystemStore(): LauncherSystemStore = graph.launcherPrefs
+    internal open fun createLauncherSystemStore(): LauncherSystemStore = graph.launcherPrefs.followedSystem()
 
     internal open fun createHeroVideo(onEnded: () -> Unit, onError: (String) -> Unit): HeroVideo = HeroPlayer(this, onEnded, onError)
 
