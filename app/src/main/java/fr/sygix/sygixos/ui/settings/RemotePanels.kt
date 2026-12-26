@@ -11,10 +11,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +21,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,21 +41,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.sygix.sygixos.R
@@ -63,8 +55,10 @@ import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.FocusText
 import fr.sygix.sygixos.core.designsystem.InitialFocus
 import fr.sygix.sygixos.core.designsystem.PanelButton
+import fr.sygix.sygixos.core.designsystem.PanelFooter
+import fr.sygix.sygixos.core.designsystem.PanelHeader
+import fr.sygix.sygixos.core.designsystem.PanelMessage
 import fr.sygix.sygixos.core.designsystem.SygixColors
-import fr.sygix.sygixos.core.designsystem.SygixTypography
 import fr.sygix.sygixos.core.designsystem.TextStyles
 import fr.sygix.sygixos.core.designsystem.TvDialog
 import fr.sygix.sygixos.core.designsystem.focusPill
@@ -91,7 +85,8 @@ private fun RemoteDialog(tag: String, onClose: () -> Unit, content: @Composable 
 @Composable
 private fun ActionPanel(panel: RemotePanel.Actions, onStep: (RemoteStep) -> Unit) {
     val list = panel.page != RemotePage.ACTIONS
-    RemotePanelHeader(panel.title, panel.description)
+    val long = panel.page == RemotePage.APPS || panel.page == RemotePage.TV
+    PanelHeader(Tag, panel.title, panel.description)
     key(panel.page) {
         val requester = remember { FocusRequester() }
         val initial = remember { panel.focus }
@@ -104,14 +99,14 @@ private fun ActionPanel(panel: RemotePanel.Actions, onStep: (RemoteStep) -> Unit
                 .heightIn(max = if (list) ListHeight else ActionsHeight)
                 .focusGroup(),
             state,
-            verticalArrangement = Arrangement.spacedBy(if (list) Dimens.DropdownOptionGap else Dimens.OnboardingSpacing),
+            verticalArrangement = Arrangement.spacedBy(if (long) Dimens.DropdownOptionGap else Dimens.OnboardingSpacing),
         ) {
             items(panel.entries, key = { it.tag }) { entry ->
                 EntryRow(entry, requester.takeIf { entry.tag == initial }) { onStep(entry.step) }
             }
         }
     }
-    RemotePanelFooter(stringResource(if (list) R.string.remote_panel_back else R.string.setup_hint_close)) {
+    PanelFooter(Tag, stringResource(if (list) R.string.remote_panel_back else R.string.setup_hint_close)) {
         if (!list) {
             Text(
                 panel.code,
@@ -165,26 +160,30 @@ private fun EntryRow(entry: RemoteEntry, requester: FocusRequester?, onClick: ()
 @Composable
 private fun CapturePanel(step: KeyCaptureState, actions: RemoteSettingsActions) {
     if (step is KeyCaptureState.Waiting) {
-        RemotePanelHeader(stringResource(R.string.remote_capture_title), stringResource(R.string.remote_capture_description), mascot = true)
-        step.notice?.let { RemoteMessage(stringResource(it.title()), stringResource(it.detail()), "remote-capture-message", background = SygixColors.PillRest) }
+        PanelHeader(Tag, stringResource(R.string.remote_capture_title), stringResource(R.string.remote_capture_description)) { CaptureMascot() }
+        step.notice?.let { PanelMessage(stringResource(it.title()), stringResource(it.detail()), "remote-capture-message", background = SygixColors.PillRest) }
         Countdown(step.endsAtMs)
-        RemotePanelFooter(stringResource(R.string.setup_hint_cancel))
+        PanelFooter(Tag, stringResource(R.string.setup_hint_cancel))
         return
     }
     val kept = step == KeyCaptureState.KeptByTv
     val requester = remember { FocusRequester() }
     InitialFocus(requester)
-    RemotePanelHeader(
+    PanelHeader(
+        Tag,
         stringResource(if (kept) R.string.remote_capture_kept else R.string.remote_capture_none),
         stringResource(if (kept) R.string.remote_capture_kept_detail else R.string.remote_capture_none_detail),
-        mascot = true,
-    )
-    RemotePanelFooter(stringResource(R.string.setup_hint_close)) {
-        PanelButtons {
-            PanelButton(stringResource(R.string.setup_close), "remote-capture-close", onClick = actions.onBack)
-            PanelButton(stringResource(R.string.setup_retry), "remote-capture-retry", requester, onClick = actions.onAdd)
-        }
+    ) { CaptureMascot() }
+    PanelFooter(Tag, stringResource(R.string.setup_hint_close)) {
+        PanelButton(stringResource(R.string.setup_close), "remote-capture-close", onClick = actions.onBack)
+        PanelButton(stringResource(R.string.setup_retry), "remote-capture-retry", requester, onClick = actions.onAdd)
     }
+}
+
+@Composable
+private fun CaptureMascot() {
+    SetupMascot()
+    Spacer(Modifier.width(Dimens.GuideMascotGap))
 }
 
 @Composable
@@ -216,8 +215,7 @@ private fun Countdown(endsAtMs: Long) {
             stringResource(R.string.remote_capture_seconds, seconds),
             style = TextStyles.RowState,
             color = SygixColors.OnDark,
-            textAlign = TextAlign.End,
-            modifier = Modifier.testTag("remote-capture-seconds").width(SecondsWidth),
+            modifier = Modifier.testTag("remote-capture-seconds").padding(start = SecondsGap).widthIn(min = SecondsWidth).wrapContentWidth(Alignment.End),
         )
     }
 }
@@ -226,60 +224,11 @@ private fun Countdown(endsAtMs: Long) {
 private fun ResetPanel(actions: RemoteSettingsActions) {
     val requester = remember { FocusRequester() }
     InitialFocus(requester)
-    RemotePanelHeader(stringResource(R.string.remote_reset_title), stringResource(R.string.remote_reset_description))
-    RemotePanelFooter(stringResource(R.string.setup_hint_cancel)) {
-        PanelButtons {
-            PanelButton(stringResource(R.string.setup_cancel), "remote-reset-cancel", requester, onClick = actions.onBack)
-            PanelButton(stringResource(R.string.remote_reset_accept), "remote-reset-accept", onClick = actions.onResetAccepted)
-        }
+    PanelHeader(Tag, stringResource(R.string.remote_reset_title), stringResource(R.string.remote_reset_description))
+    PanelFooter(Tag, stringResource(R.string.setup_hint_cancel)) {
+        PanelButton(stringResource(R.string.setup_cancel), "remote-reset-cancel", requester, onClick = actions.onBack)
+        PanelButton(stringResource(R.string.remote_reset_accept), "remote-reset-accept", onClick = actions.onResetAccepted)
     }
-}
-
-@Composable
-private fun RemotePanelHeader(title: String, description: String, mascot: Boolean = false) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = Dimens.OnboardingHeaderInsetH, vertical = HeaderPadding),
-        verticalArrangement = Arrangement.spacedBy(HeaderGap),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (mascot) {
-                SetupMascot()
-                Spacer(Modifier.width(Dimens.GuideMascotGap))
-            }
-            Text(title, style = TextStyles.SettingsTitle, color = SygixColors.OnDark, modifier = Modifier.testTag("remote-panel-title"))
-        }
-        Text(description, style = SygixTypography.bodyMedium, color = SygixColors.OnDarkSecondary, modifier = Modifier.testTag("remote-panel-description"))
-    }
-}
-
-@Composable
-private fun RemotePanelFooter(hint: String, content: @Composable RowScope.() -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = FooterHeight).padding(start = Dimens.OnboardingHeaderInsetH, top = Dimens.OnboardingFooterTop),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FooterGap),
-    ) {
-        Text(hint, style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary, modifier = Modifier.weight(1f).testTag("remote-panel-hint"))
-        content()
-    }
-}
-
-@Composable
-private fun PanelButtons(content: @Composable RowScope.() -> Unit) {
-    val focus = LocalFocusManager.current
-    Row(
-        Modifier.onKeyEvent { event ->
-            val direction = when (event.key) {
-                Key.DirectionLeft -> FocusDirection.Left
-                Key.DirectionRight -> FocusDirection.Right
-                else -> return@onKeyEvent false
-            }
-            if (event.type == KeyEventType.KeyDown) focus.moveFocus(direction)
-            true
-        },
-        horizontalArrangement = Arrangement.spacedBy(FooterGap),
-        content = content,
-    )
 }
 
 private fun CaptureNotice.title(): Int = when (this) {
@@ -294,15 +243,13 @@ private fun CaptureNotice.detail(): Int = when (this) {
     CaptureNotice.INDISTINCT -> R.string.remote_capture_indistinct_detail
 }
 
+private const val Tag = "remote-panel"
 private const val CaptureMs = 10_000f
 private val ListHeight = 278.dp
 private val ActionsHeight = 290.dp
 private val AppRowHeight = 44.dp
 private val AppGap = 10.dp
-private val HeaderPadding = 14.dp
-private val HeaderGap = 8.dp
-private val FooterHeight = 28.dp
-private val FooterGap = 12.dp
-private val CountdownPadding = 12.dp
+private val CountdownPadding = 5.dp
 private val CountdownHeight = 4.dp
-private val SecondsWidth = 40.dp
+private val SecondsGap = 12.dp
+private val SecondsWidth = 22.dp

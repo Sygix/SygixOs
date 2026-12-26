@@ -14,11 +14,15 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.assertNoTextIsCut
+import fr.sygix.sygixos.assertNoTextOnlyIn
+import fr.sygix.sygixos.coldStart
 import fr.sygix.sygixos.data.KeyApp
 import fr.sygix.sygixos.domain.KeyCodes
 import fr.sygix.sygixos.domain.RemoteAction
@@ -27,6 +31,7 @@ import fr.sygix.sygixos.domain.SygixScreen
 import fr.sygix.sygixos.domain.TsuyuProbe
 import fr.sygix.sygixos.domain.TvFunction
 import fr.sygix.sygixos.model.SystemControlState
+import fr.sygix.sygixos.textLayout
 import fr.sygix.sygixos.ui.home.WithTestArtwork
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -46,6 +51,7 @@ class RemoteTextsTest : RemoteKeys {
     @get:Rule override val compose = createComposeRule()
     override val keyTarget = "settings-screen"
     private val harness = RemoteHarness()
+    private var tvLanguage: String? = null
 
     @Before
     fun useTv() = shadowOf(ApplicationProvider.getApplicationContext<Context>().packageManager)
@@ -74,6 +80,14 @@ class RemoteTextsTest : RemoteKeys {
     @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
     fun `no text is cut in Italian`() = walk()
 
+    @Test
+    @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
+    fun `no text is in the language of the TV when SygixOs starts in another one`() {
+        coldStart(tv = "en", language = "fr")
+        tvLanguage = "en"
+        walk()
+    }
+
     private fun change(action: suspend () -> Unit) {
         compose.runOnIdle { runBlocking { action() } }
         compose.waitForIdle()
@@ -81,11 +95,18 @@ class RemoteTextsTest : RemoteKeys {
 
     private fun check(screen: String) {
         compose.assertNoTextIsCut(screen)
+        tvLanguage?.let { compose.assertNoTextOnlyIn(it, shown = "fr", screen) }
         val height = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().size.height
         compose.onAllNodesWithTag("menu-glass").fetchSemanticsNodes().forEach { panel ->
             assertEquals("$screen: panel", panel.size.height, panel.boundsInRoot.height.toInt())
             assertTrue("$screen: panel", panel.boundsInRoot.top > 0 && panel.boundsInRoot.bottom < height)
         }
+    }
+
+    private fun textBottom(tag: String): Dp {
+        val text = compose.onNodeWithTag(tag)
+        val top = text.getUnclippedBoundsInRoot().top
+        return top + with(compose.density) { checkNotNull(text.fetchSemanticsNode().textLayout()).size.height.toDp() }
     }
 
     private fun walk() {
@@ -148,7 +169,7 @@ class RemoteTextsTest : RemoteKeys {
         check("list-top")
         repeat(LISTED) { press(Key.DirectionDown) }
         compose.onNodeWithTag("remote-reset").assertIsFocused()
-        assertTrue(compose.onNodeWithTag("remote-reserved").getUnclippedBoundsInRoot().bottom <= 540.dp)
+        assertTrue(textBottom("remote-reserved") <= 540.dp - PaneMargin)
         check("list-bottom")
         press(Key.Enter)
         check("reset")
@@ -185,6 +206,8 @@ class RemoteTextsTest : RemoteKeys {
         press(Key.DirectionLeft)
         press(Key.DirectionRight)
         press(Key.Enter)
+        assertEquals(1, compose.onNodeWithTag("remote-panel-title", useUnmergedTree = true).fetchSemanticsNode().textLayout()?.lineCount)
+        assertEquals("the bar keeps its length below 10 s", 34.dp, compose.onNodeWithTag("remote-capture-seconds", useUnmergedTree = true).getUnclippedBoundsInRoot().width)
         check("capture")
         listOf(KeyCodes.VOLUME_UP, KeyCodes.DPAD_LEFT, KeyCodes.UNKNOWN).forEach { keyCode ->
             change { harness.pressButton(keyCode, scanCode = 0) }

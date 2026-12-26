@@ -30,6 +30,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -174,6 +175,7 @@ class RemoteCategoryTest : RemoteKeys {
             change { harness.launcher { copy(tsuyu = probe) } }
             focused("remote-enable").shows(label).shows("OK : SygixOs vous guide")
             state("remote-enable").assertTextEquals("À faire")
+            node("remote-enable-text").shows(NEEDS_TSUYU)
             node("remote-add").shows("Nécessite Tsuyu").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
                 .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Focused))
             absent("remote-key-176", "remote-reserved")
@@ -188,18 +190,35 @@ class RemoteCategoryTest : RemoteKeys {
     }
 
     @Test
-    fun `a TV that cannot follow the volume has no action`() {
+    fun `a TV that cannot follow the volume has no action and does not blame Tsuyu`() {
         harness.choices.read()
         harness.helper.value = RemoteKeysState.UNAVAILABLE
         open()
-        focused("remote-enable").shows("Cette TV ne permet pas de changer les touches sans gêner le volume.")
-        state("remote-enable").assertTextEquals("Indisponible")
+        assertUnavailable()
         press(Key.Enter)
         assertEquals(0, harness.tsuyuSetups)
         assertEquals(emptyList<SetupAction>(), harness.setups)
-        change { harness.helper.value = RemoteKeysState.CONNECTED; harness.launcher { copy(portUnreachable = true) } }
+        change { harness.helper.value = RemoteKeysState.CONNECTED }
+        focused("remote-add")
+        change { harness.launcher { copy(tsuyu = TsuyuProbe(installed = true), portUnreachable = true) } }
+        assertUnavailable()
+    }
+
+    private fun assertUnavailable() {
+        focused("remote-enable").shows("Cette TV ne permet pas de changer les touches sans gêner le volume.")
         state("remote-enable").assertTextEquals("Indisponible")
-        node("remote-add").shows("Nécessite Tsuyu")
+        node("remote-add").assertTextEquals("Ajouter une touche", "Indisponible sur cette TV").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+        absent("remote-enable-text", "remote-key-176")
+    }
+
+    @Test
+    fun `the buttons stay available while Tsuyu is active, even if the debugging port is not`() {
+        harness.choices.read()
+        harness.launcher { copy(portUnreachable = true) }
+        open()
+        focused("remote-add")
+        node("remote-key-176").shows("Réglages Android")
+        absent("remote-enable")
     }
 
     @Test
@@ -225,16 +244,41 @@ class RemoteCategoryTest : RemoteKeys {
     }
 
     @Test
-    fun `a blocked service is bound again by Tsuyu and an unavailable one is not`() {
+    fun `a service enabled by hand after a failure is awaited, not failed`() {
+        harness.choices.read()
+        harness.service(SystemControlState.INACTIVE)
+        open()
+        press(Key.Enter)
+        state("remote-enable").assertTextEquals("Échec")
+        change { harness.service(SystemControlState.PENDING) }
+        focused("remote-enable")
+        state("remote-enable").assertTextEquals("En attente…")
+    }
+
+    @Test
+    fun `without accessibility settings Tsuyu activates the service, unavailable only once it failed`() {
+        harness.choices.read()
+        var activations = 0
+        harness.activation = { ++activations > 1 }
+        harness.service(SystemControlState.UNAVAILABLE)
+        open()
+        focused("remote-enable").shows("OK : SygixOs s'en occupe avec Tsuyu")
+        state("remote-enable").assertTextEquals("À faire")
+        press(Key.Enter)
+        focused("remote-enable").shows("Les réglages d'accessibilité ne peuvent pas s'ouvrir sur cette TV")
+        state("remote-enable").assertTextEquals("Indisponible")
+        press(Key.Enter)
+        assertEquals(1, activations)
+        assertTrue(harness.setups.isEmpty())
+    }
+
+    @Test
+    fun `a blocked service is bound again by Tsuyu`() {
         harness.choices.read()
         var activations = 0
         harness.activation = { activations++; true }
-        harness.service(SystemControlState.UNAVAILABLE)
+        harness.service(SystemControlState.PENDING)
         open()
-        state("remote-enable").assertTextEquals("Indisponible")
-        press(Key.Enter)
-        assertEquals(0, activations)
-        change { harness.service(SystemControlState.PENDING) }
         state("remote-enable").assertTextEquals("En attente…")
         change { harness.service(SystemControlState.BLOCKED) }
         state("remote-enable").assertTextEquals("Bloqué")
@@ -266,5 +310,10 @@ class RemoteCategoryTest : RemoteKeys {
         focused("remote-enable")
         change { harness.launcher { copy(tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 13, authorized = true)) } }
         focused("remote-add")
+    }
+
+    private companion object {
+        const val NEEDS_TSUYU = "Tsuyu permet à SygixOs de reconnaître les touches sans gêner le volume. " +
+            "Il n'enregistre aucun appui. Sans Tsuyu, chaque touche garde sa fonction d'origine."
     }
 }

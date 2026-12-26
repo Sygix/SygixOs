@@ -28,19 +28,24 @@ data class RemoteSetup(
     @StringRes val state: Int,
     @StringRes val detail: Int?,
     val step: RemoteSetupStep,
-    val needsTsuyu: Boolean = false,
+    @StringRes val text: Int? = null,
+    @StringRes val locked: Int? = null,
 )
 
 fun remoteSetup(system: LauncherSystemState, helper: RemoteKeysState, activation: ServiceActivation): RemoteSetup? {
-    val tsuyu = system.defaultLauncher.tsuyuState
+    val launcher = system.defaultLauncher
+    val unavailable = RemoteSetup(
+        R.string.remote_enable, R.string.setup_state_unavailable, R.string.remote_tv_unavailable, RemoteSetupStep.NONE,
+        locked = R.string.setup_state_unavailable_tv,
+    )
     return when {
-        tsuyu == TsuyuState.UNAVAILABLE_TV || helper == RemoteKeysState.UNAVAILABLE -> RemoteSetup(
-            R.string.remote_enable, R.string.setup_state_unavailable, R.string.remote_tv_unavailable, RemoteSetupStep.NONE, needsTsuyu = true,
+        helper == RemoteKeysState.UNAVAILABLE -> unavailable
+        launcher.tsuyu.active -> serviceSetup(system.accessibility, activation)
+        launcher.tsuyuState == TsuyuState.UNAVAILABLE_TV -> unavailable
+        else -> RemoteSetup(
+            tsuyuLabel(launcher.tsuyuState), R.string.setup_state_todo, R.string.remote_tsuyu_detail, RemoteSetupStep.SET_UP_TSUYU,
+            text = R.string.remote_tsuyu_text, locked = R.string.remote_needs_tsuyu,
         )
-        tsuyu != TsuyuState.ACTIVE -> RemoteSetup(
-            tsuyuLabel(tsuyu), R.string.setup_state_todo, R.string.remote_tsuyu_detail, RemoteSetupStep.SET_UP_TSUYU, needsTsuyu = true,
-        )
-        else -> serviceSetup(system.accessibility, activation)
     }
 }
 
@@ -52,14 +57,15 @@ private fun tsuyuLabel(state: TsuyuState): Int = when (state) {
 }
 
 private fun serviceSetup(service: SystemControlState, activation: ServiceActivation): RemoteSetup? {
-    fun row(@StringRes state: Int, @StringRes detail: Int?, step: RemoteSetupStep) = RemoteSetup(R.string.remote_enable, state, detail, step)
+    fun row(@StringRes state: Int, @StringRes detail: Int?, step: RemoteSetupStep) =
+        RemoteSetup(R.string.remote_enable, state, detail, step, text = R.string.remote_enable_text)
     return when {
         service == SystemControlState.ACTIVE -> null
-        activation == ServiceActivation.RUNNING -> row(R.string.setup_state_pending, null, RemoteSetupStep.NONE)
-        service == SystemControlState.UNAVAILABLE -> row(R.string.setup_state_unavailable, R.string.setup_manual_home_unavailable, RemoteSetupStep.NONE)
-        activation == ServiceActivation.FAILED -> row(R.string.setup_state_failed, R.string.remote_enable_failed, RemoteSetupStep.OPEN_ACCESSIBILITY)
+        activation == ServiceActivation.RUNNING || service == SystemControlState.PENDING -> row(R.string.setup_state_pending, null, RemoteSetupStep.NONE)
+        activation == ServiceActivation.FAILED ->
+            if (service == SystemControlState.UNAVAILABLE) row(R.string.setup_state_unavailable, R.string.setup_manual_home_unavailable, RemoteSetupStep.NONE)
+            else row(R.string.setup_state_failed, R.string.remote_enable_failed, RemoteSetupStep.OPEN_ACCESSIBILITY)
         service == SystemControlState.BLOCKED -> row(R.string.setup_state_blocked, R.string.remote_enable_detail, RemoteSetupStep.ENABLE_SERVICE)
-        service == SystemControlState.PENDING -> row(R.string.setup_state_pending, null, RemoteSetupStep.NONE)
         else -> row(R.string.setup_state_todo, R.string.remote_enable_detail, RemoteSetupStep.ENABLE_SERVICE)
     }
 }
@@ -70,8 +76,8 @@ sealed class RemoteItem(val key: String, val focusable: Boolean = true) {
     data object Paused : RemoteItem("paused", focusable = false)
     data class OtherApp(val name: String) : RemoteItem("other-app", focusable = false)
     data class Setup(val setup: RemoteSetup) : RemoteItem("setup")
-    data class SetupText(val needsTsuyu: Boolean) : RemoteItem("setup-text", focusable = false)
-    data object AddLocked : RemoteItem("add-locked", focusable = false)
+    data class SetupText(@StringRes val text: Int) : RemoteItem("setup-text", focusable = false)
+    data class AddLocked(@StringRes val reason: Int) : RemoteItem("add-locked", focusable = false)
     data class Failure(val reading: Boolean) : RemoteItem("failure", focusable = false)
     data object Retry : RemoteItem("retry")
     data object Add : RemoteItem("add")
@@ -95,8 +101,8 @@ data class RemoteKeysPane(
     fun items(writeFailed: Boolean): List<RemoteItem> = buildList {
         if (setup != null) {
             add(RemoteItem.Setup(setup))
-            add(RemoteItem.SetupText(setup.needsTsuyu))
-            if (setup.needsTsuyu) add(RemoteItem.AddLocked)
+            setup.text?.let { add(RemoteItem.SetupText(it)) }
+            setup.locked?.let { add(RemoteItem.AddLocked(it)) }
             return@buildList
         }
         if (paused) add(RemoteItem.Paused)

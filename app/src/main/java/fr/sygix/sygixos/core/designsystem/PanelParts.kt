@@ -30,6 +30,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -90,6 +91,7 @@ fun PanelMessage(
     Row(
         modifier
             .testTag(tag)
+            .semantics(mergeDescendants = true) {}
             .fillMaxWidth()
             .heightIn(min = Dimens.SettingsRowHeight)
             .background(background, RoundedCornerShape(Dimens.SettingsRowCorner))
@@ -112,7 +114,7 @@ private val HeaderGap = 8.dp
 private val FooterHeight = 28.dp
 private val FooterGap = 12.dp
 private val ErrorBackground = SygixColors.Error.copy(alpha = .18f)
-private val MessageTitle = TextStyles.RowState.copy(fontWeight = FontWeight.Bold)
+private val MessageTitle = TextStyles.HeroSource.copy(fontWeight = FontWeight.Bold)
 private val MessageIcon = 22.dp
 private val MessageIconGap = 10.dp
 private val MessagePadding = 6.dp

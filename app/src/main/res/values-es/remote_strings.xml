@@ -52,7 +52,7 @@
     <string name="remote_key_code">"Código %1$d"</string>
     <string name="remote_key_codes">"Código %1$d · hardware %2$d"</string>
     <string name="remote_screen_home">"Inicio"</string>
-    <string name="remote_capture_title">"Pulsa el botón que quieres configurar"</string>
+    <string name="remote_capture_title">"Pulsa el botón para configurarlo"</string>
     <string name="remote_capture_description">"No iniciará nada durante estos 10 segundos."</string>
     <string name="remote_capture_seconds">"%1$d s"</string>
     <string name="remote_capture_volume">"Los botones de volumen no se pueden cambiar"</string>

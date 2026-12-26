@@ -5,9 +5,7 @@
 
 package fr.sygix.sygixos.ui.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,10 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,20 +22,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.core.designsystem.FocusTargets
+import fr.sygix.sygixos.core.designsystem.PanelMessage
 import fr.sygix.sygixos.core.designsystem.SygixColors
 import fr.sygix.sygixos.core.designsystem.TextStyles
 
@@ -77,22 +72,22 @@ private fun RemoteContent(state: RemoteState, actions: RemoteSettingsActions, pa
 private fun RemoteItemContent(item: RemoteItem, actions: RemoteSettingsActions, enabled: Boolean, requester: FocusRequester?) {
     val onFocused = { focused: Boolean -> if (focused) actions.onFocused(item.key) }
     when (item) {
-        RemoteItem.Paused -> RemoteMessage(
+        RemoteItem.Paused -> PanelMessage(
             title = stringResource(R.string.remote_paused),
             detail = stringResource(R.string.remote_paused_detail),
             tag = "remote-paused",
             modifier = Modifier.padding(bottom = MessageGap),
         )
-        is RemoteItem.OtherApp -> RemoteMessage(
+        is RemoteItem.OtherApp -> PanelMessage(
             title = stringResource(R.string.remote_other_app, item.name),
             detail = stringResource(R.string.remote_other_app_detail),
             tag = "remote-other-app",
             modifier = Modifier.padding(bottom = MessageGap),
         )
         is RemoteItem.Setup -> SetupLine(item.setup, enabled, requester, onFocused) { actions.onSetup(item.setup.step) }
-        is RemoteItem.SetupText -> RemoteText(stringResource(if (item.needsTsuyu) R.string.remote_tsuyu_text else R.string.remote_enable_text), "remote-enable-text")
-        RemoteItem.AddLocked -> LockedAdd()
-        is RemoteItem.Failure -> RemoteMessage(
+        is RemoteItem.SetupText -> RemoteText(stringResource(item.text), "remote-enable-text")
+        is RemoteItem.AddLocked -> LockedAdd(stringResource(item.reason))
+        is RemoteItem.Failure -> PanelMessage(
             title = stringResource(if (item.reading) R.string.remote_error_read else R.string.remote_error_write),
             detail = if (item.reading) stringResource(R.string.remote_error_read_detail) else null,
             tag = "remote-error",
@@ -106,7 +101,7 @@ private fun RemoteItemContent(item: RemoteItem, actions: RemoteSettingsActions, 
             else RemoteText(stringResource(R.string.remote_empty), "remote-empty")
         is RemoteItem.Key -> KeyLine(item.row, enabled, requester, onFocused) { actions.onKey(item.row.key) }
         RemoteItem.Reset -> RemoteButtonRow(stringResource(R.string.remote_reset), "remote-reset", enabled, requester, onFocused, actions.onReset)
-        RemoteItem.Reserved -> RemoteText(stringResource(R.string.remote_reserved), "remote-reserved")
+        RemoteItem.Reserved -> RemoteText(stringResource(R.string.remote_reserved), "remote-reserved", bottom = PaneMargin)
     }
 }
 
@@ -148,7 +143,7 @@ private fun RemoteButtonRow(label: String, tag: String, enabled: Boolean, reques
 }
 
 @Composable
-private fun LockedAdd() {
+private fun LockedAdd(reason: String) {
     Column(
         Modifier
             .testTag("remote-add")
@@ -160,55 +155,21 @@ private fun LockedAdd() {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(stringResource(R.string.remote_add), style = TextStyles.Row, color = SygixColors.OnDark)
-        Text(stringResource(R.string.remote_needs_tsuyu), style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary)
+        Text(reason, style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary)
     }
 }
 
 @Composable
-private fun RemoteText(text: String, tag: String) {
+private fun RemoteText(text: String, tag: String, bottom: Dp = TextBottomPadding) {
     Text(
         text,
         style = TextStyles.HeroDetails,
         color = SygixColors.OnDarkSecondary,
-        modifier = Modifier.testTag(tag).padding(start = RowPadding, end = RowPadding, top = TextTopPadding, bottom = TextBottomPadding),
+        modifier = Modifier.testTag(tag).padding(start = RowPadding, end = RowPadding, top = TextTopPadding, bottom = bottom),
     )
 }
 
-@Composable
-internal fun RemoteMessage(
-    title: String,
-    detail: String?,
-    tag: String,
-    modifier: Modifier = Modifier,
-    error: Boolean = false,
-    background: Color = if (error) ErrorBackground else Color.Transparent,
-) {
-    Row(
-        modifier
-            .testTag(tag)
-            .semantics(mergeDescendants = true) {}
-            .fillMaxWidth()
-            .heightIn(min = RowHeight)
-            .background(background, RowShape)
-            .padding(horizontal = RowPadding, vertical = RowVerticalPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MessageIconGap),
-    ) {
-        Box(Modifier.size(MessageIcon).background(if (error) SygixColors.Error else SygixColors.PillSelected, CircleShape), contentAlignment = Alignment.Center) {
-            Text(if (error) "!" else "i", style = MessageTitle, color = SygixColors.OnDark)
-        }
-        Column {
-            Text(title, style = MessageTitle, color = SygixColors.OnDark)
-            if (detail != null) Text(detail, style = TextStyles.RowSecondary, color = SygixColors.OnDarkDetails)
-        }
-    }
-}
-
 private val FailedState = ColorProducer { SygixColors.Error }
-private val ErrorBackground = SygixColors.Error.copy(alpha = .18f)
-private val MessageTitle = TextStyles.HeroSource.copy(fontWeight = FontWeight.Bold)
-private val MessageIcon = 22.dp
-private val MessageIconGap = 10.dp
 private val MessageGap = 10.dp
 private val TextTopPadding = 9.dp
 private val TextBottomPadding = 4.dp

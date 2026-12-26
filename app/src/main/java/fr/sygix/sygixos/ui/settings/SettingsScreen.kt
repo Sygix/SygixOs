@@ -147,7 +147,7 @@ fun SettingsScreen(
                 Modifier
                     .width(CategoryPaneWidth)
                     .fillMaxHeight()
-                    .padding(start = Dimens.ScreenMarginH, top = PaneTop, end = PaneGap),
+                    .padding(start = Dimens.ScreenMarginH, top = PaneMargin, end = PaneGap),
                 verticalArrangement = Arrangement.spacedBy(CategoryGap),
             ) {
                 Text(
@@ -171,7 +171,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            Box(Modifier.weight(1f).fillMaxHeight().padding(start = PaneGap, end = ContentEnd, top = PaneTop)) {
+            Box(Modifier.weight(1f).fillMaxHeight().padding(start = PaneGap, end = ContentEnd, top = PaneMargin)) {
                 key(section.id) { section.content(SettingsPaneState(pane == SettingsPane.CONTENT, contentFocus, contentListState)) }
             }
         }
@@ -214,7 +214,7 @@ private fun SettingsCategoryRow(
 }
 
 private val CategoryPaneWidth = 340.dp
-private val PaneTop = 48.dp
+internal val PaneMargin = 48.dp
 private val PaneGap = 24.dp
 private val ContentEnd = 60.dp
 private val CategoryGap = 6.dp

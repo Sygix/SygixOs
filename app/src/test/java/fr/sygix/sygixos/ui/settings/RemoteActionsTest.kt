@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelected
@@ -215,6 +216,18 @@ class RemoteActionsTest : RemoteKeys {
         inPanel(Key.Enter)
         focused("remote-key-176").shows("Console")
     }
+
+    @Test
+    fun `the screens of SygixOs are spaced like the actions`() {
+        open()
+        openRow("remote-key-176")
+        repeat(2) { inPanel(Key.DirectionUp) }
+        val actions = step("remote-action-app", "remote-action-screen")
+        inPanel(Key.Enter)
+        assertEquals(actions, step("remote-target-${RemoteAction.OpenScreen(SygixScreen.HOME).stored}", "remote-target-${RemoteAction.OpenScreen(SygixScreen.UP_NEXT).stored}"))
+    }
+
+    private fun step(first: String, second: String) = node(second).getUnclippedBoundsInRoot().top - node(first).getUnclippedBoundsInRoot().top
 
     @Test
     fun `Back returns to the entry that opened the list, then closes without a change`() {
