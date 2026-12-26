@@ -41,7 +41,15 @@ class TvSourceTest {
         assertEquals(listOf("Blu-ray" to "HDMI 1"), names(hdmi(1, customName = "Console"), device("100004", 1, "Player", "Blu-ray")))
         assertEquals(listOf("HDMI 1" to null), names(hdmi(1), device("100004", 1, name = null)))
         assertEquals(listOf("HDMI 1" to null), names(hdmi(1, customName = "HDMI 1")))
-        assertEquals(listOf("tv/.Hdmi/HW1" to null), names(hdmi(1, name = null)))
+    }
+
+    @Test
+    fun `an input the TV leaves unnamed keeps its rank among the inputs of its kind, hidden ones included`() {
+        val rows = tvSources(listOf(
+            hdmi(7, name = null), hdmi(6, name = null, hidden = true), hdmi(5, name = null), TvInput("tv/.Av/HW1", hdmi = false), device("200004", 7, name = null),
+        ))
+        assertEquals(listOf(Triple("tv/.Hdmi/HW5", null, 1), Triple("tv/.Hdmi/HW7", null, 3), Triple("tv/.Av/HW1", null, 1)), rows.map { Triple(it.portId, it.name, it.rank) })
+        assertEquals(listOf("Player" to null), names(hdmi(1, name = null), device("100004", 1, "Player")))
     }
 
     @Test
@@ -49,8 +57,8 @@ class TvSourceTest {
         val rows = tvSources(listOf(device("200004", 2, "Player"), hdmi(1), hdmi(2)))
         assertEquals(
             listOf(
-                TvSource("tv/.Hdmi/HW1", "tv/.Hdmi/HW1", hdmi = true, name = "HDMI 1", portName = null),
-                TvSource("tv/.Hdmi/HDMI200004", "tv/.Hdmi/HW2", hdmi = true, name = "Player", portName = "HDMI 2"),
+                TvSource("tv/.Hdmi/HW1", "tv/.Hdmi/HW1", hdmi = true, name = "HDMI 1", portName = null, rank = 1),
+                TvSource("tv/.Hdmi/HDMI200004", "tv/.Hdmi/HW2", hdmi = true, name = "Player", portName = "HDMI 2", rank = 2),
             ),
             rows,
         )
@@ -59,7 +67,7 @@ class TvSourceTest {
     @Test
     fun `several devices behind one port leave the row to the port`() {
         val rows = tvSources(listOf(hdmi(1), device("110004", 1, "Player"), device("120008", 1, "Console")))
-        assertEquals(listOf(TvSource("tv/.Hdmi/HW1", "tv/.Hdmi/HW1", hdmi = true, name = "HDMI 1", portName = null)), rows)
+        assertEquals(listOf(TvSource("tv/.Hdmi/HW1", "tv/.Hdmi/HW1", hdmi = true, name = "HDMI 1", portName = null, rank = 1)), rows)
     }
 
     @Test

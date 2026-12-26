@@ -137,7 +137,7 @@ class RemoteActionRunner(
 
     private fun label(action: RemoteAction): CharSequence = when (action) {
         is RemoteAction.OpenApp -> appLabel(action.packageName)
-        is RemoteAction.OpenInput -> source(action.inputId)?.name ?: action.inputId
+        is RemoteAction.OpenInput -> source(action.inputId)?.label(context.resources) ?: context.getString(R.string.tv_function_sources)
         is RemoteAction.UseTv -> context.getString(when (action.function) {
             TvFunction.SETTINGS -> R.string.tv_function_settings
             TvFunction.SOURCES -> R.string.tv_function_sources

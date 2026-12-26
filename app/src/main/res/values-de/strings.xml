@@ -81,6 +81,8 @@
     <string name="tv_function_play_pause">Wiedergabe/Pause</string>
     <string name="tv_function_mute">Stumm</string>
     <string name="tv_function_assistant">Assistent</string>
+    <string name="tv_source_hdmi">HDMI %1$d</string>
+    <string name="tv_source_other">Quelle %1$d</string>
     <string name="upnext_episode_number">S%1$sE%2$s</string>
     <string name="upnext_remove">Aus „Als Nächstes“ entfernen</string>
     <string name="settings_title">Einstellungen</string>
