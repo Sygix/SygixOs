@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.data
 
+import fr.sygix.sygixos.StuckTestGuard
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -12,7 +13,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
@@ -22,6 +22,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class DadbLocalTransportTest {
+    @get:Rule val guard = StuckTestGuard()
     @get:Rule val folder = TemporaryFolder()
 
     @Test fun closingDuringRealDadbHandshakeClosesSocketAndRejectsLateAuthorization() {
@@ -34,7 +35,6 @@ class DadbLocalTransportTest {
             val remote = executor.submit<Int> {
                 val socket = server.accept()
                 peer.complete(socket)
-                socket.soTimeout = 5_000
                 val input = socket.getInputStream()
                 val header = input.readNBytes(24)
                 check(header.size == 24)
@@ -45,21 +45,20 @@ class DadbLocalTransportTest {
             }
             val authentication = executor.submit<Result<String>> { runBlocking { runCatching { transport.authenticate() } } }
             try {
-                handshake.get(5, TimeUnit.SECONDS)
+                handshake.get()
                 transport.close()
                 val latePayload = "device::features=shell_v2\u0000".toByteArray()
                 val command = 0x4e584e43
                 val header = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN).putInt(command).putInt(0x01000001).putInt(4096)
                     .putInt(latePayload.size).putInt(latePayload.sumOf { it.toInt() and 255 }).putInt(command xor -1).array()
                 runCatching { peer.get().getOutputStream().apply { write(header); write(latePayload); flush() } }
-                assertEquals(-1, remote.get(5, TimeUnit.SECONDS))
-                assertTrue(authentication.get(5, TimeUnit.SECONDS).isFailure)
+                assertEquals(-1, remote.get())
+                assertTrue(authentication.get().isFailure)
             } finally {
                 transport.close()
                 peer.getNow(null)?.close()
                 server.close()
                 executor.shutdownNow()
-                assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS))
             }
         }
     }
@@ -74,10 +73,9 @@ class DadbLocalTransportTest {
             val transport = DadbLocalTransport(folder.root, port = server.localPort)
             val gateway = AdbAccessGateway({ true }, transport)
             val remote = executor.submit<Int> {
-                server.accept().use { it.soTimeout = 5_000; check(it.getInputStream().read() == -1) }
+                server.accept().use { check(it.getInputStream().read() == -1) }
                 val socket = server.accept()
                 peer.complete(socket)
-                socket.soTimeout = 5_000
                 val input = socket.getInputStream()
                 val header = input.readNBytes(24)
                 check(header.size == 24)
@@ -94,17 +92,16 @@ class DadbLocalTransportTest {
                 }
             }
             try {
-                handshake.get(5, TimeUnit.SECONDS)
+                handshake.get()
                 job.get().cancel()
-                assertEquals(-1, remote.get(5, TimeUnit.SECONDS))
-                authentication.get(5, TimeUnit.SECONDS)
+                assertEquals(-1, remote.get())
+                authentication.get()
                 assertNotEquals(fr.sygix.sygixos.model.AdbAccessState.READY, gateway.state.value)
             } finally {
                 gateway.close()
                 peer.getNow(null)?.close()
                 server.close()
                 executor.shutdownNow()
-                assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS))
             }
         }
     }
