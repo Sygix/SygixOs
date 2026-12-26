@@ -10,9 +10,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -47,5 +49,7 @@ class MainDispatcherRule(val dispatcher: TestDispatcher = UnconfinedTestDispatch
     }
 }
 
-suspend fun <T> StateFlow<T>.await(timeoutMillis: Long = 5_000, predicate: (T) -> Boolean): T =
-    withTimeout(timeoutMillis) { first(predicate) }
+suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T {
+    checkNotNull(currentCoroutineContext()[TestCoroutineScheduler]) { "Real threads have no deadline: use first" }
+    return withTimeout(5_000) { first(predicate) }
+}

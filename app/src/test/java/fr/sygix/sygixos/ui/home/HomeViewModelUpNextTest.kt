@@ -42,6 +42,7 @@ import fr.sygix.sygixos.model.UpNextSourceEntry
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -85,7 +86,7 @@ class HomeViewModelUpNextTest {
         repo = AppCatalogRepository(InstalledAppsSource(context), LauncherPrefs(inlineDataStore()), Dispatchers.Unconfined)
         vm = viewModel(source, "home")
         repo.refreshApps()
-        vm.state.await { it is HomeState.Ready }
+        vm.state.first { it is HomeState.Ready }
     }
 
     @After
