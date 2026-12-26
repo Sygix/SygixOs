@@ -108,6 +108,23 @@ class HiddenContentsPaneTest : RemoteKeys {
     }
 
     @Test
+    fun `the line after a restored content takes its height in a long list`() {
+        val contents = (1..14).map { harness.removeContent("Titre $it") }.reversed()
+        openHomeScreen()
+        enterGroup()
+        repeat(3) { press(Key.DirectionDown) }
+        press(Key.Enter)
+        repeat(8) { press(Key.DirectionDown) }
+        press(Key.DirectionUp)
+        assertFocused(row(contents[10]))
+        val height = top(row(contents[10]))
+        press(Key.Enter)
+        compose.onNodeWithTag(row(contents[10])).assertDoesNotExist()
+        assertFocused(row(contents[11]))
+        assertEquals(height, top(row(contents[11])), 0.5f)
+    }
+
+    @Test
     fun `restoring contents down to the last one moves the focus to the next line, the previous one, then the visual motion`() {
         val first = harness.removeContent("Premier")
         val second = harness.removeContent("Second")

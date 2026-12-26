@@ -45,12 +45,9 @@ internal fun HomeScreenContent(
     var choosing by remember { mutableStateOf(false) }
     val enabled = focusEnabled && !choosing
     val focus = remember { FocusTargets() }
-    LaunchedEffect(contents.refocus) {
-        val target = contents.refocus?.key ?: return@LaunchedEffect
-        if (enabled) focus.revealRow(listState, target, (LinesAboveContents + contents.lines).indexOf(target))
-    }
+    focus.Follow(contents.refocus, listState, enabled) { target -> (LinesAboveContents + contents.lines).indexOf(target) }
     fun LazyListScope.line(key: String, content: @Composable ColumnScope.() -> Unit) = item(key = key) {
-        Column(Modifier.onFocusChanged { if (it.hasFocus) contentsActions.onFocused(key) }, content = content)
+        Column(Modifier.lineOf(focus, key).onFocusChanged { if (it.hasFocus) contentsActions.onFocused(key) }, content = content)
     }
     SettingsPaneScaffold("settings-home-screen", { SettingsHeader(R.string.settings_category_home_screen, R.string.home_screen_description) }, listState, modifier) {
         line(UpNextVisibleLine) {

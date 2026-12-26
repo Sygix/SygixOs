@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.data.KeyApp
+import fr.sygix.sygixos.domain.KeyCodes
 import fr.sygix.sygixos.domain.PackageState
 import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.domain.RemoteKeysState
@@ -62,6 +63,7 @@ class RemoteCategoryTest : RemoteKeys {
 
     private fun node(tag: String) = compose.onNodeWithTag(tag)
     private fun focused(tag: String) = node(tag).assertIsFocused()
+    private fun top(tag: String) = node(tag).fetchSemanticsNode().positionInRoot.y
     private fun absent(vararg tags: String) = tags.forEach { node(it).assertDoesNotExist() }
     private fun state(tag: String) = compose.onNodeWithTag("$tag-state", useUnmergedTree = true)
 
@@ -298,6 +300,21 @@ class RemoteCategoryTest : RemoteKeys {
         focused("remote-enable")
         change { harness.service(SystemControlState.ACTIVE) }
         focused("remote-add")
+    }
+
+    @Test
+    fun `the line after a removed key takes its height in a long list`() {
+        val added = (4001..4012).map { RemoteHarness.key(KeyCodes.UNKNOWN, it) }
+        harness.choices.read(added.associateWith { RemoteAction.DoNothing })
+        open()
+        repeat(13) { press(Key.DirectionDown) }
+        press(Key.DirectionUp)
+        focused("remote-key-0-4009")
+        val height = top("remote-key-0-4009")
+        change { harness.choices.remove(added[8]) }
+        absent("remote-key-0-4009")
+        focused("remote-key-0-4010")
+        assertEquals(height, top("remote-key-0-4010"), 0.5f)
     }
 
     @Test

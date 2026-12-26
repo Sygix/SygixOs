@@ -72,6 +72,7 @@ internal fun LazyListScope.hiddenContents(state: HiddenContentsState, actions: H
             focusRequester = focus.bind(row.line),
             onFocused = { actions.onFocused(row.line) },
             onRestore = { actions.onRestore(row.key) },
+            modifier = Modifier.lineOf(focus, row.line),
         )
     }
     if (state.more > 0) item(key = HiddenContentsState.MORE) {
@@ -83,6 +84,7 @@ internal fun LazyListScope.hiddenContents(state: HiddenContentsState, actions: H
             focusRequester = focus.bind(HiddenContentsState.MORE),
             onFocused = { actions.onFocused(HiddenContentsState.MORE) },
             onClick = actions.onExpand,
+            modifier = Modifier.lineOf(focus, HiddenContentsState.MORE),
         )
     }
 }

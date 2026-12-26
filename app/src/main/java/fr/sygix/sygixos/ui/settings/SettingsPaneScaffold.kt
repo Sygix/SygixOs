@@ -22,9 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -93,6 +95,20 @@ internal fun SettingsHeader(@StringRes title: Int, @StringRes description: Int) 
     Text(stringResource(description), style = MaterialTheme.typography.bodyMedium, color = SygixColors.OnDarkSecondary)
     Spacer(Modifier.height(Dimens.SettingsHeaderGap))
 }
+
+@Composable
+internal fun FocusTargets.Follow(refocus: PaneRefocus?, list: LazyListState, enabled: Boolean, position: (String) -> Int) {
+    val expected = remember(refocus) { expect(refocus?.key) }
+    LaunchedEffect(refocus) {
+        try {
+            if (enabled && refocus != null) revealRow(list, refocus.key, position(refocus.key))
+        } finally {
+            release(expected)
+        }
+    }
+}
+
+internal fun Modifier.lineOf(focus: FocusTargets, key: String): Modifier = focusProperties { if (!focus.accepts(key)) canFocus = false }
 
 internal suspend fun FocusTargets.revealRow(list: LazyListState, key: String, position: Int): Boolean =
     position >= 0 && reveal(key) {

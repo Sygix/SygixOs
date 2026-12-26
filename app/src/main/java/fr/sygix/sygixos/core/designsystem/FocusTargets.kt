@@ -14,6 +14,15 @@ import androidx.compose.ui.focus.FocusRequester
 @Stable
 open class FocusTargets {
     private val targets = mutableMapOf<String, FocusRequester>()
+    private var expected: Expected? = null
+
+    class Expected(val key: String)
+
+    fun expect(key: String?): Expected? = key?.let(::Expected).also { expected = it }
+
+    fun release(request: Expected?) { if (expected === request) expected = null }
+
+    fun accepts(key: String): Boolean = expected?.let { it.key == key } ?: true
 
     @Composable
     fun bind(key: String, requester: FocusRequester? = null): FocusRequester {

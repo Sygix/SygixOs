@@ -234,6 +234,7 @@ internal fun ShowMoreRow(
     focusRequester: FocusRequester,
     onFocused: () -> Unit,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     PreferenceRow(
         label = pluralStringResource(R.plurals.hidden_show_more, count, count),
@@ -241,7 +242,7 @@ internal fun ShowMoreRow(
         onClick = onClick,
         focusRequester = focusRequester,
         onFocused = { if (it) onFocused() },
-        modifier = Modifier.testTag(tag),
+        modifier = modifier.testTag(tag),
     ) { colors ->
         Chevron(up = false, color = colors.tertiary, modifier = Modifier.size(Dimens.SettingsChevron))
     }

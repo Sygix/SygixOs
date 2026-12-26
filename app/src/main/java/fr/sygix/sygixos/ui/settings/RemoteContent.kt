@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,10 +49,7 @@ private fun RemoteContent(state: RemoteState, actions: RemoteSettingsActions, pa
     val enabled = pane.focusEnabled && !state.covered
     val leave by rememberUpdatedState(actions.onLeave)
     DisposableEffect(Unit) { onDispose { leave() } }
-    LaunchedEffect(state.refocus) {
-        val target = state.refocus?.key ?: return@LaunchedEffect
-        if (enabled) focus.revealRow(pane.listState, target, state.items.indexOfFirst { it.key == target })
-    }
+    focus.Follow(state.refocus, pane.listState, enabled) { target -> state.items.indexOfFirst { it.key == target } }
     SettingsPaneScaffold(
         tag = "remote-settings",
         header = { SettingsHeader(R.string.remote_title, R.string.remote_description) },
@@ -62,7 +58,7 @@ private fun RemoteContent(state: RemoteState, actions: RemoteSettingsActions, pa
     ) {
         items(state.items, key = { it.key }) { item ->
             val requester = if (item.focusable) focus.bind(item.key, pane.contentFocus.takeIf { item.key == state.focusOrder.first() }) else null
-            RemoteItemContent(item, actions, enabled, requester)
+            Column(Modifier.lineOf(focus, item.key)) { RemoteItemContent(item, actions, enabled, requester) }
         }
     }
     state.panel?.let { RemotePanels(it, actions) }
