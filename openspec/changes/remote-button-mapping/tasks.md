@@ -7,7 +7,7 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 - [x] 1.1 Lire la table `global_keys` et l'état des applications citées depuis une app ordinaire ; vérifié sur l'émulateur Android TV 14 (résultat dans `design.md`)
 - [x] 1.2 Relever les touches qui atteignent ou non un service d'accessibilité et l'effet sur le volume maintenu ; vérifié sur l'émulateur, avec et sans service (mesures dans `design.md`)
 - [x] 1.3 Relever les codes des touches par marque, dont TCL et Thomson, y compris ceux dont le sens change d'une marque à l'autre ; vérifié par le tableau de `design.md`
-- [ ] 1.4 Lancer depuis un service, une vidéo d'une autre application au premier plan, chaque action de la décision 8 et le panneau des sources sur l'émulateur, entrées HDMI exceptées (Android réserve leur simulation au système) ; vérifié par un résultat par action, l'application visible derrière le panneau, et le retrait des specs et du design des actions qui échouent
+- [x] 1.4 Lancer depuis un service, une vidéo d'une autre application au premier plan, chaque action de la décision 8 et le panneau des sources sur l'émulateur, entrées HDMI exceptées (Android réserve leur simulation au système) ; vérifié par un résultat par action, l'application visible derrière le panneau, et le retrait des specs et du design des actions qui échouent
 
 ## 2. Maquette
 
@@ -31,18 +31,18 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 - [x] 4.5 `KeyCapture` ; vérifié par un test par résultat de la décision 10
 - [x] 4.6 `OtherKeyApps` et ses changements en direct ; vérifié par « autre application de touches » (`ui-testing`) et, sur l'émulateur, par une seconde app qui filtre les touches, activée puis retirée
 - [x] 4.7 Aide des touches, seul service Tsuyu de la télécommande : lecture des périphériques, règle pure du maintien de Volume, liaison partagée avec `PrivilegedOpsService` et état ; vérifié par « aide des touches » (`ui-testing`) et, sur l'émulateur, par le tableau de `design.md` retrouvé, mémoire et repos mesurés
-- [ ] 4.8 `KeyThread` et `HomeAccessibilityService.getMainExecutor()` : réponses hors du thread de l'interface, `RemoteKeys` et `KeyCapture` sur ce seul thread, fermeture avec le graphe ; vérifié par « réponse pendant que l'interface est figée » (`ui-testing`) et, sur l'émulateur en `assembleRelease`, par Bas, une touche réglée puis Home pressés pendant que l'interface est figée
+- [x] 4.8 `KeyThread` et `HomeAccessibilityService.getMainExecutor()` : réponses hors du thread de l'interface, `RemoteKeys` et `KeyCapture` sur ce seul thread, fermeture avec le graphe ; vérifié par « réponse pendant que l'interface est figée » (`ui-testing`) et, sur l'émulateur en `assembleRelease`, par Bas, une touche réglée puis Home pressés pendant que l'interface est figée
 
 ## 5. Réglages (après 2.2 et le groupe 4 de `code-refactor`)
 
-- [ ] 5.1 Section « Télécommande » avec `RemoteViewModel` et ses états ; vérifié par « états et navigation de la catégorie » à la taille `fr-w960dp-h540dp-xhdpi`
+- [x] 5.1 Section « Télécommande » avec `RemoteViewModel` et ses états ; vérifié par « états et navigation de la catégorie » à la taille `fr-w960dp-h540dp-xhdpi`
 - [x] 5.2 Panneau d'une touche, listes de cibles, « Retirer de la liste » et « Rétablir toutes les touches » ; vérifié par « choix et ajout d'une touche »
 - [x] 5.3 Panneau « Ajouter une touche » dans sa propre fenêtre, avec les messages des touches non réglables ; vérifié par le même scénario et par un test de Gauche et Retour
-- [ ] 5.4 Textes et noms des touches dans les cinq langues, relus ; vérifié par `TranslationCatalogTest` et un rendu de chaque écran dans chaque langue, sans texte coupé, comparé à la maquette
+- [x] 5.4 Textes et noms des touches dans les cinq langues, relus ; vérifié par `TranslationCatalogTest` et un rendu de chaque écran dans chaque langue, sans texte coupé, comparé à la maquette
 
 ## 6. Choix de la source (après 2.2)
 
-- [ ] 6.1 `SourcesActivity` et son panneau ; vérifié par « panneau des sources » à la même taille et par un rendu comparé à la maquette
+- [x] 6.1 `SourcesActivity` et son panneau ; vérifié par « panneau des sources » à la même taille et par un rendu comparé à la maquette
 
 ## 7. Accueil Google TV désactivé
 
@@ -51,8 +51,8 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 ## 8. Documentation, version candidate et validation
 
 - [x] 8.1 README : fonction livrée, touches que la TV garde pour elle, besoin de Tsuyu, conflit avec une autre application de remappage ; AGENTS.md et `config.yaml` : P10 ; vérifié à la relecture du diff
-- [ ] 8.2 `openspec validate --all --strict`, `openspec-verify-change` et `./gradlew test` passent ; vérifié par leur résultat dans la PR
-- [ ] 8.3 Sur l'émulateur en `assembleRelease`, accueil d'origine actif puis désactivé : touches non réglées, remappées par défaut, réglées, panneau des sources sans entrée, volume maintenu, manette simulée, seconde application de touches, redémarrage, installation par-dessus la v0.6.1 reconstruite avec la même clé d'essai ; vérifié par un résultat par point dans la PR
+- [x] 8.2 `openspec validate --all --strict`, `openspec-verify-change` et `./gradlew test` passent ; vérifié par leur résultat dans la PR
+- [x] 8.3 Sur l'émulateur en `assembleRelease`, accueil d'origine actif puis désactivé : touches non réglées, remappées par défaut, réglées, panneau des sources sans entrée, volume maintenu, manette simulée, seconde application de touches, redémarrage, installation par-dessus la v0.6.1 reconstruite avec la même clé d'essai ; vérifié par un résultat par point dans la PR
 - [ ] 8.4 Publier une version candidate après accord du propriétaire, avec la liste des boutons à essayer par marque et les codes à signaler, Thomson en premier ; vérifié par la page de la version
 - [ ] 8.5 Sur la TV de référence, avec la version candidate : mise à jour depuis l'application, bouton Netflix non réglé puis réglé, Réglages, Guide, Source et ouverture d'une entrée HDMI, Chaîne, volume maintenu, les mêmes touches avec l'application de remappage déjà installée, redémarrage, saisie d'un code dans une autre application ; vérifié par le retour du propriétaire, avant la version stable
 
