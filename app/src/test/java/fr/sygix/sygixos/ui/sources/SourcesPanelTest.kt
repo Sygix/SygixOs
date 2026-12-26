@@ -178,7 +178,7 @@ class SourcesPanelTest : RemoteKeys {
     fun `a failed reading offers to close or to try again, which has the focus`() {
         failure = SecurityException()
         show(hdmi1)
-        assertEquals(listOf("Choix de la source", "Les sources n'ont pas pu être lues."), read().take(2))
+        assertEquals(listOf("Choix de la source", "Les sources n'ont pas pu être lues"), read().take(2))
         assertFocused("source-retry")
         press(Key.DirectionRight)
         assertFocused("source-retry")

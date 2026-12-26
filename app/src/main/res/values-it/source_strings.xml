@@ -3,7 +3,7 @@
     <string name="source_loading">"Caricamento…"</string>
     <string name="source_empty">"Nessuna sorgente trovata"</string>
     <string name="source_empty_detail">"La TV non segnala alcun ingresso a SygixOs."</string>
-    <string name="source_read_error">"Impossibile leggere le sorgenti."</string>
+    <string name="source_read_error">"Impossibile leggere le sorgenti"</string>
     <string name="source_refused">"Questa TV non permette di aprire questa sorgente"</string>
     <string name="source_refused_detail">"Scegline un'altra o usa il menu della TV."</string>
 </resources>
