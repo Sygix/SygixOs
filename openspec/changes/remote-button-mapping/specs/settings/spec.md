@@ -35,15 +35,15 @@ La catégorie « Télécommande » SHALL afficher l'en-tête des autres catégor
 
 #### Scenario: Tsuyu ou aide des touches indisponible
 - **WHEN** Tsuyu est « Indisponible sur cette TV », ou que cette TV refuse l'aide des touches
-- **THEN** la ligne est « Indisponible » avec « Cette TV ne permet pas de changer les touches sans gêner le volume. », OK sans effet, et « Ajouter une touche » reste grisée
+- **THEN** la ligne est « Indisponible » avec « Cette TV ne permet pas de changer les touches sans gêner le volume. », OK sans effet, et « Ajouter une touche » reste grisée avec « Indisponible sur cette TV », jamais « Nécessite Tsuyu »
 
 #### Scenario: service non activé
 - **WHEN** Tsuyu est « Actif » et que le service n'est pas activé, est en attente ou est bloqué
 - **THEN** le volet ne montre que la ligne « Activer les touches de la télécommande » avec son état (« À faire », « En attente… », « Bloqué » ou « Indisponible », règles de « Retour Home par le service d'accessibilité » de `launcher-shell`) et le texte « SygixOs reconnaît les touches avec Tsuyu et son service d'accessibilité. La touche Home ouvrira aussi SygixOs. Il ne lit jamais l'écran et n'enregistre aucun appui. » ; les choix existants sont conservés
 
 #### Scenario: activation en échec, bloquée ou impossible
-- **WHEN** l'activation par Tsuyu échoue, que le service est « Bloqué » ou que les réglages d'accessibilité ne peuvent pas s'ouvrir
-- **THEN** la ligne garde le focus et affiche respectivement « Échec » avec « OK : ouvre les réglages d'accessibilité » ; « Bloqué », où OK relie le service par Tsuyu s'il est « Actif », sinon ouvre ces réglages ; ou « Indisponible » avec sa raison, OK sans effet
+- **WHEN** l'activation par Tsuyu échoue, que le service est « Bloqué », ou que l'activation échoue alors que les réglages d'accessibilité ne peuvent pas s'ouvrir
+- **THEN** la ligne garde le focus et affiche respectivement « Échec » avec « OK : ouvre les réglages d'accessibilité », jusqu'à une nouvelle activation ou une activation à la main ; « Bloqué », où OK relie le service par Tsuyu s'il est « Actif », sinon ouvre ces réglages ; ou « Indisponible » avec sa raison, OK sans effet
 
 #### Scenario: touches en pause
 - **WHEN** une manette connectée suspend le filtrage (`remote-buttons`)

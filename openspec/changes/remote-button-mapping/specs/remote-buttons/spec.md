@@ -22,11 +22,15 @@ Sans choix de l'utilisateur, une touche SHALL garder la fonction que la TV lui d
 - **THEN** toutes les touches, réglées ou non, gardent leur fonction d'origine dans les autres applications, sans erreur affichée
 
 ### Requirement: Identité d'une touche
-Une touche SHALL être reconnue par son code Android et, quand il apporte une information, son code matériel : deux boutons de même code Android et de codes matériels différents sont deux touches. Une touche sans aucun code distinctif ne SHALL jamais être réglée ni remappée.
+Une touche SHALL être reconnue par son code Android et, quand il apporte une information, son code matériel : deux boutons de même code Android et de codes matériels différents sont deux touches. Une touche que SygixOs connaît, par la table du firmware ou par sa liste, SHALL rester une seule touche quel que soit son code matériel, affichée ou non dans la liste. Une touche sans aucun code distinctif ne SHALL jamais être réglée ni remappée.
 
 #### Scenario: deux boutons au même code Android
-- **WHEN** une télécommande envoie le même code Android pour deux boutons, avec deux codes matériels différents
+- **WHEN** une télécommande envoie le même code Android, inconnu de SygixOs, pour deux boutons, avec deux codes matériels différents
 - **THEN** chacun se règle séparément, et régler l'un ne change pas l'autre
+
+#### Scenario: touche connue ajoutée par un appui
+- **WHEN** l'utilisateur ajoute par un appui une touche que SygixOs connaît, avant ou après la désactivation de l'accueil d'origine
+- **THEN** la liste ne montre qu'une ligne pour cette touche, et le réglage de cette ligne s'applique à l'appui
 
 #### Scenario: code matériel sans information
 - **WHEN** le code matériel est nul ou celui que Linux donne à toute touche inconnue (240)
