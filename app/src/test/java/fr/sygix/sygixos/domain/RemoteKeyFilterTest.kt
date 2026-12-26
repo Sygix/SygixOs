@@ -248,6 +248,19 @@ class RemoteKeyFilterTest {
     }
 
     @Test
+    fun `a repeat that carries the time of its press is not a new press`() {
+        decisions = mapOf(key(83) to run(settings))
+        val repeat = event(83, down = true).copy(repeatCount = 1)
+        assertFalse(filter.filter(repeat, connected))
+        assertFalse(filter.pressing)
+        assertTrue(down(83))
+        decisions = mapOf(key(83) to run(netflix))
+        assertTrue(filter.filter(repeat, connected))
+        assertTrue(up(83))
+        assertEquals(listOf(settings), performed)
+    }
+
+    @Test
     fun `a key held on a remote that repeats by itself stays one press`() {
         decisions = mapOf(key(83) to run(settings), key(KeyCodes.GUIDE) to RemoteDecision.NoEffect)
         assertFalse(down(83, age = 401))

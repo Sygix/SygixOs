@@ -20,8 +20,9 @@ data class RemoteKeyEvent(
     val downTimeMs: Long,
     val canceled: Boolean = false,
     val gamepad: Boolean = false,
+    val repeatCount: Int = 0,
 ) {
-    val repeated: Boolean get() = timeMs != downTimeMs
+    val repeated: Boolean get() = repeatCount > 0 || timeMs != downTimeMs
 }
 
 class RemoteKeyFilter(
