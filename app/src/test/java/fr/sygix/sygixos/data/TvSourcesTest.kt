@@ -176,6 +176,17 @@ class TvSourcesTest {
     }
 
     @Test
+    fun `a renamed input is followed by its port, numbered when the TV leaves the port unnamed`() {
+        val unnamed = hdmi1.copy(name = null)
+        val av = TvInput("tv/.Av/HW3", hdmi = false, customName = "Magnétoscope")
+        fun port(vararg inputs: TvInput) = tvSources(inputs.toList()).map { it.port(context.resources) }
+        assertEquals(listOf("HDMI 1", "HDMI 2"), port(unnamed.copy(customName = "Console"), hdmi2.copy(customName = "Barre de son")))
+        assertEquals(listOf("HDMI 1"), port(unnamed, TvInput("tv/.Hdmi/HDMI100004", hdmi = true, portId = unnamed.id, name = "Player")))
+        assertEquals(listOf(null, null), port(unnamed.copy(customName = "HDMI 1"), hdmi2))
+        assertEquals(listOf(null, "AV"), port(av, av.copy(id = "tv/.Av/HW4", name = "AV")))
+    }
+
+    @Test
     fun `inputs hidden or named by the user in the TV are followed`() = runTest {
         tvInputs(port1, port2)
         userSetting("tv_input_hidden_inputs", Uri.encode(port2.id))
@@ -200,7 +211,7 @@ class TvSourcesTest {
         Shadow.extract<ShadowContextImpl>(RuntimeEnvironment.getApplication().baseContext).setSystemService(Context.TV_INPUT_SERVICE, it.manager)
     }
 
-    private fun rows() = (states.last() as TvSourcesState.Ready).sources.map { it.name to it.portName }
+    private fun rows() = (states.last() as TvSourcesState.Ready).sources.map { it.label(context.resources) to it.port(context.resources) }
 
     private fun userSetting(name: String, value: String) {
         Settings.Secure.putString(context.contentResolver, name, value)

@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos
 
+import android.content.res.Resources
 import fr.sygix.sygixos.data.ShizukuApi
 import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.LauncherSystemStore
@@ -15,6 +16,8 @@ class TestSygixOsApp : SygixOsApp() {
     var launcherSystemStore: LauncherSystemStore? = null
     var shizukuApi: ShizukuApi? = null
     var home = HomeScreenSnapshot()
+    var resourcesAtStart: Resources? = null
+    override fun getResources(): Resources = resourcesAtStart ?: super.getResources()
     override val prefetchesMascot: Boolean get() = false
     override val checksAccessibility: Boolean get() = false
     override val applicationDispatcher get() = kotlinx.coroutines.Dispatchers.Unconfined

@@ -70,11 +70,24 @@ class RemoteActionRunner(
         is RemoteAction.OpenScreen, RemoteAction.ResumeWatching, RemoteAction.DoNothing, RemoteAction.KeepOriginal -> true
     }
 
-    override suspend fun run(action: RemoteAction) {
+    suspend fun tryRun(action: RemoteAction): Boolean {
         val work = scope.async(io) { attempt { perform(action) }.getOrDefault(false) }
-        if (withTimeoutOrNull(LIMIT_MS) { work.await() } == true) return
-        work.cancel()
-        val message = withContext(io) { context.getString(R.string.upnext_open_error, label(action)) }
+        return try {
+            withTimeoutOrNull(LIMIT_MS) { work.await() } == true
+        } finally {
+            work.cancel()
+        }
+    }
+
+    override suspend fun run(action: RemoteAction) {
+        if (tryRun(action)) return
+        show { it.getString(R.string.upnext_open_error, label(action, it)) }
+    }
+
+    suspend fun signalNoEffect() = show { it.getString(R.string.remote_key_without_effect) }
+
+    private suspend fun show(text: (Context) -> String) {
+        val message = withContext(io) { text(context.inAppLanguage()) }
         withContext(main) { showMessage(message) }
     }
 
@@ -137,10 +150,10 @@ class RemoteActionRunner(
     private fun source(inputId: String): TvSource? =
         (sources.value as? TvSourcesState.Ready)?.sources?.firstOrNull { it.portId == inputId || it.id == inputId }
 
-    private fun label(action: RemoteAction): CharSequence = when (action) {
-        is RemoteAction.OpenApp -> appLabel(action.packageName)
-        is RemoteAction.OpenInput -> source(action.inputId)?.label(context.resources) ?: context.getString(R.string.tv_function_sources)
-        is RemoteAction.UseTv -> context.getString(when (action.function) {
+    private fun label(action: RemoteAction, texts: Context): String = when (action) {
+        is RemoteAction.OpenApp -> appLabel(action.packageName) ?: texts.getString(R.string.unknown_app)
+        is RemoteAction.OpenInput -> source(action.inputId)?.label(texts.resources) ?: texts.getString(R.string.tv_function_sources)
+        is RemoteAction.UseTv -> texts.getString(when (action.function) {
             TvFunction.SETTINGS -> R.string.tv_function_settings
             TvFunction.SOURCES -> R.string.tv_function_sources
             TvFunction.LIVE_TV -> R.string.tv_function_live_tv
@@ -149,13 +162,13 @@ class RemoteActionRunner(
             TvFunction.MUTE -> R.string.tv_function_mute
             TvFunction.ASSISTANT -> R.string.tv_function_assistant
         })
-        else -> appLabel(context.packageName)
+        else -> appLabel(context.packageName) ?: texts.getString(R.string.unknown_app)
     }
 
-    private fun appLabel(packageName: String): String {
+    private fun appLabel(packageName: String): String? {
         val label = context.packageManager.run { runCatching { getApplicationLabel(getApplicationInfo(packageName, 0)).toString() }.getOrNull() }
         if (label != null && label != packageName) appLabels[packageName] = label
-        return appLabels[packageName] ?: context.getString(R.string.unknown_app)
+        return appLabels[packageName]
     }
 
     private companion object {

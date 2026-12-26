@@ -9,7 +9,9 @@ import android.content.Context
 import android.view.KeyEvent
 import androidx.annotation.StringRes
 import fr.sygix.sygixos.R
+import fr.sygix.sygixos.data.inAppLanguage
 import fr.sygix.sygixos.data.label
+import fr.sygix.sygixos.data.port
 import fr.sygix.sygixos.domain.KeyOrigin
 import fr.sygix.sygixos.domain.KnownKey
 import fr.sygix.sygixos.domain.KnownKeys
@@ -24,11 +26,14 @@ import java.text.Collator
 
 data class RemoteKeyName(val text: String, val numbered: Boolean = false)
 
-class RemoteLabels(private val context: Context, private val knownKeys: Map<Int, KnownKey>) {
+class RemoteLabels(context: Context, private val knownKeys: Map<Int, KnownKey>) {
+    private val context = context.inAppLanguage()
 
     fun text(@StringRes id: Int, vararg arguments: Any): String = context.getString(id, *arguments)
 
     fun source(source: TvSource): String = source.label(context.resources)
+
+    fun port(source: TvSource): String? = source.port(context.resources)
 
     val alphabetical: Comparator<String> get() {
         val collator = Collator.getInstance(context.resources.configuration.locales[0])

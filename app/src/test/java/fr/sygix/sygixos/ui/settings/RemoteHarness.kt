@@ -95,7 +95,7 @@ internal class RemoteHarness(table: Boolean = true) {
     val addedKey = key(KeyCodes.UNKNOWN, 4056)
     val player = TvApp("com.example.player", "Player")
     val music = TvApp("com.example.music", "Music")
-    val console = TvSource("console", "hdmi1", hdmi = true, name = "Console", portName = "HDMI 1", rank = 1)
+    val console = TvSource("console", "hdmi1", hdmi = true, name = "Console", portName = null, rank = 1)
     val unnamed = TvSource("hw2", "hdmi2", hdmi = true, name = null, portName = null, rank = 2)
 
     val system = MutableStateFlow(
@@ -154,7 +154,7 @@ internal class RemoteHarness(table: Boolean = true) {
             ),
             choices = choices,
             capture = capture,
-            labels = RemoteLabels(context, knownKeys),
+            labels = { RemoteLabels(context, knownKeys) },
             systemActions = LauncherSystemActions(setup = { setups += it }, setUpTsuyu = { tsuyuSetups++ }),
             tvFunctions = { sources ->
                 listOf(RemoteAction.UseTv(TvFunction.SETTINGS), RemoteAction.UseTv(TvFunction.SOURCES)) +

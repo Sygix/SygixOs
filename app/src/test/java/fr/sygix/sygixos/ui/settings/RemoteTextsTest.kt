@@ -8,21 +8,17 @@ package fr.sygix.sygixos.ui.settings
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.assertNoTextIsCut
 import fr.sygix.sygixos.data.KeyApp
 import fr.sygix.sygixos.domain.KeyCodes
 import fr.sygix.sygixos.domain.RemoteAction
@@ -35,7 +31,6 @@ import fr.sygix.sygixos.ui.home.WithTestArtwork
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -51,7 +46,6 @@ class RemoteTextsTest : RemoteKeys {
     @get:Rule override val compose = createComposeRule()
     override val keyTarget = "settings-screen"
     private val harness = RemoteHarness()
-    private val textLayout = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
 
     @Before
     fun useTv() = shadowOf(ApplicationProvider.getApplicationContext<Context>().packageManager)
@@ -86,25 +80,12 @@ class RemoteTextsTest : RemoteKeys {
     }
 
     private fun check(screen: String) {
-        compose.onAllNodes(textLayout, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
-            val layout = layoutOf(node) ?: return@forEach
-            assertFalse("$screen: ${layout.layoutInput.text.text}", cut(layout))
-        }
+        compose.assertNoTextIsCut(screen)
         val height = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().size.height
         compose.onAllNodesWithTag("menu-glass").fetchSemanticsNodes().forEach { panel ->
             assertEquals("$screen: panel", panel.size.height, panel.boundsInRoot.height.toInt())
             assertTrue("$screen: panel", panel.boundsInRoot.top > 0 && panel.boundsInRoot.bottom < height)
         }
-    }
-
-    private fun cut(layout: TextLayoutResult): Boolean = layout.multiParagraph.didExceedMaxLines ||
-        layout.multiParagraph.height > layout.size.height + 1 ||
-        (0 until layout.lineCount).any { layout.isLineEllipsized(it) || layout.getLineRight(it) > layout.size.width + 1 }
-
-    private fun layoutOf(node: SemanticsNode): TextLayoutResult? {
-        val layouts = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-        return layouts.singleOrNull()
     }
 
     private fun walk() {

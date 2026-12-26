@@ -34,13 +34,12 @@ fun tvSources(inputs: List<TvInput>): List<TvSource> {
 }
 
 private fun source(port: TvInput, device: TvInput?, rank: Int): TvSource {
-    val name = device?.customName ?: port.customName ?: device?.name ?: port.name
     return TvSource(
         id = (device ?: port).id,
         portId = port.id,
         hdmi = port.hdmi,
-        name = name,
-        portName = port.name?.takeIf { it != name },
+        name = device?.customName ?: port.customName ?: device?.name ?: port.name,
+        portName = port.name,
         rank = rank,
     )
 }

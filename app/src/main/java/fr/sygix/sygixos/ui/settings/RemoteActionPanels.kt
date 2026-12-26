@@ -68,7 +68,7 @@ class RemoteActionPanels(private val labels: RemoteLabels) {
     private fun function(action: RemoteAction, active: RemoteAction?, sources: List<TvSource>): RemoteEntry {
         val source = (action as? RemoteAction.OpenInput)?.let { input -> sources.firstOrNull { it.portId == input.inputId } }
         val label = source?.let(labels::source) ?: (action as? RemoteAction.UseTv)?.let { labels.text(labels.function(it.function)) }.orEmpty()
-        return target(action, label, active, detail = source?.portName)
+        return target(action, label, active, detail = source?.let(labels::port))
     }
 
     private fun target(action: RemoteAction, label: String, active: RemoteAction?, detail: String? = null, app: TvApp? = null) =

@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -58,14 +59,14 @@ class RemoteViewModel(
     private val signals: RemoteSignals,
     private val choices: RemoteChoices,
     private val capture: KeyCapture,
-    private val labels: RemoteLabels,
+    private val labels: () -> RemoteLabels,
     private val systemActions: LauncherSystemActions,
     private val tvFunctions: (List<TvSource>) -> List<RemoteAction>,
     private val activateService: suspend () -> Boolean,
     io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private class Access(val system: LauncherSystemState, val setup: RemoteSetup?, val paused: Boolean)
-    private class Content(val access: Access, val pane: RemoteKeysPane, val targets: RemoteTargets, val visit: Long)
+    private class Content(val access: Access, val pane: RemoteKeysPane, val labels: RemoteLabels, val targets: RemoteTargets, val visit: Long)
     private class Write(val row: String, val run: suspend RemoteChoices.() -> Unit)
 
     private sealed interface Open {
@@ -78,7 +79,6 @@ class RemoteViewModel(
     private val visit = MutableStateFlow(0L)
     private val open = MutableStateFlow<Open?>(null)
     private val failedWrite = MutableStateFlow<Write?>(null)
-    private val panels = RemoteActionPanels(labels)
     private val focus = RemoteFocus()
     private var capturing: Job? = null
 
@@ -88,25 +88,26 @@ class RemoteViewModel(
     }
 
     private val targets = combine(
+        flow { emit(labels()) },
         signals.apps.onStart { emit(emptyList()) },
         signals.upNextVisible.onStart { emit(true) },
         signals.tvSources.onStart { emit(TvSourcesState.Loading) },
         signals.system.map { it.accessibility }.distinctUntilChanged(),
-    ) { apps, upNext, inputs, _ ->
+    ) { labels, apps, upNext, inputs, _ ->
         val sources = (inputs as? TvSourcesState.Ready)?.sources.orEmpty()
-        RemoteTargets(apps.distinctBy { it.packageName }.sortedWith(compareBy(labels.alphabetical) { it.label }), upNext, sources, tvFunctions(sources))
+        labels to RemoteTargets(apps.distinctBy { it.packageName }.sortedWith(compareBy(labels.alphabetical) { it.label }), upNext, sources, tvFunctions(sources))
     }
 
-    private val content = combine(access, signals.buttons, signals.otherApps, targets, visit) { access, buttons, otherApps, targets, visit ->
+    private val content = combine(access, signals.buttons, signals.otherApps, targets, visit) { access, buttons, otherApps, (labels, targets), visit ->
         val otherApp = otherApps?.firstOrNull()?.label
         val pane = RemoteKeysPane(
             setup = access.setup,
             paused = access.paused,
             otherApp = otherApp?.takeIf { buttons?.buttons.orEmpty().values.any { it.origin is KeyOrigin.LeftToOtherApp } },
-            rows = buttons?.let { rows(it.buttons, otherApp, targets.sources) },
+            rows = buttons?.let { rows(labels, it.buttons, otherApp, targets.sources) },
             readFailed = buttons?.choicesRead == false,
         )
-        Content(access, pane, targets, visit)
+        Content(access, pane, labels, targets, visit)
     }.flowOn(io)
 
     val state: StateFlow<RemoteState> = combine(content, open, capture.state, failedWrite) { content, open, step, failed ->
@@ -223,7 +224,7 @@ class RemoteViewModel(
         }
     }
 
-    private fun rows(buttons: Map<RemoteKey, RemoteButton>, otherApp: String?, sources: List<TvSource>): List<RemoteKeyRow> = buttons
+    private fun rows(labels: RemoteLabels, buttons: Map<RemoteKey, RemoteButton>, otherApp: String?, sources: List<TvSource>): List<RemoteKeyRow> = buttons
         .map { (key, button) -> RemoteKeyRow(key, labels.name(key), labels.detail(button, otherApp, sources), labels.originalName(button.origin), button) }
         .sortedWith(compareByDescending<RemoteKeyRow> { it.button.targetMissing || it.button.decision == RemoteDecision.NoEffect }
             .thenBy(labels.alphabetical) { it.name.text }.thenBy { it.key.keyCode })
@@ -232,8 +233,8 @@ class RemoteViewModel(
         Open.Capture -> RemotePanel.Capture(step).takeUnless { step == KeyCaptureState.Off || step is KeyCaptureState.Captured }
         Open.Reset -> RemotePanel.Reset
         is Open.Key -> {
-            val row = content.pane.rows?.firstOrNull { it.key == open.key } ?: RemoteKeyRow(open.key, labels.name(open.key), detail = "", original = null, NewButton)
-            panels.panel(row, open.page, open.from, content.targets)
+            val row = content.pane.rows?.firstOrNull { it.key == open.key } ?: RemoteKeyRow(open.key, content.labels.name(open.key), detail = "", original = null, NewButton)
+            RemoteActionPanels(content.labels).panel(row, open.page, open.from, content.targets)
         }
     }
 
@@ -255,7 +256,7 @@ fun remoteViewModel(graph: AppGraph, system: StateFlow<LauncherSystemState>, sys
     ),
     choices = graph.remoteButtonStore,
     capture = graph.keyCapture,
-    labels = RemoteLabels(graph.context, graph.knownKeys),
+    labels = { RemoteLabels(graph.context, graph.knownKeys) },
     systemActions = systemActions,
     tvFunctions = graph.remoteActions::functions,
     activateService = graph.defaultLauncherController::activateService,

@@ -29,8 +29,13 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
-fun TvSource.label(resources: Resources): String =
-    name ?: resources.getString(if (hdmi) R.string.tv_source_hdmi else R.string.tv_source_other, rank)
+fun TvSource.label(resources: Resources): String = name ?: numbered(resources)
+
+fun TvSource.port(resources: Resources): String? =
+    (portName ?: numbered(resources).takeIf { hdmi })?.takeIf { it != label(resources) }
+
+private fun TvSource.numbered(resources: Resources): String =
+    resources.getString(if (hdmi) R.string.tv_source_hdmi else R.string.tv_source_other, rank)
 
 sealed interface TvSourcesState {
     data object Loading : TvSourcesState

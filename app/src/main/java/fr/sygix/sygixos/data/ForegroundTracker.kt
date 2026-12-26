@@ -17,7 +17,7 @@ interface ForegroundState {
     val isForeground: Boolean
 }
 
-class ForegroundTracker : ForegroundState, Application.ActivityLifecycleCallbacks {
+class ForegroundTracker(private val ignored: (Activity) -> Boolean = { false }) : ForegroundState, Application.ActivityLifecycleCallbacks {
 
     private val started = AtomicInteger(0)
     private val mutableForeground = MutableStateFlow(false)
@@ -28,11 +28,13 @@ class ForegroundTracker : ForegroundState, Application.ActivityLifecycleCallback
     override val isForeground: Boolean get() = started.get() > 0
 
     override fun onActivityStarted(activity: Activity) {
+        if (ignored(activity)) return
         started.incrementAndGet()
         mutableForeground.value = isForeground
     }
 
     override fun onActivityStopped(activity: Activity) {
+        if (ignored(activity)) return
         started.updateAndGet { (it - 1).coerceAtLeast(0) }
         mutableForeground.value = isForeground
     }
@@ -42,6 +44,7 @@ class ForegroundTracker : ForegroundState, Application.ActivityLifecycleCallback
         private set
 
     override fun onActivityResumed(activity: Activity) {
+        if (ignored(activity)) return
         resumed = java.lang.ref.WeakReference(activity)
         mutableActive.value = true
     }

@@ -11,6 +11,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.MainDispatcherRule
 import fr.sygix.sygixos.SygixOsApp
 import fr.sygix.sygixos.await
+import fr.sygix.sygixos.chooseLanguage
+import fr.sygix.sygixos.coldStart
+import fr.sygix.sygixos.domain.KeyCodes
 import fr.sygix.sygixos.domain.TsuyuPackage
 import fr.sygix.sygixos.model.LauncherSystemState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,4 +39,16 @@ class RemoteViewModelTest {
         model.actions.onSetup(RemoteSetupStep.ENABLE_SERVICE)
         controller.state.await { it.tsuyu?.installed == true }
     }
+
+    @Test
+    fun `the texts are in the language of SygixOs at a cold start, then after a change`() = runBlocking<Unit> {
+        coldStart(tv = "en", language = "fr")
+        val model = main.track(remoteViewModel(app.graph, MutableStateFlow(LauncherSystemState()), LauncherSystemActions()))
+        model.actions.onKey(RemoteHarness.key(KeyCodes.SETTINGS))
+        assertEquals("Choisissez ce que fait cette touche.", model.shownPanel().description)
+        chooseLanguage("de")
+        model.state.await { (it.panel as? RemotePanel.Actions)?.description == "Lege fest, was diese Taste tut." }
+    }
+
+    private suspend fun RemoteViewModel.shownPanel() = state.await { it.panel is RemotePanel.Actions }.panel as RemotePanel.Actions
 }

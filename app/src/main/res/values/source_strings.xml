@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_loading">"Loading…"</string>
+    <string name="source_empty">"No source found"</string>
+    <string name="source_empty_detail">"The TV doesn't report any input to SygixOs."</string>
+    <string name="source_read_error">"The sources couldn't be read."</string>
+    <string name="source_refused">"This TV doesn't allow opening this source"</string>
+    <string name="source_refused_detail">"Choose another one, or use the TV's menu."</string>
+</resources>

@@ -34,13 +34,13 @@ class TvSourceTest {
 
     @Test
     fun `a name given by the user wins over the device, then the port`() {
-        assertEquals(listOf("HDMI 1" to null), names(hdmi(1)))
+        assertEquals(listOf("HDMI 1" to "HDMI 1"), names(hdmi(1)))
         assertEquals(listOf("Console" to "HDMI 1"), names(hdmi(1, customName = "Console")))
         assertEquals(listOf("Player" to "HDMI 1"), names(hdmi(1), device("100004", 1, "Player")))
         assertEquals(listOf("Console" to "HDMI 1"), names(hdmi(1, customName = "Console"), device("100004", 1, "Player")))
         assertEquals(listOf("Blu-ray" to "HDMI 1"), names(hdmi(1, customName = "Console"), device("100004", 1, "Player", "Blu-ray")))
-        assertEquals(listOf("HDMI 1" to null), names(hdmi(1), device("100004", 1, name = null)))
-        assertEquals(listOf("HDMI 1" to null), names(hdmi(1, customName = "HDMI 1")))
+        assertEquals(listOf("HDMI 1" to "HDMI 1"), names(hdmi(1), device("100004", 1, name = null)))
+        assertEquals(listOf("HDMI 1" to "HDMI 1"), names(hdmi(1, customName = "HDMI 1")))
     }
 
     @Test
@@ -57,7 +57,7 @@ class TvSourceTest {
         val rows = tvSources(listOf(device("200004", 2, "Player"), hdmi(1), hdmi(2)))
         assertEquals(
             listOf(
-                TvSource("tv/.Hdmi/HW1", "tv/.Hdmi/HW1", hdmi = true, name = "HDMI 1", portName = null, rank = 1),
+                TvSource("tv/.Hdmi/HW1", "tv/.Hdmi/HW1", hdmi = true, name = "HDMI 1", portName = "HDMI 1", rank = 1),
                 TvSource("tv/.Hdmi/HDMI200004", "tv/.Hdmi/HW2", hdmi = true, name = "Player", portName = "HDMI 2", rank = 2),
             ),
             rows,
@@ -67,19 +67,19 @@ class TvSourceTest {
     @Test
     fun `several devices behind one port leave the row to the port`() {
         val rows = tvSources(listOf(hdmi(1), device("110004", 1, "Player"), device("120008", 1, "Console")))
-        assertEquals(listOf(TvSource("tv/.Hdmi/HW1", "tv/.Hdmi/HW1", hdmi = true, name = "HDMI 1", portName = null, rank = 1)), rows)
+        assertEquals(listOf(TvSource("tv/.Hdmi/HW1", "tv/.Hdmi/HW1", hdmi = true, name = "HDMI 1", portName = "HDMI 1", rank = 1)), rows)
     }
 
     @Test
     fun `a device whose port is not declared keeps its own row`() {
-        assertEquals(listOf("HDMI 1" to null, "Player" to null), names(device("200004", 2, "Player"), hdmi(1)).sortedBy { it.first })
+        assertEquals(listOf("HDMI 1" to "HDMI 1", "Player" to "Player"), names(device("200004", 2, "Player"), hdmi(1)).sortedBy { it.first })
     }
 
     @Test
     fun `a hidden input is absent`() {
         assertTrue(names(hdmi(1, hidden = true)).isEmpty())
         assertTrue(names(hdmi(1, hidden = true), device("100004", 1, "Player")).isEmpty())
-        assertEquals(listOf("HDMI 1" to null), names(hdmi(1), device("100004", 1, "Player", hidden = true)))
+        assertEquals(listOf("HDMI 1" to "HDMI 1"), names(hdmi(1), device("100004", 1, "Player", hidden = true)))
         assertTrue(tvSources(emptyList()).isEmpty())
     }
 }

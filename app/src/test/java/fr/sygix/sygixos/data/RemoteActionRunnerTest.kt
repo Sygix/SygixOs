@@ -23,6 +23,7 @@ import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.view.accessibility.AccessibilityEvent
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.sygixos.R
+import fr.sygix.sygixos.coldStart
 import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.domain.SygixScreen
 import fr.sygix.sygixos.domain.TvFunction
@@ -186,6 +187,34 @@ class RemoteActionRunnerTest {
             runner.run(RemoteAction.OpenScreen(SygixScreen.APPS))
             assertRefused(base.applicationInfo.loadLabel(base.packageManager).toString())
         }
+    }
+
+    @Test
+    fun `the messages are in the language of SygixOs, not in the one of the TV`() = runTest {
+        coldStart(tv = "en", language = "fr")
+        val runner = runner()
+        runner.run(use(TvFunction.SETTINGS))
+        runner.run(RemoteAction.OpenApp("com.films"))
+        assertEquals(listOf("Impossible d'ouvrir Réglages Android", "Impossible d'ouvrir l'application"), messages)
+    }
+
+    @Test
+    fun `a button without effect says so in the language of SygixOs`() = runTest {
+        coldStart(tv = "en", language = "fr")
+        runner().signalNoEffect()
+        assertEquals(listOf("Cette touche n’a plus d’effet. Réglez-la dans Réglages › Télécommande."), messages)
+    }
+
+    @Test
+    fun `a try tells whether the TV accepted, without a message`() = runTest {
+        installApp("com.films", "Films")
+        val runner = runner()
+        assertTrue(runner.tryRun(RemoteAction.OpenApp("com.films")))
+        assertOpened("com.films", Intent.ACTION_MAIN)
+        assertFalse(runner.tryRun(RemoteAction.OpenInput(port1.id)))
+        refusal = SecurityException()
+        assertFalse(runner.tryRun(RemoteAction.OpenApp("com.films")))
+        assertEquals(emptyList<String>(), messages)
     }
 
     @Test
