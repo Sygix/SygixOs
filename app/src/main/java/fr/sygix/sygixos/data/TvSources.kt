@@ -59,7 +59,8 @@ class TvSources internal constructor(
 
     private companion object {
         const val READ_LIMIT_MS = 3_000L
-        val shared = ProviderQueries(ArtworkScheduler(parallelism = 2, capacity = 4))
+        const val THREADS = 2
+        val shared = ProviderQueries(ArtworkScheduler(parallelism = THREADS, capacity = 4, executors = ArtworkExecutors.threads(THREADS)))
     }
 }
 
