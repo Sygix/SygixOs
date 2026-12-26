@@ -32,6 +32,7 @@ class RemoteKeys(
     private val foreground: StateFlow<Boolean>,
     private val capture: KeyCapture,
     private val homeChanges: Flow<Unit>,
+    private val screenOff: Flow<Unit>,
     private val effectiveHome: suspend () -> Boolean?,
     openHome: (wasForeground: Boolean) -> Unit,
     perform: (RemoteAction) -> Unit,
@@ -63,6 +64,13 @@ class RemoteKeys(
             launch {
                 merge(buttons, helper.state, gamepads, foreground, capture.state).collect { update() }
             }
+            launch {
+                screenOff.collect {
+                    filter.reset()
+                    capture.forgetPresses()
+                    update()
+                }
+            }
             merge(flowOf(Unit), homeChanges).conflate().collect {
                 isEffectiveHome = effectiveHome()
                 update()
@@ -86,7 +94,7 @@ class RemoteKeys(
     fun onKey(event: RemoteKeyEvent): Boolean {
         val known = event.copy(gamepad = event.deviceId in gamepads.value)
         val wasPressing = pressing()
-        val consumed = capture.filter(known) || filter.filter(known, applyFiltering != null)
+        val consumed = filtering && capture.filter(known) || filter.filter(known, filtering)
         if (wasPressing && !pressing()) update()
         return consumed
     }

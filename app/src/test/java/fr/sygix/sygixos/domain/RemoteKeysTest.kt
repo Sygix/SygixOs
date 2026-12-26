@@ -35,6 +35,7 @@ class RemoteKeysTest {
     private val foreground = MutableStateFlow(false)
     private val connected = MutableStateFlow(true)
     private val homeChanges = MutableSharedFlow<Unit>()
+    private val screenOff = MutableSharedFlow<Unit>()
     private var home: Boolean? = true
     private var homeReads = 0
     private val filtering = mutableListOf<Boolean>()
@@ -54,6 +55,7 @@ class RemoteKeysTest {
             foreground = foreground,
             capture = capture,
             homeChanges = homeChanges,
+            screenOff = screenOff,
             effectiveHome = readHome,
             openHome = { opened += it },
             perform = { performed += it },
@@ -158,6 +160,45 @@ class RemoteKeysTest {
         reading = false
         assertTrue(release(keys))
         assertEquals(listOf(true, false), filtering)
+    }
+
+    @Test
+    fun `a press that was waiting when filtering stopped is left to the TV and the keys work again`() = runTest {
+        val keys = connected()
+        gamepads.value = setOf(7)
+        runCurrent()
+        assertEquals(listOf(true, false), filtering)
+        assertFalse(press(keys))
+        assertFalse(press(keys, KeyCodes.HOME))
+        gamepads.value = emptySet()
+        runCurrent()
+        assertEquals(listOf(true, false, true), filtering)
+        assertTrue(press(keys))
+        assertTrue(release(keys))
+        assertEquals(listOf<RemoteAction>(settings), performed)
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun `a press cut by the screen turning off is forgotten`() = runTest {
+        val keys = connected()
+        assertTrue(press(keys))
+        gamepads.value = setOf(7)
+        runCurrent()
+        assertEquals(listOf(true), filtering)
+        screenOff.emit(Unit)
+        runCurrent()
+        assertEquals(listOf(true, false), filtering)
+
+        capture.start()
+        runCurrent()
+        assertTrue(press(keys))
+        runCurrent()
+        assertEquals(listOf(true, false, true), filtering)
+        screenOff.emit(Unit)
+        runCurrent()
+        assertEquals(listOf(true, false, true, false), filtering)
+        assertTrue(performed.isEmpty())
     }
 
     private suspend fun MutableSharedFlow<Unit>.collectOnce() {

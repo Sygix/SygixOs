@@ -21,7 +21,7 @@ object KeyFiltering {
     private const val GAMEPAD_SOURCES = SOURCE_GAMEPAD or SOURCE_JOYSTICK
 
     fun shouldFilter(current: Boolean, facts: FilteringFacts): Boolean = when {
-        facts.pressing -> current
+        facts.pressing && current -> true
         facts.effectiveHome != true || facts.addingKey -> true
         !facts.keyHelperConnected || facts.gamepad -> false
         else -> facts.decisions.any { it is RemoteDecision.Run || it is RemoteDecision.NoEffect && facts.foreground }
