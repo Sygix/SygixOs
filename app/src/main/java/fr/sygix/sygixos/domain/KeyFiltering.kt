@@ -15,25 +15,18 @@ data class FilteringFacts(
     val decisions: Collection<RemoteDecision>,
 )
 
-class KeyFiltering {
-    private var filtering = true
+object KeyFiltering {
+    private const val SOURCE_GAMEPAD = 0x401
+    private const val SOURCE_JOYSTICK = 0x1000010
+    private const val GAMEPAD_SOURCES = SOURCE_GAMEPAD or SOURCE_JOYSTICK
 
-    fun shouldFilter(facts: FilteringFacts): Boolean {
-        filtering = when {
-            facts.pressing -> filtering
-            facts.effectiveHome != true || facts.addingKey -> true
-            !facts.keyHelperConnected || facts.gamepad -> false
-            else -> facts.decisions.any { it is RemoteDecision.Run || it is RemoteDecision.NoEffect && facts.foreground }
-        }
-        return filtering
+    fun shouldFilter(current: Boolean, facts: FilteringFacts): Boolean = when {
+        facts.pressing -> current
+        facts.effectiveHome != true || facts.addingKey -> true
+        !facts.keyHelperConnected || facts.gamepad -> false
+        else -> facts.decisions.any { it is RemoteDecision.Run || it is RemoteDecision.NoEffect && facts.foreground }
     }
 
-    companion object {
-        private const val SOURCE_GAMEPAD = 0x401
-        private const val SOURCE_JOYSTICK = 0x1000010
-        private const val GAMEPAD_SOURCES = SOURCE_GAMEPAD or SOURCE_JOYSTICK
-
-        fun isGamepad(sources: Int, virtual: Boolean): Boolean =
-            !virtual && sources and GAMEPAD_SOURCES == GAMEPAD_SOURCES
-    }
+    fun isGamepad(sources: Int, virtual: Boolean): Boolean =
+        !virtual && sources and GAMEPAD_SOURCES == GAMEPAD_SOURCES
 }

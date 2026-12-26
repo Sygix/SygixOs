@@ -1,0 +1,112 @@
+/*
+ * Copyright (C) 2026 Sygix
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package fr.sygix.sygixos.data
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Intent
+import android.os.Binder
+import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
+import fr.sygix.sygixos.SygixOsApp
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+
+@RunWith(RobolectricTestRunner::class)
+class HomeAccessibilityServiceTest {
+    private val app = RuntimeEnvironment.getApplication() as SygixOsApp
+    private val system = FakeSystem()
+    private val controller = Robolectric.buildService(HomeAccessibilityService::class.java).create()
+    private val service = controller.get()
+
+    private fun connect() {
+        system.connect(checkNotNull(service.onBind(Intent())))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun send(action: Int, keyCode: Int): Boolean {
+        val time = SystemClock.uptimeMillis()
+        val event = KeyEvent(time, time, action, keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
+        return system.send(event).also { shadowOf(Looper.getMainLooper()).idle() }
+    }
+
+    @Test
+    fun `the service asks for the keys at each connection and opens SygixOs on Home`() {
+        connect()
+        assertTrue(app.graph.accessibilityConnection.connected.value)
+        assertTrue(system.filtersKeys)
+        assertTrue(send(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HOME))
+        assertEquals(null, shadowOf(app).nextStartedActivity)
+        assertTrue(send(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME))
+        assertFalse(app.graph.launcherIntents.isForegroundHome(checkNotNull(shadowOf(app).nextStartedActivity)))
+
+        service.onUnbind(Intent())
+        assertFalse(app.graph.accessibilityConnection.connected.value)
+        system.info.flags = 0
+        connect()
+        assertTrue(system.filtersKeys)
+    }
+
+    @Test
+    fun `a disconnected service takes no key`() {
+        connect()
+        assertFalse(send(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
+        service.onUnbind(Intent())
+        assertFalse(send(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HOME))
+        assertFalse(send(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME))
+        assertEquals(null, shadowOf(app).nextStartedActivity)
+    }
+
+    private class FakeSystem : InvocationHandler {
+        var info = AccessibilityServiceInfo()
+        private val answers = mutableListOf<Boolean>()
+        private var client: Any? = null
+        private val connectionType = Class.forName("android.accessibilityservice.IAccessibilityServiceConnection")
+        private val clientType = Class.forName("android.accessibilityservice.IAccessibilityServiceClient")
+
+        val filtersKeys get() = info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS != 0
+
+        fun connect(binder: IBinder) {
+            client = Class.forName("android.accessibilityservice.IAccessibilityServiceClient\$Stub")
+                .getMethod("asInterface", IBinder::class.java).invoke(null, binder)
+            val connection = Proxy.newProxyInstance(connectionType.classLoader, arrayOf(connectionType), this)
+            clientType.getMethod("init", connectionType, Int::class.javaPrimitiveType, IBinder::class.java)
+                .invoke(client, connection, 1, Binder())
+        }
+
+        fun send(event: KeyEvent): Boolean {
+            clientType.getMethod("onKeyEvent", KeyEvent::class.java, Int::class.javaPrimitiveType).invoke(client, event, answers.size)
+            shadowOf(Looper.getMainLooper()).idle()
+            return answers.last()
+        }
+
+        override fun invoke(proxy: Any?, method: Method, arguments: Array<out Any?>?): Any? {
+            when (method.name) {
+                "getServiceInfo" -> return info
+                "setServiceInfo" -> info = arguments!![0] as AccessibilityServiceInfo
+                "setOnKeyEventResult" -> answers += arguments!![0] as Boolean
+            }
+            return when (method.returnType) {
+                Boolean::class.javaPrimitiveType -> false
+                Int::class.javaPrimitiveType -> 0
+                else -> null
+            }
+        }
+    }
+}

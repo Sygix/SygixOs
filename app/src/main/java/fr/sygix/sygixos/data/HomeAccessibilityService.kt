@@ -6,42 +6,39 @@
 package fr.sygix.sygixos.data
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import fr.sygix.sygixos.SygixOsApp
-import fr.sygix.sygixos.domain.HomeKeyEvent
-import fr.sygix.sygixos.domain.HomeKeyFilter
+import fr.sygix.sygixos.domain.RemoteKeyEvent
 
 class HomeAccessibilityService : AccessibilityService() {
     private val app get() = application as? SygixOsApp
     private val graph get() = app?.graph
-    private val filter by lazy {
-        HomeKeyFilter(
-            foreground = { graph?.foregroundTracker?.isForeground == true },
-            openHome = { wasForeground -> runCatching { graph?.let { startActivity(it.launcherIntents.home(wasForeground)) } } },
-        )
-    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         graph?.accessibilityConnection?.update(true)
+        graph?.remoteKeys?.connect(::filterKeys)
         app?.onAccessibilityConnected()
     }
 
-    override fun onKeyEvent(event: KeyEvent): Boolean = filter.filter(
-        HomeKeyEvent(
-            home = event.keyCode == KeyEvent.KEYCODE_HOME,
+    override fun onKeyEvent(event: KeyEvent): Boolean = graph?.remoteKeys?.onKey(
+        RemoteKeyEvent(
+            keyCode = event.keyCode,
+            scanCode = event.scanCode,
+            deviceId = event.deviceId,
             down = event.action == KeyEvent.ACTION_DOWN,
-            repeatCount = event.repeatCount,
+            timeMs = event.eventTime,
+            downTimeMs = event.downTime,
             canceled = event.isCanceled,
         ),
-        graph?.accessibilityConnection?.connected?.value == true,
-    )
+    ) == true
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
-    override fun onInterrupt() = filter.reset()
+    override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
         disconnect()
@@ -55,6 +52,13 @@ class HomeAccessibilityService : AccessibilityService() {
 
     private fun disconnect() {
         graph?.accessibilityConnection?.update(false)
-        filter.reset()
+        graph?.remoteKeys?.disconnect()
+    }
+
+    private fun filterKeys(active: Boolean) {
+        val info = serviceInfo ?: return
+        val flag = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+        info.flags = if (active) info.flags or flag else info.flags and flag.inv()
+        serviceInfo = info
     }
 }

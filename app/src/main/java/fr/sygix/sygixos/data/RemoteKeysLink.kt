@@ -6,6 +6,7 @@
 package fr.sygix.sygixos.data
 
 import android.os.SystemClock
+import fr.sygix.sygixos.domain.KeyHelper
 import fr.sygix.sygixos.domain.RemoteKeysState
 import fr.sygix.sygixos.domain.TsuyuMinimumApi
 import kotlinx.coroutines.CoroutineDispatcher
@@ -22,7 +23,7 @@ class RemoteKeysLink(
     private val api: ShizukuApi,
     confined: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
     private val now: () -> Long = SystemClock::elapsedRealtime,
-) {
+) : KeyHelper {
     private class Session {
         var binding: AutoCloseable? = null
         var remote: RemoteKeysRemote? = null
@@ -31,7 +32,7 @@ class RemoteKeysLink(
 
     private val scope = CoroutineScope(SupervisorJob() + confined)
     private val mutableState = MutableStateFlow(RemoteKeysState.DISCONNECTED)
-    val state: StateFlow<RemoteKeysState> = mutableState
+    override val state: StateFlow<RemoteKeysState> = mutableState
 
     private var wanted = false
     private var filtering = false
@@ -40,7 +41,7 @@ class RemoteKeysLink(
     private var retry: Job? = null
     private var failures = 0
 
-    fun start() = confine {
+    override fun start() = confine {
         if (wanted) return@confine connect()
         wanted = true
         listeners = listOf(
@@ -50,7 +51,7 @@ class RemoteKeysLink(
         )
     }
 
-    fun stop() = confine {
+    override fun stop() = confine {
         wanted = false
         failures = 0
         listeners.forEach(AutoCloseable::close)
@@ -58,7 +59,7 @@ class RemoteKeysLink(
         drop()
     }
 
-    fun setFiltering(active: Boolean) = confine {
+    override fun setFiltering(active: Boolean) = confine {
         filtering = active
         session?.remote?.let(::sendFiltering)
     }

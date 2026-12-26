@@ -35,7 +35,7 @@ class RemoteKeyRulesTest {
         packageState = { PackageState.ABSENT },
         available = { it in listOf(youtube, settings, chosen) },
     )
-    private val filtering = KeyFiltering()
+    private var filtering = true
     private val filter = RemoteKeyFilter(
         now = { 0L },
         foreground = { foreground },
@@ -63,7 +63,8 @@ class RemoteKeyRulesTest {
         return down
     }
 
-    private fun filters(effectiveHome: Boolean = true, addingKey: Boolean = false) = filtering.shouldFilter(
+    private fun filters(effectiveHome: Boolean = true, addingKey: Boolean = false) = KeyFiltering.shouldFilter(
+        filtering,
         FilteringFacts(
             pressing = false,
             effectiveHome = effectiveHome,
@@ -73,7 +74,7 @@ class RemoteKeyRulesTest {
             foreground = foreground,
             decisions = decisions().values,
         ),
-    )
+    ).also { filtering = it }
 
     private fun assertRemaps() {
         performed.clear()
