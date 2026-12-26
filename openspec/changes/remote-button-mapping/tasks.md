@@ -29,19 +29,19 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 - [x] 4.3 `TvSources` ; vérifié par les données de « panneau des sources » (`ui-testing`)
 - [x] 4.4 Ouverture directe d'un écran de SygixOs et reprise de la lecture ; vérifié par « écrans de SygixOs et reprise de la lecture » (`ui-testing`)
 - [x] 4.5 `KeyCapture` ; vérifié par un test par résultat de la décision 10
-- [ ] 4.6 `OtherKeyApps` et ses changements en direct ; vérifié par « autre application de touches » (`ui-testing`) et, sur l'émulateur, par une seconde app qui filtre les touches, activée puis retirée
+- [x] 4.6 `OtherKeyApps` et ses changements en direct ; vérifié par « autre application de touches » (`ui-testing`) et, sur l'émulateur, par une seconde app qui filtre les touches, activée puis retirée
 - [x] 4.7 Aide des touches, seul service Tsuyu de la télécommande : lecture des périphériques, règle pure du maintien de Volume, liaison partagée avec `PrivilegedOpsService` et état ; vérifié par « aide des touches » (`ui-testing`) et, sur l'émulateur, par le tableau de `design.md` retrouvé, mémoire et repos mesurés
 
 ## 5. Réglages (après 2.2 et le groupe 4 de `code-refactor`)
 
-- [x] 5.1 Section « Télécommande » avec `RemoteViewModel` et ses états ; vérifié par « états et navigation de la catégorie » à la taille `fr-w960dp-h540dp-xhdpi`
+- [ ] 5.1 Section « Télécommande » avec `RemoteViewModel` et ses états ; vérifié par « états et navigation de la catégorie » à la taille `fr-w960dp-h540dp-xhdpi`
 - [x] 5.2 Panneau d'une touche, listes de cibles, « Retirer de la liste » et « Rétablir toutes les touches » ; vérifié par « choix et ajout d'une touche »
 - [x] 5.3 Panneau « Ajouter une touche » dans sa propre fenêtre, avec les messages des touches non réglables ; vérifié par le même scénario et par un test de Gauche et Retour
 - [ ] 5.4 Textes et noms des touches dans les cinq langues, relus ; vérifié par `TranslationCatalogTest` et un rendu de chaque écran dans chaque langue, sans texte coupé, comparé à la maquette
 
 ## 6. Choix de la source (après 2.2)
 
-- [x] 6.1 `SourcesActivity` et son panneau ; vérifié par « panneau des sources » à la même taille et par un rendu comparé à la maquette
+- [ ] 6.1 `SourcesActivity` et son panneau ; vérifié par « panneau des sources » à la même taille et par un rendu comparé à la maquette
 
 ## 7. Accueil Google TV désactivé
 
