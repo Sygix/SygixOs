@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.data
 
+import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.os.Binder
@@ -14,6 +15,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import fr.sygix.sygixos.SygixOsApp
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
@@ -71,6 +73,20 @@ class HomeAccessibilityServiceTest {
         assertFalse(send(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HOME))
         assertFalse(send(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HOME))
         assertEquals(null, shadowOf(app).nextStartedActivity)
+    }
+
+    @Test
+    fun `sleep is offered while the connected service announces it`() {
+        val sleep = app.graph.sleepControl
+        connect()
+        assertFalse(sleep.available.value)
+        shadowOf(service).setSystemActions(listOf(AccessibilityAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, null)))
+        service.onSystemActionsChanged()
+        assertTrue(sleep.available.value)
+        service.onUnbind(Intent())
+        assertFalse(sleep.available.value)
+        connect()
+        assertTrue(sleep.available.value)
     }
 
     private class FakeSystem : InvocationHandler {
