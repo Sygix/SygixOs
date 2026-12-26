@@ -23,7 +23,6 @@
     <string name="remote_enable">"Activer les touches de la télécommande"</string>
     <string name="remote_enable_detail">"OK : SygixOs s'en occupe avec Tsuyu"</string>
     <string name="remote_enable_failed">"OK : ouvre les réglages d'accessibilité"</string>
-    <string name="remote_enable_unavailable">"Cette TV ne peut pas ouvrir ses réglages d'accessibilité."</string>
     <string name="remote_enable_text">"SygixOs reconnaît les touches avec Tsuyu et son service d'accessibilité. La touche Home ouvrira aussi SygixOs. Il ne lit jamais l'écran et n'enregistre aucun appui."</string>
     <string name="remote_paused">"Manette connectée"</string>
     <string name="remote_paused_detail">"Les touches réglées sont en pause jusqu'à sa déconnexion."</string>

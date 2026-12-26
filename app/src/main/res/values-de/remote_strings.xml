@@ -24,7 +24,6 @@
     <string name="remote_enable">"Tasten der Fernbedienung aktivieren"</string>
     <string name="remote_enable_detail">"OK: SygixOs erledigt das mit Tsuyu"</string>
     <string name="remote_enable_failed">"OK: öffnet die Bedienungshilfen"</string>
-    <string name="remote_enable_unavailable">"Dieser Fernseher kann seine Bedienungshilfen nicht öffnen."</string>
     <string name="remote_enable_text">"SygixOs erkennt die Tasten mit Tsuyu und seinem Bedienungshilfedienst. Auch die Home-Taste öffnet dann SygixOs. Er liest nie den Bildschirm und zeichnet keinen Tastendruck auf."</string>
     <string name="remote_paused">"Gamepad verbunden"</string>
     <string name="remote_paused_detail">"Die eingestellten Tasten pausieren, bis es getrennt wird."</string>

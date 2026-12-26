@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="remote_title">"Mando a distancia"</string>
+    <string name="remote_title">"Mando"</string>
     <string name="remote_description">"Elige qué hace cada botón, en SygixOs y en todas las aplicaciones."</string>
     <string name="remote_add">"Añadir un botón"</string>
     <string name="remote_loading">"Cargando…"</string>
@@ -24,8 +24,7 @@
     <string name="remote_enable">"Activar los botones del mando"</string>
     <string name="remote_enable_detail">"OK: SygixOs se encarga con Tsuyu"</string>
     <string name="remote_enable_failed">"OK: abre los ajustes de accesibilidad"</string>
-    <string name="remote_enable_unavailable">"Esta TV no puede abrir sus ajustes de accesibilidad."</string>
-    <string name="remote_enable_text">"SygixOs reconoce los botones con Tsuyu y su servicio de accesibilidad. El botón Inicio también abrirá SygixOs. Nunca lee la pantalla ni registra ninguna pulsación."</string>
+    <string name="remote_enable_text">"SygixOs reconoce los botones con Tsuyu y su servicio de accesibilidad. El botón de inicio también abrirá SygixOs. Nunca lee la pantalla ni registra ninguna pulsación."</string>
     <string name="remote_paused">"Mando de juego conectado"</string>
     <string name="remote_paused_detail">"Los botones configurados están en pausa hasta que se desconecte."</string>
     <string name="remote_other_app">"%1$s ya gestiona botones"</string>
@@ -53,7 +52,7 @@
     <string name="remote_key_code">"Código %1$d"</string>
     <string name="remote_key_codes">"Código %1$d · hardware %2$d"</string>
     <string name="remote_screen_home">"Inicio"</string>
-    <string name="remote_capture_title">"Pulsa el botón que quieras"</string>
+    <string name="remote_capture_title">"Pulsa el botón que quieres configurar"</string>
     <string name="remote_capture_description">"No iniciará nada durante estos 10 segundos."</string>
     <string name="remote_capture_seconds">"%1$d s"</string>
     <string name="remote_capture_volume">"Los botones de volumen no se pueden cambiar"</string>

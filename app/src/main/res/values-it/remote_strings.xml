@@ -24,7 +24,6 @@
     <string name="remote_enable">"Attiva i tasti del telecomando"</string>
     <string name="remote_enable_detail">"OK: SygixOs se ne occupa con Tsuyu"</string>
     <string name="remote_enable_failed">"OK: apre le impostazioni di accessibilità"</string>
-    <string name="remote_enable_unavailable">"Questa TV non può aprire le sue impostazioni di accessibilità."</string>
     <string name="remote_enable_text">"SygixOs riconosce i tasti con Tsuyu e il suo servizio di accessibilità. Anche il tasto Home aprirà SygixOs. Non legge mai lo schermo e non registra alcuna pressione."</string>
     <string name="remote_paused">"Controller connesso"</string>
     <string name="remote_paused_detail">"I tasti impostati sono in pausa finché non si disconnette."</string>

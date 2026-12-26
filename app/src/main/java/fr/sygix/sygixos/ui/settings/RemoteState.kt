@@ -56,7 +56,7 @@ private fun serviceSetup(service: SystemControlState, activation: ServiceActivat
     return when {
         service == SystemControlState.ACTIVE -> null
         activation == ServiceActivation.RUNNING -> row(R.string.setup_state_pending, null, RemoteSetupStep.NONE)
-        service == SystemControlState.UNAVAILABLE -> row(R.string.setup_state_unavailable, R.string.remote_enable_unavailable, RemoteSetupStep.NONE)
+        service == SystemControlState.UNAVAILABLE -> row(R.string.setup_state_unavailable, R.string.setup_manual_home_unavailable, RemoteSetupStep.NONE)
         activation == ServiceActivation.FAILED -> row(R.string.setup_state_failed, R.string.remote_enable_failed, RemoteSetupStep.OPEN_ACCESSIBILITY)
         service == SystemControlState.BLOCKED -> row(R.string.setup_state_blocked, R.string.remote_enable_detail, RemoteSetupStep.ENABLE_SERVICE)
         service == SystemControlState.PENDING -> row(R.string.setup_state_pending, null, RemoteSetupStep.NONE)
