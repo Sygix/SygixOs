@@ -7,6 +7,8 @@ package fr.sygix.sygixos.ui.home
 
 import fr.sygix.sygixos.data.FakeUpdateController
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import coil.ComponentRegistry
 import coil.ImageLoader
@@ -27,11 +29,16 @@ import fr.sygix.sygixos.data.InstalledAppsSource
 import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.data.VisualValidator
 import fr.sygix.sygixos.domain.HeroContentProvider
+import fr.sygix.sygixos.domain.InstalledApps
 import fr.sygix.sygixos.domain.StartupSession
 import fr.sygix.sygixos.model.HeroItem
+import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.data.ClockSource
+import java.io.IOException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,6 +62,7 @@ private class OfflineImageLoader : ImageLoader {
     override fun newBuilder(): ImageLoader.Builder = error("unused")
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class HomeViewModelSourceToggleTest {
 
@@ -96,6 +104,24 @@ class HomeViewModelSourceToggleTest {
     private suspend fun awaitTitles(vm: HomeViewModel, expected: List<String>): List<String> =
         vm.state.await { (it as? HomeState.Ready)?.hero?.items?.map { item -> item.title } == expected }
             .let { (it as HomeState.Ready).hero.items.map { item -> item.title } }
+
+    @Test
+    fun `a grid choice that cannot be saved changes nothing and stops nothing`() = runTest(mainDispatcher.dispatcher) {
+        val app = TvApp("com.a", "A")
+        val stored = testDataStore()
+        LauncherPrefs(stored).setCachedApps(InstalledApps(listOf(app, TvApp("com.b", "B"))))
+        val (vm, _) = buildViewModel(prefs = LauncherPrefs(object : DataStore<Preferences> by stored {
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = throw IOException("full")
+        }))
+        val catalog = (vm.state.await { it is HomeState.Ready } as HomeState.Ready).catalog
+        vm.togglePin(app)
+        vm.hideApp(app)
+        vm.moveInGrid(app, 1)
+        vm.setGridOrder(listOf("com.b", "com.a"))
+        runCurrent()
+        assertEquals(catalog, (vm.state.value as HomeState.Ready).catalog)
+        assertEquals(listOf("com.a", "com.b"), catalog.grid.map { it.packageName })
+    }
 
     @Test
     fun `disabling a source filters its hero items reactively`() = runTest(mainDispatcher.dispatcher) {

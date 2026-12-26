@@ -6,6 +6,7 @@
 package fr.sygix.sygixos.ui.home
 
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.sygix.sygixos.AppGraph
@@ -28,6 +29,7 @@ import fr.sygix.sygixos.domain.ArtworkPolicy
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.domain.ShelfPosters
 import fr.sygix.sygixos.domain.StartupGate
+import fr.sygix.sygixos.domain.attempt
 import fr.sygix.sygixos.domain.StartupPhase
 import fr.sygix.sygixos.domain.StartupSession
 import fr.sygix.sygixos.domain.StartupTimings
@@ -498,20 +500,16 @@ class HomeViewModel(
     private var shelfWidth = 640
     fun setShelfWidth(width: Int) { shelfWidth = width.coerceAtLeast(1) }
 
-    fun togglePin(app: TvApp) {
-        viewModelScope.launch { apps.togglePin(app.packageName) }
-    }
+    fun togglePin(app: TvApp) = save { apps.togglePin(app.packageName) }
 
-    fun moveInGrid(app: TvApp, delta: Int) {
-        viewModelScope.launch { apps.moveInGrid(app.packageName, delta) }
-    }
+    fun moveInGrid(app: TvApp, delta: Int) = save { apps.moveInGrid(app.packageName, delta) }
 
-    fun setGridOrder(order: List<String>) {
-        viewModelScope.launch { apps.setGridOrder(order) }
-    }
+    fun setGridOrder(order: List<String>) = save { apps.setGridOrder(order) }
 
-    fun hideApp(app: TvApp) {
-        viewModelScope.launch { apps.removeFromGrid(app.packageName) }
+    fun hideApp(app: TvApp) = save { apps.removeFromGrid(app.packageName) }
+
+    private fun save(choice: suspend () -> Unit) {
+        viewModelScope.launch { attempt { choice() }.onFailure { Log.w("SygixOs", "cause=storage-failed", it) } }
     }
 
     internal fun observeArtwork(events: Flow<fr.sygix.sygixos.data.ArtworkEvent>) = viewModelScope.launch {
