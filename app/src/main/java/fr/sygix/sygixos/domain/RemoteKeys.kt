@@ -108,10 +108,9 @@ class RemoteKeys(
             pausing?.cancel()
             pausing = null
             setFiltering(true)
-        } else if (filtering && pausing == null) {
+        } else if (filtering && pausing?.isActive != true) {
             pausing = scope.launch {
                 isEffectiveHome = effectiveHome()
-                pausing = null
                 if (!shouldFilter()) setFiltering(false)
             }
         }

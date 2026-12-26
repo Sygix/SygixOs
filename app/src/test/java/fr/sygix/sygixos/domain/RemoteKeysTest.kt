@@ -5,10 +5,12 @@
 
 package fr.sygix.sygixos.domain
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -44,10 +46,10 @@ class RemoteKeysTest {
     private var signals = 0
     private lateinit var capture: KeyCapture
 
-    private fun TestScope.keys(readHome: suspend () -> Boolean? = { homeReads++; home }): RemoteKeys {
+    private fun TestScope.keys(scope: CoroutineScope = backgroundScope, readHome: suspend () -> Boolean? = { homeReads++; home }): RemoteKeys {
         capture = KeyCapture(backgroundScope, { currentTime }, MutableStateFlow(true), connected, emptyFlow())
         return RemoteKeys(
-            scope = backgroundScope,
+            scope = scope,
             now = { currentTime },
             buttons = buttons,
             helper = helper,
@@ -63,10 +65,10 @@ class RemoteKeysTest {
         )
     }
 
-    private fun TestScope.connected(decision: RemoteDecision? = run, readHome: suspend () -> Boolean? = { homeReads++; home }): RemoteKeys {
+    private fun TestScope.connected(decision: RemoteDecision? = run, scope: CoroutineScope = backgroundScope, readHome: suspend () -> Boolean? = { homeReads++; home }): RemoteKeys {
         decide(decision)
         helper.state.value = RemoteKeysState.CONNECTED
-        return keys(readHome).also { it.connect(filtering::add); runCurrent() }
+        return keys(scope, readHome).also { it.connect(filtering::add); runCurrent() }
     }
 
     private fun decide(decision: RemoteDecision?) {
@@ -120,6 +122,21 @@ class RemoteKeysTest {
         homeChanges.emit(Unit)
         runCurrent()
         assertEquals(listOf(true, false, true), filtering)
+    }
+
+    @Test
+    fun `filtering can still pause after a home read that ended at once`() = runTest {
+        val keys = connected(scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
+        assertTrue(press(keys))
+        decide(null)
+        runCurrent()
+        home = false
+        assertTrue(release(keys))
+        assertEquals(listOf(true), filtering)
+        home = true
+        homeChanges.emit(Unit)
+        runCurrent()
+        assertEquals(listOf(true, false), filtering)
     }
 
     @Test
