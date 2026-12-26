@@ -255,5 +255,5 @@ fun remoteViewModel(graph: AppGraph, system: StateFlow<LauncherSystemState>, sys
     labels = RemoteLabels(graph.context, graph.knownKeys),
     systemActions = systemActions,
     tvFunctions = graph.remoteActions::functions,
-    activateService = { false },
+    activateService = graph.defaultLauncherController::activateService,
 )
