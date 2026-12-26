@@ -57,7 +57,7 @@
     <string name="setup_keep">"Keep the Google TV home screen (recommended)"</string>
     <string name="setup_disable">"Turn off the Google TV home screen"</string>
     <string name="setup_disable_title">"Turn off the Google TV home screen?"</string>
-    <string name="setup_disable_description">"SygixOs will become the home screen. Depending on the TV, some Google TV home screen features may disappear: quick settings, program guide, press and hold Home, profile switching. You can restore it in Settings › Home screen. Restore it before uninstalling SygixOs."</string>
+    <string name="setup_disable_description">"SygixOs will become the home screen. Depending on the TV, some Google TV home screen features may disappear: quick settings, press and hold Home, profile switching. With Tsuyu, it also turns on its accessibility service to handle the remote's buttons. You can restore it in Settings › Home screen. Restore it before uninstalling SygixOs."</string>
     <string name="setup_cancel">"Cancel"</string>
     <string name="setup_disable_accept">"Turn off"</string>
     <string name="setup_restore_accept">"Restore"</string>
@@ -97,7 +97,7 @@
     <string name="setup_details_title">"What SygixOs changed"</string>
     <string name="setup_details_description">"Nothing else was touched. “Restore the Google TV home screen” only affects the home screen. Permissions can be removed in Android settings."</string>
     <string name="setup_details_home_detail">"SygixOs set as Android's home screen"</string>
-    <string name="setup_details_home_key_detail">"The SygixOs service only reads the Home button"</string>
+    <string name="setup_details_home_key_detail">"The SygixOs service recognizes the remote's buttons, never the screen"</string>
     <string name="launcher_panel_title">"Main launcher"</string>
     <string name="launcher_panel_active_description">"SygixOs is the TV's home screen. Here's the status of each setup method."</string>
     <string name="launcher_panel_inactive_description">"SygixOs isn't the home screen yet. Here's the status of each setup method."</string>

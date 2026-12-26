@@ -57,7 +57,7 @@
     <string name="setup_keep">"Google TV-Startbildschirm behalten (empfohlen)"</string>
     <string name="setup_disable">"Google TV-Startbildschirm deaktivieren"</string>
     <string name="setup_disable_title">"Google TV-Startbildschirm deaktivieren?"</string>
-    <string name="setup_disable_description">"SygixOs wird zum Startbildschirm. Je nach Fernseher können Funktionen des Google TV-Startbildschirms wegfallen: Schnelleinstellungen, Programmführer, langes Drücken der Home-Taste, Profilauswahl. Du kannst ihn unter Einstellungen › Startbildschirm wiederherstellen – tu das auch, bevor du SygixOs deinstallierst."</string>
+    <string name="setup_disable_description">"SygixOs wird zum Startbildschirm. Je nach Fernseher können Funktionen des Google TV-Startbildschirms wegfallen: Schnelleinstellungen, langes Drücken der Home-Taste, Profilauswahl. Mit Tsuyu aktiviert es außerdem seinen Bedienungshilfedienst, um die Tasten der Fernbedienung zu verarbeiten. Du kannst den Google TV-Startbildschirm unter Einstellungen › Startbildschirm wiederherstellen – tu das auch, bevor du SygixOs deinstallierst."</string>
     <string name="setup_cancel">"Abbrechen"</string>
     <string name="setup_disable_accept">"Deaktivieren"</string>
     <string name="setup_restore_accept">"Wiederherstellen"</string>
@@ -97,7 +97,7 @@
     <string name="setup_details_title">"Was SygixOs geändert hat"</string>
     <string name="setup_details_description">"Sonst wurde nichts verändert. „Google TV-Startbildschirm wiederherstellen“ betrifft nur den Startbildschirm; Berechtigungen entziehst du in den Android-Einstellungen."</string>
     <string name="setup_details_home_detail">"SygixOs als Android-Startbildschirm festgelegt"</string>
-    <string name="setup_details_home_key_detail">"Der Dienst von SygixOs liest nur die Home-Taste"</string>
+    <string name="setup_details_home_key_detail">"Der Dienst von SygixOs erkennt die Tasten der Fernbedienung, nie den Bildschirm"</string>
     <string name="launcher_panel_title">"Haupt-Launcher"</string>
     <string name="launcher_panel_active_description">"SygixOs ist der Startbildschirm des Fernsehers. Hier siehst du den Status jeder Einrichtungsart."</string>
     <string name="launcher_panel_inactive_description">"SygixOs ist noch nicht der Startbildschirm. Hier siehst du den Status jeder Einrichtungsart."</string>

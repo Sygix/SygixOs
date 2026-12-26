@@ -37,4 +37,5 @@ interface HomeOperations {
     suspend fun grantOverlay(): Result<Unit>
     suspend fun enableAccessibility(): Result<Unit>
     suspend fun rebindAccessibility(): Result<Unit> = Result.failure(UnsupportedOperationException("Rebind unavailable"))
+    suspend fun removeAccessibility(): Result<Unit> = Result.failure(UnsupportedOperationException("Removal unavailable"))
 }

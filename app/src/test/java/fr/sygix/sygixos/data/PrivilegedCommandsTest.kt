@@ -159,6 +159,20 @@ class PrivilegedCommandsTest {
         assertTrue(shell.rebindAccessibility().isFailure)
     }
 
+    @Test fun removingTheServiceKeepsTheOthers() = runTest {
+        for ((before, after) in listOf("first.app/.One:$SygixHomeService:second.app/.Two" to "first.app/.One:second.app/.Two", SygixHomeService to "")) {
+            val access = RecordingAccess()
+            var services = before
+            access.response = { command -> services = command.substringAfter('\'').removeSuffix("'"); Result.success("") }
+            val shell = PrivilegedShell(access, HomeStateReader { Result.success(HomeScreenSnapshot()) }, 0, { services }, { true })
+            assertTrue(shell.removeAccessibility().isSuccess)
+            assertEquals(after, services)
+            access.commands.forEach { assertTrue(it, PrivilegedCommands.allowed(it)) }
+        }
+        val refused = RecordingAccess()
+        assertTrue(PrivilegedShell(refused, HomeStateReader { Result.success(HomeScreenSnapshot()) }, 0, { SygixHomeService }, { true }).removeAccessibility().isFailure)
+    }
+
     private class RecordingAccess : AdbAccess {
         override val state = MutableStateFlow(AdbAccessState.READY)
         val commands = mutableListOf<String>()

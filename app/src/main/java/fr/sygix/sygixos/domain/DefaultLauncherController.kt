@@ -9,18 +9,22 @@ import fr.sygix.sygixos.model.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class DefaultLauncherMemory(
     val previousHome: String? = null,
     val modifications: Set<SetupStep> = emptySet(),
     val lastRepair: RepairRecord? = null,
     val repairBoots: Map<SetupStep, Int> = emptyMap(),
+    val serviceActivated: Boolean? = null,
 )
 
 interface DefaultLauncherStore {
@@ -29,6 +33,8 @@ interface DefaultLauncherStore {
     suspend fun record(step: SetupStep)
     suspend fun markRepairAttempt(step: SetupStep, boot: Int) {}
     suspend fun recordRepair(record: RepairRecord) {}
+    suspend fun forget(step: SetupStep) {}
+    suspend fun recordServiceActivation(active: Boolean) {}
 }
 
 class TsuyuSupport(
@@ -59,6 +65,7 @@ class DefaultLauncherController(
     private val tsuyu: TsuyuSupport? = null,
     private val bootCount: () -> Int? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
+    private val hasButtonChoices: suspend () -> Boolean = { true },
 ) {
     private val mutableState = MutableStateFlow(DefaultLauncherState())
     val state: StateFlow<DefaultLauncherState> = mutableState
@@ -69,6 +76,7 @@ class DefaultLauncherController(
     private var portJob: Job? = null
     private var repairJob: Job? = null
     private var retryInstall = false
+    private val privilegedAccess = Mutex()
 
     init {
         scope.launch { access.state.collect { value -> mutableState.update { it.copy(access = value) } } }
@@ -93,10 +101,11 @@ class DefaultLauncherController(
             else -> Unit
         }
         scope.launch {
-            refreshSnapshot()
+            val snapshot = refreshSnapshot().getOrNull()
             try {
                 val memory = store.loadMemory()
                 mutableState.update { it.copy(modifications = memory.modifications, lastRepair = memory.lastRepair) }
+                if (memory.serviceActivated == null && snapshot?.stockHomeDisabled == true) attempt { activateServiceOnce(snapshot) }
             } catch (_: Exception) {
                 mutableState.update { it.copy(error = true) }
             }
@@ -350,6 +359,7 @@ class DefaultLauncherController(
         if (succeeded) {
             record(SetupStep.STOCK)
             setStep(SetupStep.STOCK, SetupStepState.DONE)
+            if (tsuyuActive()) attempt { activateServiceForStockHome() }
             if (state.value.replacing && !state.value.error) {
                 refreshSnapshot()
                 mutableState.update { it.copy(replacing = false) }
@@ -406,7 +416,9 @@ class DefaultLauncherController(
         val snapshot = reader.read().getOrThrow()
         val previous = store.loadMemory().previousHome
         if (success && previous != null && previous in snapshot.enabledHomes) success = operations.setHome(previous).isSuccess
-        show(if (success && refreshSnapshot().getOrNull()?.canRestore == false) SetupScreen.PANEL else SetupScreen.FAILED)
+        val restored = success && refreshSnapshot().getOrNull()?.canRestore == false
+        if (restored) attempt { removeServiceForStockHome() }
+        show(if (restored) SetupScreen.PANEL else SetupScreen.FAILED)
     }
 
     fun retry() {
@@ -424,7 +436,7 @@ class DefaultLauncherController(
         if (job?.isActive == true) return
         portJob?.cancel()
         mutableState.update { it.copy(busy = true, error = if (clearErrors) false else it.error) }
-        job = scope.launch {
+        job = launchPrivileged {
             try {
                 block()
             } catch (cancelled: CancellationException) {
@@ -506,15 +518,15 @@ class DefaultLauncherController(
         probeTsuyu()?.let { probe -> mutableState.update { it.copy(tsuyu = probe) } }
         if (state.value.tsuyuState != TsuyuState.ACTIVE) return
         val boot = bootCount() ?: return
-        repairJob = scope.launch {
+        repairJob = launchPrivileged {
             try {
                 val memory = store.loadMemory()
-                if (SetupStep.REPAIR !in memory.modifications) return@launch
-                val snapshot = reader.read().getOrNull() ?: return@launch
+                if (SetupStep.REPAIR !in memory.modifications) return@launchPrivileged
+                val snapshot = reader.read().getOrNull() ?: return@launchPrivileged
                 val vendor = SetupStep.VENDOR_BOOT in memory.modifications && memory.repairBoots[SetupStep.VENDOR_BOOT] != boot
                 val home = symptoms.homeKeyBlocked && snapshot.accessibilityEnabled && SetupStep.ACCESSIBILITY in memory.modifications && memory.repairBoots[SetupStep.ACCESSIBILITY] != boot
-                if (!vendor && !home) return@launch
-                if (access.connect().isFailure) return@launch
+                if (!vendor && !home) return@launchPrivileged
+                if (access.connect().isFailure) return@launchPrivileged
                 if (vendor) {
                     store.markRepairAttempt(SetupStep.VENDOR_BOOT, boot)
                     val outcome = operations.grantVendorBoot()
@@ -534,6 +546,69 @@ class DefaultLauncherController(
                 refreshSnapshot()
             }
         }
+    }
+
+    private fun launchPrivileged(block: suspend () -> Unit): Job = scope.launch { privilegedAccess.withLock { block() } }
+
+    suspend fun activateService(): Boolean = scope.async {
+        withTsuyu {
+            val current = reader.read().getOrThrow()
+            when {
+                current.accessibilityConnected -> true
+                current.accessibilityEnabled -> operations.rebindAccessibility().isSuccess
+                else -> addService().also { if (it) store.recordServiceActivation(false) }
+            }
+        }
+    }.await()
+
+    private suspend fun activateServiceOnce(snapshot: HomeScreenSnapshot) {
+        if (snapshot.accessibilityEnabled) return store.recordServiceActivation(false)
+        val support = tsuyu ?: return
+        if (probeTsuyu()?.installed != true) return
+        support.link.awaitBinder(support.binderWaitMs)
+        withTsuyu(needed = { store.loadMemory().serviceActivated == null && reader.read().getOrThrow().stockHomeDisabled }) {
+            activateServiceForStockHome()
+        }
+    }
+
+    private suspend fun activateServiceForStockHome(): Boolean {
+        if (reader.read().getOrThrow().accessibilityEnabled) {
+            if (store.loadMemory().serviceActivated == null) store.recordServiceActivation(false)
+            return false
+        }
+        store.recordServiceActivation(false)
+        return addService().also { if (it) store.recordServiceActivation(true) }
+    }
+
+    private suspend fun addService(): Boolean {
+        if (operations.enableAccessibility().isFailure) return false
+        record(SetupStep.ACCESSIBILITY)
+        if (tsuyu?.usingTsuyu?.invoke() == true) record(SetupStep.REPAIR)
+        return true
+    }
+
+    private suspend fun removeServiceForStockHome() {
+        if (store.loadMemory().serviceActivated != true || hasButtonChoices()) return
+        if (operations.removeAccessibility().isFailure) return
+        store.recordServiceActivation(false)
+        store.forget(SetupStep.ACCESSIBILITY)
+        mutableState.update { it.copy(modifications = it.modifications - SetupStep.ACCESSIBILITY) }
+    }
+
+    private suspend fun withTsuyu(needed: suspend () -> Boolean = { true }, block: suspend () -> Boolean): Boolean = privilegedAccess.withLock {
+        if (!tsuyuActive() || !needed()) return@withLock false
+        try {
+            attempt { access.connect().isSuccess && block() }.getOrDefault(false)
+        } finally {
+            access.close()
+            refreshSnapshot()
+        }
+    }
+
+    private fun tsuyuActive(): Boolean {
+        val probe = probeTsuyu() ?: return false
+        mutableState.update { it.copy(tsuyu = probe) }
+        return state.value.tsuyuState == TsuyuState.ACTIVE
     }
 
     private fun setStep(step: SetupStep, value: SetupStepState) { mutableState.update { it.copy(steps = it.steps + (step to value)) } }
