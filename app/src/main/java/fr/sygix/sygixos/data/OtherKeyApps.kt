@@ -18,8 +18,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.runningFold
 
 data class KeyApp(val packageName: String, val label: String)
 
@@ -31,9 +32,9 @@ class OtherKeyApps(private val context: Context, dispatcher: CoroutineDispatcher
         manager.addAccessibilityServicesStateChangeListener(Runnable::run, listener)
         send(Unit)
         awaitClose { manager.removeAccessibilityServicesStateChangeListener(listener) }
-    }.conflate().mapNotNull {
-        runCatching(::read).onFailure { Log.w("OtherKeyApps", "unreadable accessibility services", it) }.getOrNull()
-    }.distinctUntilChanged().flowOn(dispatcher)
+    }.conflate().runningFold<Unit, List<KeyApp>?>(null) { known, _ ->
+        runCatching(::read).onFailure { Log.w("OtherKeyApps", "unreadable accessibility services", it) }.getOrDefault(known.orEmpty())
+    }.filterNotNull().distinctUntilChanged().flowOn(dispatcher)
 
     private fun read(): List<KeyApp> =
         manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)

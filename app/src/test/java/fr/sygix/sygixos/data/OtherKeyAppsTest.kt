@@ -8,6 +8,7 @@ package fr.sygix.sygixos.data
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
 import android.view.accessibility.AccessibilityManager
@@ -72,5 +73,29 @@ class OtherKeyAppsTest {
         manager.setEnabledAccessibilityServiceList(listOf(service("com.example.zapper")))
         runCurrent()
         assertEquals(3, published.size)
+    }
+
+    @Test
+    fun `an unreadable list keeps the apps already known, and the next change is read`() = runTest {
+        val published = mutableListOf<List<KeyApp>>()
+        val unreadable = service("com.example.broken").apply {
+            resolveInfo.serviceInfo.applicationInfo = object : ApplicationInfo() {
+                override fun loadLabel(manager: PackageManager): CharSequence = error("unreadable")
+            }.apply { packageName = "com.example.broken" }
+        }
+        manager.setEnabledAccessibilityServiceList(listOf(unreadable))
+        backgroundScope.launch { OtherKeyApps(context, StandardTestDispatcher(testScheduler)).apps.toList(published) }
+        runCurrent()
+        assertEquals(listOf(emptyList<KeyApp>()), published)
+
+        val known = listOf(KeyApp("com.example.zapper", "Zapper"))
+        listOf(service("com.example.zapper", "Zapper"), unreadable).forEach {
+            manager.setEnabledAccessibilityServiceList(listOf(it))
+            runCurrent()
+            assertEquals(listOf(emptyList(), known), published)
+        }
+        manager.setEnabledAccessibilityServiceList(emptyList())
+        runCurrent()
+        assertEquals(listOf(emptyList(), known, emptyList()), published)
     }
 }
