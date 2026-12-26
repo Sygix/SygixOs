@@ -41,6 +41,10 @@ class RemoteButtonStore private constructor(private val store: DataStore<Prefere
         store.edit { it[entry(key)] = action.stored }
     }
 
+    suspend fun remove(key: RemoteKey) {
+        store.edit { it.remove(entry(key)) }
+    }
+
     suspend fun restoreAll() {
         store.edit { preferences ->
             preferences.asMap().keys.map { it.name }.filter { it.startsWith(KEY) }
