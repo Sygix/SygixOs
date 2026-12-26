@@ -154,7 +154,7 @@ SygixOs SHALL ouvrir le panneau de sources de la TV s'il existe, sinon le sien :
 
 #### Scenario: entrée masquée ou appareil branché
 - **WHEN** l'utilisateur a masqué une entrée dans la TV, ou qu'un appareil s'annonce derrière un port HDMI
-- **THEN** l'entrée masquée est absente, et le port n'a qu'une ligne, au nom de l'appareil
+- **THEN** l'entrée masquée est absente, et le port n'a qu'une ligne, au nom de l'appareil, ou au nom du port si plusieurs appareils s'annoncent derrière lui
 
 #### Scenario: ouverture refusée
 - **WHEN** la TV refuse d'ouvrir l'entrée choisie
@@ -335,7 +335,7 @@ Les choix et les touches ajoutées SHALL être conservés sur la TV après un re
 
 #### Scenario: choix illisible
 - **WHEN** un choix enregistré ne peut pas être interprété, par exemple après un retour à une version antérieure
-- **THEN** cette touche garde sa fonction d'origine et les autres choix restent actifs
+- **THEN** cette touche retrouve son action par défaut et les autres choix restent actifs
 
 #### Scenario: fichier des choix endommagé
 - **WHEN** l'ensemble des choix enregistrés est illisible
