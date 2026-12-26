@@ -53,7 +53,7 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 - [x] 8.1 README : fonction livrée, touches que la TV garde pour elle, besoin de Tsuyu, conflit avec une autre application de remappage ; AGENTS.md et `config.yaml` : P10 ; vérifié à la relecture du diff
 - [x] 8.2 `openspec validate --all --strict`, `openspec-verify-change` et `./gradlew test` passent ; vérifié par leur résultat dans la PR
 - [x] 8.3 Sur l'émulateur en `assembleRelease`, accueil d'origine actif puis désactivé : touches non réglées, remappées par défaut, réglées, panneau des sources sans entrée, volume maintenu, manette simulée, seconde application de touches, redémarrage, installation par-dessus la v0.6.1 reconstruite avec la même clé d'essai ; vérifié par un résultat par point dans la PR
-- [ ] 8.4 Publier une version candidate après accord du propriétaire, avec la liste des boutons à essayer par marque et les codes à signaler, Thomson en premier ; vérifié par la page de la version
+- [x] 8.4 Publier une version candidate après accord du propriétaire, avec la liste des boutons à essayer par marque et les codes à signaler, Thomson en premier ; vérifié par la page de la version
 - [ ] 8.5 Sur la TV de référence, avec la version candidate : mise à jour depuis l'application, bouton Netflix non réglé puis réglé, Réglages, Guide, Source et ouverture d'une entrée HDMI, Chaîne, volume maintenu, les mêmes touches avec l'application de remappage déjà installée, redémarrage, saisie d'un code dans une autre application ; vérifié par le retour du propriétaire, avant la version stable
 
 ## Workflow follow-up
