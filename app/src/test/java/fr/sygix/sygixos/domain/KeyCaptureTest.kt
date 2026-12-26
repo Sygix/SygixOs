@@ -7,7 +7,9 @@ package fr.sygix.sygixos.domain
 
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -22,7 +24,7 @@ class KeyCaptureTest {
     private val connected = MutableStateFlow(true)
     private val volume = MutableSharedFlow<Unit>()
 
-    private fun TestScope.capture() = KeyCapture(backgroundScope, { currentTime }, active, connected, volume)
+    private suspend fun TestScope.capture() = KeyCapture(backgroundScope, { currentTime }, active, connected, volume)
         .also { it.start(); runCurrent() }
 
     private fun TestScope.event(keyCode: Int, down: Boolean, scanCode: Int = 0, heldMs: Int = 0, age: Int = 0, gamepad: Boolean = false) =
@@ -65,6 +67,7 @@ class KeyCaptureTest {
         listOf(KeyCodes.BACK, KeyCodes.HOME).forEach { assertFalse(capture.filter(event(it, down = true))) }
         assertEquals(null, waiting(capture).notice)
         capture.stop()
+        runCurrent()
         assertEquals(KeyCaptureState.Off, capture.state.value)
         advanceTimeBy(20_000)
         assertEquals(KeyCaptureState.Off, capture.state.value)
@@ -101,8 +104,10 @@ class KeyCaptureTest {
         assertTrue(capture.state.value is KeyCaptureState.Waiting)
         advanceTimeBy(2)
         assertEquals(KeyCaptureState.TimedOut, capture.state.value)
+        val shown = mutableListOf<KeyCaptureState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { capture.state.collect(shown::add) }
         capture.start()
-        assertEquals(null, waiting(capture).notice)
+        assertEquals(listOf(KeyCaptureState.TimedOut, KeyCaptureState.Waiting(currentTime + 10_000)), shown)
     }
 
     @Test

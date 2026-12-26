@@ -19,7 +19,6 @@ import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.data.AccessibilityConnection
 import fr.sygix.sygixos.data.AdbAccessGateway
 import fr.sygix.sygixos.data.AndroidLauncherSystemGateway
-import fr.sygix.sygixos.data.AndroidShizukuApi
 import fr.sygix.sygixos.data.AppArtworkSource
 import fr.sygix.sygixos.data.AppCatalogRepository
 import fr.sygix.sygixos.data.ArtworkDatabase
@@ -36,6 +35,7 @@ import fr.sygix.sygixos.data.HomeScreenStateReader
 import fr.sygix.sygixos.data.HttpsUrlTransport
 import fr.sygix.sygixos.data.InstallStatusRouter
 import fr.sygix.sygixos.data.InstalledAppsSource
+import fr.sygix.sygixos.data.KeyThread
 import fr.sygix.sygixos.data.LauncherPrefs
 import fr.sygix.sygixos.data.LauncherSystemIntents
 import fr.sygix.sygixos.data.OtherKeyApps
@@ -217,7 +217,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     val launcherSystemStore get() = app.createLauncherSystemStore()
     fun bootCount(): Int? = app.bootCount()
 
-    private val shizukuApi by lazy { AndroidShizukuApi(app) }
+    private val shizukuApi by lazy { app.createShizukuApi() }
     private val tsuyuLink by lazy { ShizukuTsuyuLink(shizukuApi, app.packageManager, ::launchFromForeground) }
     private val privilegedAccess by lazy { SwitchingAccess(tsuyuLink, TsuyuAccess(shizukuApi), AdbAccessGateway.create(app)) }
     val remoteButtonStore by lazy { RemoteButtonStore.open(app) }
@@ -234,9 +234,11 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
         ).also { it.start(scope, Dispatchers.IO.limitedParallelism(1)) }
     }
     val remoteKeysLink by lazy { RemoteKeysLink(shizukuApi) }
+    private val keyThreadInstance = lazy { KeyThread(scope) }
+    val keyThread by keyThreadInstance
     val keyCapture by lazy {
         KeyCapture(
-            scope = scope,
+            scope = keyThread.scope,
             now = SystemClock::uptimeMillis,
             active = foregroundTracker.active,
             connected = accessibilityConnection.connected,
@@ -246,7 +248,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     val remoteMessages by lazy { RemoteMessages(app, scope) }
     val remoteKeys by lazy {
         RemoteKeys(
-            scope = scope,
+            scope = keyThread.scope,
             now = SystemClock::uptimeMillis,
             buttons = remoteButtons.state,
             helper = remoteKeysLink,
@@ -261,7 +263,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
             screenOff = app.broadcasts(Intent.ACTION_SCREEN_OFF),
             effectiveHome = { homeStateReader.read().getOrNull()?.effective },
             openHome = { wasForeground -> afterAnswer { app.startActivity(launcherIntents.home(wasForeground)) } },
-            perform = { action -> scope.launch { remoteActions.run(action) } },
+            perform = { action -> scope.launch(Dispatchers.Default) { remoteActions.run(action) } },
             signalNoEffect = { afterAnswer { remoteMessages.showMessage(app.getString(R.string.remote_key_without_effect)) } },
         )
     }
@@ -302,6 +304,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
 
     fun close() {
         scope.cancel()
+        if (keyThreadInstance.isInitialized()) keyThread.close()
         if (programArtworkInstance.isInitialized()) programArtwork.close()
     }
 

@@ -15,11 +15,13 @@ import androidx.core.content.ContextCompat
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.memory.MemoryCache
+import fr.sygix.sygixos.data.AndroidShizukuApi
 import fr.sygix.sygixos.data.ArtworkDecodeDispatcher
 import fr.sygix.sygixos.data.HomeScreenStateReader
 import fr.sygix.sygixos.data.InstallStatusRouting
 import fr.sygix.sygixos.data.ProgramArtworkInterceptor
 import fr.sygix.sygixos.data.ProgramImageFetcher
+import fr.sygix.sygixos.data.ShizukuApi
 import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.domain.PackageChange
@@ -82,6 +84,8 @@ open class SygixOsApp : Application(), ImageLoaderFactory, InstallStatusRouting 
     internal open fun bootCount(): Int? = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 }
 
     internal open fun createHomeStateReader(): HomeStateReader = HomeScreenStateReader(this, graph.accessibilityConnection.connected)
+
+    internal open fun createShizukuApi(): ShizukuApi = AndroidShizukuApi(this)
 
     internal open fun createLauncherSystemStore(): LauncherSystemStore = graph.launcherPrefs
 

@@ -19,13 +19,24 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.TextView
 import fr.sygix.sygixos.R
-import fr.sygix.sygixos.SygixOsApp
+import fr.sygix.sygixos.TestSygixOsApp
+import fr.sygix.sygixos.await
 import fr.sygix.sygixos.domain.RemoteAction
+import fr.sygix.sygixos.domain.RemoteDecision
+import fr.sygix.sygixos.domain.RemoteKey
+import fr.sygix.sygixos.domain.RemoteKeysState
 import fr.sygix.sygixos.domain.TvFunction
+import fr.sygix.sygixos.holdUntilItWaits
+import fr.sygix.sygixos.model.HomeScreenSnapshot
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -43,27 +54,50 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowToast
 import org.robolectric.shadows.ShadowWindowManagerImpl
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 @RunWith(RobolectricTestRunner::class)
 class HomeAccessibilityServiceTest {
-    private val app = RuntimeEnvironment.getApplication() as SygixOsApp
+    private val app = RuntimeEnvironment.getApplication() as TestSygixOsApp
     private val system = FakeSystem()
     private val controller = Robolectric.buildService(HomeAccessibilityService::class.java).create()
     private val service = controller.get()
+    private val keys get() = shadowOf(app.graph.keyThread.looper)
 
     private fun connect() {
-        system.connect(checkNotNull(service.onBind(Intent())))
-        shadowOf(Looper.getMainLooper()).idle()
+        bind()
+        settle()
     }
+
+    private fun bind() {
+        system.connect(checkNotNull(service.onBind(Intent())))
+        keys.idle()
+    }
+
+    private fun settle() {
+        keys.idle()
+        shadowOf(Looper.getMainLooper()).idle()
+        keys.idle()
+    }
+
+    private fun event(action: Int, keyCode: Int, repeatCount: Int = 0): KeyEvent {
+        val time = SystemClock.uptimeMillis()
+        return KeyEvent(time, time, action, keyCode, repeatCount, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
+    }
+
+    private fun answer(action: Int, keyCode: Int, repeatCount: Int = 0): Boolean {
+        system.send(event(action, keyCode, repeatCount))
+        keys.idle()
+        return system.answers.last()
+    }
+
+    private fun answers(keyCode: Int) = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).map { answer(it, keyCode) }
 
     private fun shownMessages(): List<String> =
         Shadow.extract<ShadowWindowManagerImpl>(service.getSystemService(WindowManager::class.java)).views.map { (it as TextView).text.toString() }
 
-    private fun send(action: Int, keyCode: Int, repeatCount: Int = 0): Boolean {
-        val time = SystemClock.uptimeMillis()
-        val event = KeyEvent(time, time, action, keyCode, repeatCount, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
-        return system.send(event).also { shadowOf(Looper.getMainLooper()).idle() }
-    }
+    private fun send(action: Int, keyCode: Int, repeatCount: Int = 0): Boolean = answer(action, keyCode, repeatCount).also { settle() }
 
     @Test
     fun `the service asks for the keys at each connection and opens SygixOs on Home`() {
@@ -107,6 +141,7 @@ class HomeAccessibilityServiceTest {
         assertFalse(sleep.available.value)
         shadowOf(service).setSystemActions(listOf(AccessibilityAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, null)))
         service.onSystemActionsChanged()
+        settle()
         assertTrue(sleep.available.value)
         service.onUnbind(Intent())
         assertFalse(sleep.available.value)
@@ -151,10 +186,85 @@ class HomeAccessibilityServiceTest {
         assertEquals(listOf(false, false), openedAtAnswer)
     }
 
+    @Test
+    fun `every answer leaves while the screen thread is busy`() = runBlocking<Unit> {
+        val key = checkNotNull(RemoteKey.of(KeyEvent.KEYCODE_SETTINGS))
+        app.shizukuApi = FakeShizukuApi()
+        bind()
+        assertEquals(listOf(false, false), answers(KeyEvent.KEYCODE_DPAD_DOWN))
+        app.graph.remoteButtonStore.choose(key, RemoteAction.DoNothing)
+        app.graph.remoteButtons.state.await { it?.decisions?.get(key) == RemoteDecision.Run(RemoteAction.DoNothing) }
+        app.graph.remoteKeysLink.state.await { it == RemoteKeysState.CONNECTED }
+
+        assertEquals(listOf(true, true), answers(KeyEvent.KEYCODE_SETTINGS))
+        assertEquals(listOf(true, true), answers(KeyEvent.KEYCODE_HOME))
+        assertEquals(null, shadowOf(app).peekNextStartedActivity())
+        assertFalse(app.graph.accessibilityConnection.connected.value)
+
+        settle()
+        assertNotNull(shadowOf(app).nextStartedActivity)
+        assertTrue(app.graph.accessibilityConnection.connected.value)
+        assertEquals(setOf(app.graph.keyThread.looper.thread), system.callers)
+    }
+
+    @Test
+    fun `filtering pauses and resumes on the thread of the keys`() = runBlocking<Unit> {
+        val key = checkNotNull(RemoteKey.of(KeyEvent.KEYCODE_SETTINGS))
+        app.shizukuApi = FakeShizukuApi()
+        app.home = HomeScreenSnapshot(effective = true)
+        bind()
+        system.filtering.await { !it }
+        app.graph.remoteButtonStore.choose(key, RemoteAction.DoNothing)
+        system.filtering.await { it }
+        assertEquals(listOf(true, true), answers(KeyEvent.KEYCODE_SETTINGS))
+        assertEquals(setOf(app.graph.keyThread.looper.thread), system.callers)
+    }
+
+    @Test
+    fun `a service that ends while the screen thread is busy stays disconnected`() {
+        bind()
+        service.onUnbind(Intent())
+        settle()
+        assertFalse(app.graph.accessibilityConnection.connected.value)
+        app.graph.remoteMessages.showMessage("ended")
+        assertEquals("ended", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun `a version of Android that calls the service on the screen thread still gets its answers`() {
+        fun call(name: String, vararg values: ClassParameter<*>): Any? = ReflectionHelpers.callInstanceMethod(service, name, *values)
+        fun answer(action: Int) = call("onKeyEvent", ClassParameter.from(KeyEvent::class.java, event(action, KeyEvent.KEYCODE_HOME)))
+        call("onServiceConnected")
+        assertEquals(listOf<Any?>(true, true), listOf(answer(KeyEvent.ACTION_DOWN), answer(KeyEvent.ACTION_UP)))
+        settle()
+        assertTrue(app.graph.accessibilityConnection.connected.value)
+        assertNotNull(shadowOf(app).nextStartedActivity)
+        service.onUnbind(Intent())
+        assertEquals(false, answer(KeyEvent.ACTION_DOWN))
+    }
+
+    @Test
+    fun `closing the graph waits for a slow thread of the keys and leaves no receiver`() {
+        fun actions() = shadowOf(app).registeredReceivers.flatMap { it.intentFilter.actionsIterator().asSequence() }
+        val screenEvents = listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF)
+        connect()
+        assertTrue(actions().containsAll(screenEvents))
+        val closed = AtomicBoolean()
+        val closing = Thread.currentThread()
+        app.graph.keyThread.run { closing.holdUntilItWaits(closed) }
+        app.graph.close()
+        val left = actions()
+        closed.set(true)
+        assertEquals(emptyList<String>(), left.filter { it in screenEvents })
+        assertFalse(app.graph.keyThread.looper.thread.isAlive)
+    }
+
     private class FakeSystem : InvocationHandler {
-        var info = AccessibilityServiceInfo()
+        @Volatile var info = AccessibilityServiceInfo()
+        val filtering = MutableStateFlow(true)
         var onAnswer: () -> Unit = {}
-        private val answers = mutableListOf<Boolean>()
+        val answers = CopyOnWriteArrayList<Boolean>()
+        val callers = CopyOnWriteArraySet<Thread>()
         private var client: Any? = null
         private val connectionType = Class.forName("android.accessibilityservice.IAccessibilityServiceConnection")
         private val clientType = Class.forName("android.accessibilityservice.IAccessibilityServiceClient")
@@ -169,17 +279,20 @@ class HomeAccessibilityServiceTest {
                 .invoke(client, connection, 1, Binder())
         }
 
-        fun send(event: KeyEvent): Boolean {
+        fun send(event: KeyEvent) {
             clientType.getMethod("onKeyEvent", KeyEvent::class.java, Int::class.javaPrimitiveType).invoke(client, event, answers.size)
-            shadowOf(Looper.getMainLooper()).idle()
-            return answers.last()
         }
 
         override fun invoke(proxy: Any?, method: Method, arguments: Array<out Any?>?): Any? {
             when (method.name) {
                 "getServiceInfo" -> return info
-                "setServiceInfo" -> info = arguments!![0] as AccessibilityServiceInfo
+                "setServiceInfo" -> {
+                    callers += Thread.currentThread()
+                    info = arguments!![0] as AccessibilityServiceInfo
+                    filtering.value = filtersKeys
+                }
                 "setOnKeyEventResult" -> {
+                    callers += Thread.currentThread()
                     answers += arguments!![0] as Boolean
                     onAnswer()
                 }

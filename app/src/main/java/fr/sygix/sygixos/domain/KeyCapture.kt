@@ -42,24 +42,28 @@ class KeyCapture(
     private var watching: Job? = null
     private var deadline: Job? = null
 
-    fun start() {
+    suspend fun start() = scope.launch { begin() }.join()
+
+    fun stop() {
+        scope.launch { end(KeyCaptureState.Off) }
+    }
+
+    fun forgetPresses() = pressed.clear()
+
+    fun reset() {
+        forgetPresses()
         end(KeyCaptureState.Off)
-        if (!connected.value || !active.value) return
+    }
+
+    private fun begin() {
+        if (!connected.value || !active.value) return end(KeyCaptureState.Off)
+        watching?.cancel()
         waitAgain(null)
         watching = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             launch { volumeChanges.collect { waitAgain(CaptureNotice.VOLUME) } }
             launch { active.first { !it }; end(KeyCaptureState.KeptByTv) }
             launch { connected.first { !it }; end(KeyCaptureState.Off) }
         }
-    }
-
-    fun stop() = end(KeyCaptureState.Off)
-
-    fun forgetPresses() = pressed.clear()
-
-    fun reset() {
-        forgetPresses()
-        stop()
     }
 
     fun filter(event: RemoteKeyEvent): Boolean {
