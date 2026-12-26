@@ -57,12 +57,16 @@ object KnownKeys {
 
     val sourcePanels: Set<String> = setOf("com.tcl.suspension")
 
+    private const val MEDIATEK_SERVICE = "com.mediatek.tv.service"
     private val relays = setOf("com.realtek.globalkeyhandler", "com.realtek.advancesetting")
+
+    val packages: Set<String> = StockHomePackages.toSet() + sourcePanels + relays + MEDIATEK_SERVICE +
+        keys.mapNotNull { (it.function as? RemoteAction.OpenApp)?.packageName }
 
     fun isStockHome(packageName: String): Boolean = packageName in StockHomePackages
 
     fun isRelay(packageName: String, keyCode: Int): Boolean =
-        packageName in relays || (packageName == "com.mediatek.tv.service" && keyCode == KeyCodes.SETTINGS)
+        packageName in relays || (packageName == MEDIATEK_SERVICE && keyCode == KeyCodes.SETTINGS)
 
     fun forBrand(brand: String, manufacturer: String): Map<Int, KnownKey> = keys
         .filter { key -> key.brands.isEmpty() || key.brands.any { it.equals(brand, true) || it.equals(manufacturer, true) } }
