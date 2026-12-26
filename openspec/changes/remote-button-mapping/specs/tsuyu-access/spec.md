@@ -31,4 +31,4 @@ Tsuyu étant « Actif », tant qu'une touche a une action (`remote-buttons`) ou 
 
 #### Scenario: TV qui refuse
 - **WHEN** l'aide ne peut pas lire les périphériques d'entrée ou régler le volume
-- **THEN** elle s'arrête et se déclare indisponible, sans nouvelle tentative avant le prochain démarrage de la TV
+- **THEN** elle s'arrête et se déclare indisponible, sans nouvelle tentative avant le prochain démarrage de SygixOs
