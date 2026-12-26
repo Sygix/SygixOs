@@ -49,7 +49,8 @@ Aucune tâche ne change un comportement visible, un texte ou une donnée enregis
 - [ ] 5.4 Découper Trakt, puis BetaSeries, chacun dans sa PR ; vérifié par `TraktProtocolTest`, `BetaSeriesApiTest` et `BetaSeriesReserveTest` inchangés
 - [ ] 5.5 Remplacer les blocs d'annulation du suivi par `attempt` selon la décision 2 ; vérifié par un test du délai global de l'enrichissement et de l'envoi qui ne marque aucun élément restant en erreur
 - [ ] 5.6 `TrackingUiActions`, `EpisodeListController`, QR code encodé hors du thread principal, état publié une seule fois ; vérifié par un test qui compte les états publiés après une écriture
-- [ ] 5.7 Sur la TV, compte de test : marquer un épisode en ligne puis hors ligne, annuler, redémarrer, se déconnecter ; vérifié par un résultat par étape, sans titre ni compte
+- [ ] 5.7 Garder le résultat d'une identification quand l'écriture du cache d'identités échoue ; vérifié par un test avec un dossier de cache non inscriptible
+- [ ] 5.8 Sur la TV, compte de test : marquer un épisode en ligne puis hors ligne, annuler, redémarrer, se déconnecter ; vérifié par un résultat par étape, sans titre ni compte
 
 ## 6. Accueil par défaut et préférences
 
