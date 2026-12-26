@@ -183,10 +183,8 @@ fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
             val refused = state.tsuyuRefusal != TsuyuRefusal.NONE
             val noMore = state.tsuyuRefusal == TsuyuRefusal.NO_MORE_REQUESTS
             SetupPanelView("tsuyu-authorize", R.string.setup_authorize_title, R.string.tsuyu_authorize_description,
-                (if (refused) emptyList() else listOf(
-                    SetupRow("tsuyu-authorize-step-1", R.string.tsuyu_authorize_step_one, R.string.tsuyu_authorize_step_one_detail, number = 1),
-                    SetupRow("tsuyu-authorize-step-2", R.string.tsuyu_authorize_step_two, R.string.setup_authorize_step_two_detail, number = 2),
-                )) + tsuyuStatusRow("tsuyu-authorize-status", R.string.tsuyu_status_detail, state),
+                (if (refused) emptyList() else listOf(SetupRow("tsuyu-authorize-step", R.string.tsuyu_authorize_step, R.string.setup_authorize_step_two_detail))) +
+                    tsuyuStatusRow("tsuyu-authorize-status", R.string.tsuyu_status_detail, state),
                 when {
                     noMore -> listOf(button("tsuyu-authorize-back", R.string.setup_back, SetupAction.BACK), button("tsuyu-authorize-skip", R.string.tsuyu_skip, SetupAction.TSUYU_SKIP))
                     refused -> listOf(button("tsuyu-authorize-back", R.string.setup_back, SetupAction.BACK), button("tsuyu-authorize-retry", R.string.setup_retry, SetupAction.TSUYU_AUTHORIZE))

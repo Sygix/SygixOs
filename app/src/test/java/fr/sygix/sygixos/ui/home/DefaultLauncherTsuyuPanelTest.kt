@@ -44,6 +44,11 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
 
     private fun state(tag: String) = compose.onNodeWithTag("$tag-state", useUnmergedTree = true)
 
+    private fun assertStep(tag: String, label: String, detail: String) {
+        compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("$tag-detail", useUnmergedTree = true).assertTextEquals(detail)
+    }
+
     private fun base(screen: SetupScreen, plan: List<SetupPhase> = SetupPhase.entries) =
         DefaultLauncherState(screen = screen, snapshot = HomeScreenSnapshot(), tsuyuRelease = release, route = SetupRoute.TSUYU, plan = plan)
 
@@ -122,6 +127,9 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
     @Test fun startScreenOpensTsuyu() {
         show(base(SetupScreen.TSUYU_START).copy(tsuyu = TsuyuProbe(installed = true)))
         compose.onNodeWithTag("setup-step-counter").assertTextEquals("Étape 3 sur 5")
+        assertStep("tsuyu-start-step-1", "Choisissez « Configurer » ou « Démarrer »", "Sur l'écran d'accueil de Tsuyu. Suivez ensuite ses étapes.")
+        assertStep("tsuyu-start-step-2", "Cochez « Toujours autoriser sur cet ordinateur », puis « Autoriser »", "Dans la fenêtre d'Android, affichée une seule fois pour Tsuyu.")
+        assertStep("tsuyu-start-step-3", "Choisissez « Activer »", "Tsuyu redémarrera ainsi avec la TV.")
         state("tsuyu-start-status").assertTextEquals("Arrêté")
         compose.onNodeWithTag("tsuyu-start-open").assertIsFocused()
         send(Key.DirectionCenter)
@@ -132,6 +140,7 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
         val waiting = base(SetupScreen.TSUYU_AUTHORIZE).copy(tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 13))
         show(waiting)
         compose.onNodeWithTag("tsuyu-authorize-continue").assertIsFocused()
+        assertStep("tsuyu-authorize-step", "Choisissez « Toujours autoriser »", "La configuration démarre aussitôt.")
         state("tsuyu-authorize-status").assertTextEquals("Actif")
     }
 

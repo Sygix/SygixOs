@@ -103,7 +103,7 @@ Quand Tsuyu est installé mais ne fournit pas l'API Shizuku à SygixOs, l'étape
 
 #### Scenario: textes de l'écran
 - **WHEN** l'écran 9.7 s'affiche
-- **THEN** il montre le titre « Démarrer Tsuyu », la description « Tsuyu s'ouvre. Suivez ces étapes, puis revenez dans SygixOs avec Retour. », l'étape 1 « Choisissez « Démarrer » » (détail « Sur l'écran d'accueil de Tsuyu. »), l'étape 2 « Choisissez « Activer Tsuyu » » (détail « Tsuyu redémarrera ainsi avec la TV. »), l'étape 3 « Cochez « Toujours autoriser sur cet ordinateur », puis « Autoriser » » (détail « Android le demande une seule fois, pour Tsuyu. ») et « Ouvrir Tsuyu » focalisé
+- **THEN** il montre le titre « Démarrer Tsuyu », la description « Tsuyu s'ouvre. Suivez ces étapes, puis revenez dans SygixOs avec Retour. », l'étape 1 « Choisissez « Configurer » ou « Démarrer » » (détail « Sur l'écran d'accueil de Tsuyu. Suivez ensuite ses étapes. »), l'étape 2 « Cochez « Toujours autoriser sur cet ordinateur », puis « Autoriser » » (détail « Dans la fenêtre d'Android, affichée une seule fois pour Tsuyu. »), l'étape 3 « Choisissez « Activer » » (détail « Tsuyu redémarrera ainsi avec la TV. ») et « Ouvrir Tsuyu » focalisé
 
 #### Scenario: Tsuyu démarré
 - **WHEN** l'utilisateur revient dans SygixOs et que Tsuyu fournit l'API Shizuku dans le délai d'attente
@@ -122,15 +122,15 @@ Quand Tsuyu est actif et que SygixOs n'y est pas autorisé, l'étape « Autorise
 
 #### Scenario: textes de l'écran
 - **WHEN** l'écran 9.8 s'affiche
-- **THEN** il montre le titre « Autoriser SygixOs », la description « Tsuyu est actif. Il va vous demander si SygixOs peut l'utiliser. », l'étape 1 « Choisissez « Choisir la durée » » (détail « Par prudence, Tsuyu sélectionne d'abord « Refuser » : déplacez-vous sur « Choisir la durée ». »), l'étape 2 « Choisissez « Toujours autoriser » » (détail « La configuration démarre aussitôt. »), la ligne « Tsuyu » à l'état « Actif » et « Continuer » focalisé
+- **THEN** il montre le titre « Autoriser SygixOs », la description « Tsuyu est actif. Il va vous demander si SygixOs peut l'utiliser. », l'étape « Choisissez « Toujours autoriser » » (détail « La configuration démarre aussitôt. »), la ligne « Tsuyu » à l'état « Actif » et « Continuer » focalisé
 
 #### Scenario: autorisation accordée
-- **WHEN** l'utilisateur presse « Continuer » puis choisit « Choisir la durée » et « Toujours autoriser » dans Tsuyu
+- **WHEN** l'utilisateur presse « Continuer » puis choisit « Toujours autoriser » dans Tsuyu
 - **THEN** l'écran « Configuration en cours » s'affiche et la séquence s'exécute par Tsuyu, sans fenêtre « Autoriser le débogage USB ? » pour SygixOs
 
 #### Scenario: autorisation refusée
 - **WHEN** l'utilisateur choisit « Refuser » ou presse Retour dans Tsuyu
-- **THEN** l'écran 9.9 s'affiche avec le titre et la description de 9.8, l'encadré « SygixOs n'est pas autorisé » (détail « Tsuyu a refusé l'accès et rien n'a été modifié. Réessayez et choisissez « Choisir la durée », puis « Toujours autoriser ». ») et les boutons « Retour » et « Réessayer », ce dernier focalisé
+- **THEN** l'écran 9.9 s'affiche avec le titre et la description de 9.8, l'encadré « SygixOs n'est pas autorisé » (détail « Tsuyu a refusé l'accès et rien n'a été modifié. Réessayez et choisissez « Toujours autoriser ». ») et les boutons « Retour » et « Réessayer », ce dernier focalisé
 
 #### Scenario: Tsuyu ne demande plus
 - **WHEN** l'API Shizuku indique que Tsuyu ne présentera plus de demande pour SygixOs

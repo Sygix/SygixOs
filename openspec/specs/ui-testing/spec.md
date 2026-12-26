@@ -715,7 +715,7 @@ Le parcours avec Tsuyu et la réparation automatique (`tsuyu-access`, `launcher-
 - **THEN** « launcher-panel-tsuyu-state » affiche « À installer », la ligne n'existe pas, puis « Arrêté », « À autoriser », « À mettre à jour », « Actif » avec « launcher-panel-tsuyu-dot », puis « Indisponible sur cette TV »
 
 ### Requirement: Sélecteurs de Tsuyu
-Les écrans 9.4 à 9.9 SHALL exposer ces testTags : 9.4 à 9.6 « tsuyu-install » avec « -step-1 » à « -step-3 », « -status », « -skip », « -accept », « -retry » et « -error » ; 9.7 « tsuyu-start » avec « -step-1 » à « -step-3 », « -status », « -open » ; 9.8 et 9.9 « tsuyu-authorize » avec « tsuyu-authorize-step-1 », « -step-2 », « -status », « -continue », « -retry », « -skip », « -back ».
+Les écrans 9.4 à 9.9 SHALL exposer ces testTags : 9.4 à 9.6 « tsuyu-install » avec « -step-1 » à « -step-3 », « -status », « -skip », « -accept », « -retry » et « -error » ; 9.7 « tsuyu-start » avec « -step-1 » à « -step-3 », « -status », « -open » ; 9.8 et 9.9 « tsuyu-authorize » avec « -step », « -status », « -continue », « -retry », « -skip », « -back ».
 
 #### Scenario: focus initial des écrans de Tsuyu
 - **WHEN** le test affiche 9.4, 9.6, 9.7, 9.8 puis 9.9
