@@ -13,7 +13,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +64,7 @@ import fr.sygix.sygixos.core.designsystem.AppleEasing
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.LocalFastNavigation
 import fr.sygix.sygixos.core.designsystem.Motion
+import fr.sygix.sygixos.core.designsystem.focusEntry
 import fr.sygix.sygixos.data.Catalog
 import fr.sygix.sygixos.domain.FocusFallback
 import fr.sygix.sygixos.domain.GridScroll
@@ -284,7 +284,7 @@ internal fun HomeGrid(
         )
     }
     Column(
-        modifier.fillMaxWidth().padding(vertical = Dimens.GridTopMargin).focusGroup()
+        modifier.fillMaxWidth().padding(vertical = Dimens.GridTopMargin).focusEntry(focusRequester)
             .onPreviewKeyEvent { event ->
                 if (overlayFocused()) return@onPreviewKeyEvent false
                 if (event.key == Key.DirectionDown) return@onPreviewKeyEvent event.type == KeyEventType.KeyDown && overlayEntry(focus.focusedApp)

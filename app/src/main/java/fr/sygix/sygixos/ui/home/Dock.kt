@@ -7,7 +7,6 @@ package fr.sygix.sygixos.ui.home
 
 import androidx.compose.ui.res.stringResource
 import fr.sygix.sygixos.R
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -31,6 +30,7 @@ import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.GlassLook
 import fr.sygix.sygixos.core.designsystem.GlassSurface
 import fr.sygix.sygixos.core.designsystem.SygixColors
+import fr.sygix.sygixos.core.designsystem.focusEntry
 import fr.sygix.sygixos.domain.DockLayout
 import fr.sygix.sygixos.model.TvApp
 
@@ -64,7 +64,7 @@ internal fun Dock(
             modifier = Modifier
                 .testTag("dock-glass")
                 .then(if (apps.isEmpty()) Modifier else Modifier.width(dockWidth))
-                .focusGroup(),
+                .focusEntry(focusRequester),
             shape = RoundedCornerShape(Dimens.DockCorner),
             active = active,
             look = GlassLook.Dock,
