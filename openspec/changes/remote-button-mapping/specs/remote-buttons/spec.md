@@ -299,6 +299,10 @@ La croix directionnelle, OK, Retour et Home ne SHALL jamais être réglables, po
 - **WHEN** la touche pressée n'a aucun code distinctif
 - **THEN** l'écran indique que la TV ne permet pas de la reconnaître, et l'attente reprend pour 10 secondes
 
+#### Scenario: télécommande d'un autre appareil par HDMI
+- **WHEN** une touche arrive par HDMI-CEC, depuis la télécommande d'un autre appareil
+- **THEN** elle garde sa fonction et ne peut pas être ajoutée, parce qu'Android ne la montre à aucun service d'accessibilité
+
 #### Scenario: aucune touche reçue
 - **WHEN** 10 secondes passent sans qu'aucune touche n'arrive
 - **THEN** l'écran explique que la TV garde certaines touches pour elle, selon la marque, et propose « Réessayer » et « Fermer »

@@ -31,4 +31,8 @@ Tsuyu étant « Actif », tant qu'une touche a une action ou est « Sans effet �
 
 #### Scenario: TV qui refuse
 - **WHEN** l'aide ne peut pas lire les périphériques d'entrée ou régler le volume
-- **THEN** elle s'arrête et se déclare indisponible, sans nouvelle tentative avant le prochain démarrage de SygixOs
+- **THEN** elle s'arrête et se déclare indisponible, sans nouvelle tentative avant le prochain démarrage de l'aide
+
+#### Scenario: erreur passagère de l'aide
+- **WHEN** l'aide s'arrête sur une erreur alors qu'elle fonctionnait
+- **THEN** elle est relancée une fois ; une seconde erreur la déclare indisponible jusqu'à son prochain démarrage
