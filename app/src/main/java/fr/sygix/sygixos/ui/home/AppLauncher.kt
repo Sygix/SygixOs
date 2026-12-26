@@ -13,11 +13,12 @@ import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.model.UpNextItem
 import fr.sygix.sygixos.model.UpNextSourceEntry
 import fr.sygix.sygixos.R
+import fr.sygix.sygixos.data.launchIntent
 
 object AppLauncher {
 
     fun open(context: Context, app: TvApp) {
-        val intent = launchIntent(context, app.packageName)
+        val intent = context.packageManager.launchIntent(app.packageName)
         if (intent == null || !start(context, intent)) {
             Toast.makeText(context, context.getString(R.string.upnext_open_error, app.label), Toast.LENGTH_SHORT).show()
         }
@@ -40,7 +41,7 @@ object AppLauncher {
             runCatching { Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).setPackage(source.packageName) }.getOrNull()
         }
         if (published != null && start(context, published)) return true
-        val fallback = launchIntent(context, source.packageName)
+        val fallback = context.packageManager.launchIntent(source.packageName)
         if (fallback != null && start(context, fallback)) {
             if (fromMenu && source.intentUri != null) {
                 Toast.makeText(context, context.getString(R.string.upnext_open_fallback, source.label), Toast.LENGTH_SHORT).show()
@@ -50,9 +51,6 @@ object AppLauncher {
         Toast.makeText(context, context.getString(R.string.upnext_open_error, item.displayTitle), Toast.LENGTH_SHORT).show()
         return false
     }
-
-    private fun launchIntent(context: Context, packageName: String): Intent? =
-        context.packageManager.run { getLeanbackLaunchIntentForPackage(packageName) ?: getLaunchIntentForPackage(packageName) }
 
     private fun start(context: Context, intent: Intent): Boolean = runCatching {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

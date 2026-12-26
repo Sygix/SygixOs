@@ -40,14 +40,18 @@ import fr.sygix.sygixos.data.PackageManagerApkInspector
 import fr.sygix.sygixos.data.PrivilegedShell
 import fr.sygix.sygixos.data.ProgramImageReader
 import fr.sygix.sygixos.data.RawMascotAnimationSource
+import fr.sygix.sygixos.data.RemoteActionRunner
 import fr.sygix.sygixos.data.ShizukuTsuyuLink
+import fr.sygix.sygixos.data.SleepControl
 import fr.sygix.sygixos.data.SwitchingAccess
 import fr.sygix.sygixos.data.SystemPackageInstallerGateway
 import fr.sygix.sygixos.data.TsuyuAccess
 import fr.sygix.sygixos.data.TsuyuApkInstaller
 import fr.sygix.sygixos.data.TsuyuReleasePrefs
 import fr.sygix.sygixos.data.TsuyuReleaseSource
+import fr.sygix.sygixos.data.TvIntents
 import fr.sygix.sygixos.data.TvProviderHeroSource
+import fr.sygix.sygixos.data.TvSources
 import fr.sygix.sygixos.data.UpdateInstaller
 import fr.sygix.sygixos.data.UpdatePrefs
 import fr.sygix.sygixos.data.UpdateRelaunchReceiver
@@ -82,6 +86,11 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     val foregroundTracker = ForegroundTracker()
     val packageChanges = PackageChanges()
     val launcherIntents by lazy { LauncherSystemIntents { Intent(app, MainActivity::class.java) } }
+
+    val sleepControl = SleepControl()
+    val tvIntents by lazy { TvIntents(app) }
+    val tvSources by lazy { TvSources(app) { tvIntents.liveTv() != null } }
+    val remoteActions by lazy { RemoteActionRunner(app, launcherIntents, tvIntents, tvSources.state, sleepControl, scope) }
 
     val launcherPrefs by lazy { LauncherPrefs(app) }
     val appCatalogRepository by lazy { AppCatalogRepository(InstalledAppsSource(app), launcherPrefs) }

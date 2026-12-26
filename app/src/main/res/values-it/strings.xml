@@ -74,6 +74,13 @@
     <string name="upnext_retry">OK per riprovare</string>
     <string name="upnext_open_error">Impossibile aprire %1$s</string>
     <string name="upnext_open_fallback">Contenuto non disponibile, apertura di %1$s</string>
+    <string name="tv_function_settings">Impostazioni Android</string>
+    <string name="tv_function_sources">Scelta della sorgente</string>
+    <string name="tv_function_live_tv">TV in diretta</string>
+    <string name="tv_function_sleep">Standby</string>
+    <string name="tv_function_play_pause">Riproduci/pausa</string>
+    <string name="tv_function_mute">Muto</string>
+    <string name="tv_function_assistant">Assistente</string>
     <string name="upnext_episode_number">S%1$sE%2$s</string>
     <string name="upnext_remove">Rimuovi da Prossimi</string>
     <string name="settings_title">Impostazioni</string>
