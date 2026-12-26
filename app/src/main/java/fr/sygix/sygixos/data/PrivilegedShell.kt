@@ -108,6 +108,13 @@ class PrivilegedShell(
         check(services().containsAll(before))
     }
 
+    override suspend fun removeAccessibility(): Result<Unit> = attempt {
+        val others = services().filterNot(::ownService)
+        require(others.all(::validComponent))
+        command(PrivilegedCommands.accessibilityServices(user, others))
+        check(services() == others)
+    }
+
     companion object {
         private val component = Regex(PrivilegedCommands.ComponentPattern)
         fun validComponent(value: String): Boolean = component.matches(value)

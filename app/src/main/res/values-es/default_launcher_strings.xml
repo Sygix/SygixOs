@@ -57,7 +57,7 @@
     <string name="setup_keep">"Mantener la pantalla de inicio de Google TV (recomendado)"</string>
     <string name="setup_disable">"Desactivar la pantalla de inicio de Google TV"</string>
     <string name="setup_disable_title">"¿Desactivar la pantalla de inicio de Google TV?"</string>
-    <string name="setup_disable_description">"SygixOs pasará a ser la pantalla de inicio. Según la TV, pueden desaparecer funciones de la pantalla de inicio de Google TV: ajustes rápidos, guía de programación, pulsación larga del botón de inicio, selección de perfil. Puedes restaurarla en Ajustes › Pantalla de inicio; hazlo siempre antes de desinstalar SygixOs."</string>
+    <string name="setup_disable_description">"SygixOs pasará a ser la pantalla de inicio. Según la TV, pueden desaparecer funciones de la pantalla de inicio de Google TV: ajustes rápidos, pulsación larga del botón de inicio, selección de perfil. Con Tsuyu, también activa su servicio de accesibilidad para gestionar los botones del mando. Puedes restaurarla en Ajustes › Pantalla de inicio; hazlo siempre antes de desinstalar SygixOs."</string>
     <string name="setup_cancel">"Cancelar"</string>
     <string name="setup_disable_accept">"Desactivar"</string>
     <string name="setup_restore_accept">"Restaurar"</string>
@@ -97,7 +97,7 @@
     <string name="setup_details_title">"Lo que ha cambiado SygixOs"</string>
     <string name="setup_details_description">"No se ha tocado nada más. «Restaurar la pantalla de inicio de Google TV» solo afecta a la pantalla de inicio; los permisos se retiran en los ajustes de Android."</string>
     <string name="setup_details_home_detail">"SygixOs definido como pantalla de inicio de Android"</string>
-    <string name="setup_details_home_key_detail">"El servicio de SygixOs solo lee el botón de inicio"</string>
+    <string name="setup_details_home_key_detail">"El servicio de SygixOs reconoce los botones del mando, nunca la pantalla"</string>
     <string name="launcher_panel_title">"Launcher principal"</string>
     <string name="launcher_panel_active_description">"SygixOs es la pantalla de inicio de la TV. Este es el estado de cada forma de configurarlo."</string>
     <string name="launcher_panel_inactive_description">"SygixOs aún no es la pantalla de inicio. Este es el estado de cada forma de configurarlo."</string>

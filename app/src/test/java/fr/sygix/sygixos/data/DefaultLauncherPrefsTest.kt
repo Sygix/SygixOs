@@ -36,4 +36,17 @@ class DefaultLauncherPrefsTest {
         assertTrue(legacy.launcherSystem.first().guideSeen)
         assertTrue(legacy.launcherSystem.first().bootStart.enabled)
     }
+
+    @Test fun theServiceActivationIsRememberedAndAStepCanBeForgotten() = runBlocking {
+        val store = DefaultLauncherPrefs(context)
+        store.record(SetupStep.STOCK)
+        store.record(SetupStep.ACCESSIBILITY)
+        assertEquals(null, store.loadMemory().serviceActivated)
+        store.recordServiceActivation(true)
+        assertEquals(true, DefaultLauncherPrefs(context).loadMemory().serviceActivated)
+        store.recordServiceActivation(false)
+        store.forget(SetupStep.ACCESSIBILITY)
+        assertEquals(false, DefaultLauncherPrefs(context).loadMemory().serviceActivated)
+        assertEquals(setOf(SetupStep.STOCK), DefaultLauncherPrefs(context).loadMemory().modifications)
+    }
 }

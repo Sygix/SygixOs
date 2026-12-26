@@ -56,7 +56,7 @@
     <string name="setup_keep">"Garder l'accueil Google TV (conseillé)"</string>
     <string name="setup_disable">"Désactiver l'accueil Google TV"</string>
     <string name="setup_disable_title">"Désactiver l'accueil Google TV ?"</string>
-    <string name="setup_disable_description">"SygixOs deviendra l'écran d'accueil. Selon la TV, des fonctions de l'accueil Google TV peuvent disparaître : réglages rapides, guide des programmes, appui long sur Home, choix du profil. Rétablissez-le dans Réglages › Écran d'accueil, et avant de désinstaller SygixOs."</string>
+    <string name="setup_disable_description">"SygixOs deviendra l'écran d'accueil. Selon la TV, des fonctions de l'accueil Google TV peuvent disparaître : réglages rapides, appui long sur Home, choix du profil. Avec Tsuyu, il active aussi son service d'accessibilité pour gérer les touches de la télécommande. Rétablissez-le dans Réglages › Écran d'accueil, et avant de désinstaller SygixOs."</string>
     <string name="setup_cancel">"Annuler"</string>
     <string name="setup_disable_accept">"Désactiver"</string>
     <string name="setup_restore_accept">"Rétablir"</string>
@@ -96,7 +96,7 @@
     <string name="setup_details_title">"Ce que SygixOs a modifié"</string>
     <string name="setup_details_description">"Rien d'autre n'a été touché. « Rétablir l'accueil Google TV » ne concerne que l'accueil ; les autorisations se retirent dans les paramètres Android."</string>
     <string name="setup_details_home_detail">"SygixOs défini comme écran d'accueil d'Android"</string>
-    <string name="setup_details_home_key_detail">"Le service de SygixOs ne lit que la touche Home"</string>
+    <string name="setup_details_home_key_detail">"Le service de SygixOs reconnaît les touches de la télécommande, jamais l'écran"</string>
     <string name="launcher_panel_title">"Launcher principal"</string>
     <string name="launcher_panel_active_description">"SygixOs est l'écran d'accueil de la TV. Voici l'état de chaque façon de le configurer."</string>
     <string name="launcher_panel_inactive_description">"SygixOs n'est pas encore l'écran d'accueil. Voici l'état de chaque façon de le configurer."</string>

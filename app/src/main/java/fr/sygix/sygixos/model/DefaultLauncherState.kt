@@ -39,6 +39,7 @@ data class HomeScreenSnapshot(
 ) {
     val canDisable: Boolean get() = provisioned && ownHomeEnabled && stock.values.any { it == StockHomeState.ACTIVE }
     val canRestore: Boolean get() = stock.values.any { it == StockHomeState.DISABLED_USER }
+    val stockHomeDisabled: Boolean get() = canRestore && stock.values.none { it == StockHomeState.ACTIVE }
 }
 
 data class DefaultLauncherState(
@@ -104,12 +105,19 @@ data class DefaultLauncherState(
         else -> AutomaticHomeState.TODO
     }
 
-    fun manual(system: LauncherSystemState): ManualHomeState = when {
-        readFailed -> ManualHomeState.TODO
-        system.accessibility == SystemControlState.BLOCKED -> ManualHomeState.BLOCKED
-        system.accessibility == SystemControlState.ACTIVE && system.bootEnabled && system.overlay == SystemControlState.ACTIVE && !system.bootNotObserved -> ManualHomeState.ACTIVE
-        system.accessibility != SystemControlState.INACTIVE && system.accessibility != SystemControlState.UNAVAILABLE || system.bootEnabled -> ManualHomeState.PARTIAL
-        automatic == AutomaticHomeState.ACTIVE -> ManualHomeState.UNUSED
-        else -> ManualHomeState.TODO
+    fun manual(system: LauncherSystemState): ManualHomeState {
+        val bySygix = if (automatic == AutomaticHomeState.ACTIVE) modifications else emptySet()
+        val service = system.accessibility.takeIf { SetupStep.ACCESSIBILITY !in bySygix }
+        val boot = system.bootEnabled.takeIf { SetupStep.BOOT !in bySygix }
+        val overlay = system.overlay.takeIf { SetupStep.OVERLAY !in bySygix }
+        val serviceUsed = service != null && service != SystemControlState.INACTIVE && service != SystemControlState.UNAVAILABLE
+        return when {
+            readFailed -> ManualHomeState.TODO
+            service == SystemControlState.BLOCKED -> ManualHomeState.BLOCKED
+            !serviceUsed && boot != true -> if (automatic == AutomaticHomeState.ACTIVE) ManualHomeState.UNUSED else ManualHomeState.TODO
+            (service == null || service == SystemControlState.ACTIVE) && (boot == null || boot && !system.bootNotObserved) &&
+                (overlay == null || overlay == SystemControlState.ACTIVE) -> ManualHomeState.ACTIVE
+            else -> ManualHomeState.PARTIAL
+        }
     }
 }
