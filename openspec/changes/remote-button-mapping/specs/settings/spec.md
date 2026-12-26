@@ -34,12 +34,12 @@ La catégorie « Télécommande » SHALL afficher l'en-tête des autres catégor
 - **THEN** le volet montre la ligne « Installer Tsuyu », « Mettre à jour Tsuyu », « Démarrer Tsuyu » ou « Autoriser SygixOs dans Tsuyu » selon « États de Tsuyu » (`tsuyu-access`), où OK ouvre l'écran correspondant ; « Ajouter une touche », grisée et non focalisable, avec « Nécessite Tsuyu » ; et le texte « Tsuyu permet à SygixOs de reconnaître les touches sans gêner le volume. Il n'enregistre aucun appui. Sans Tsuyu, chaque touche garde sa fonction d'origine. »
 
 #### Scenario: Tsuyu ou aide des touches indisponible
-- **WHEN** Tsuyu est « Indisponible sur cette TV », ou que cette TV refuse l'aide des touches
+- **WHEN** Tsuyu est « Indisponible sur cette TV » et ne répond pas, ou que cette TV refuse l'aide des touches
 - **THEN** la ligne est « Indisponible » avec « Cette TV ne permet pas de changer les touches sans gêner le volume. », OK sans effet, et « Ajouter une touche » reste grisée avec « Indisponible sur cette TV », jamais « Nécessite Tsuyu »
 
 #### Scenario: service non activé
 - **WHEN** Tsuyu est « Actif » et que le service n'est pas activé, est en attente ou est bloqué
-- **THEN** le volet ne montre que la ligne « Activer les touches de la télécommande » avec son état (« À faire », « En attente… », « Bloqué » ou « Indisponible », règles de « Retour Home par le service d'accessibilité » de `launcher-shell`) et le texte « SygixOs reconnaît les touches avec Tsuyu et son service d'accessibilité. La touche Home ouvrira aussi SygixOs. Il ne lit jamais l'écran et n'enregistre aucun appui. » ; les choix existants sont conservés
+- **THEN** le volet ne montre que la ligne « Activer les touches de la télécommande » avec son état (« À faire », « En attente… » ou « Bloqué », règles de « Retour Home par le service d'accessibilité » de `launcher-shell`) et le texte « SygixOs reconnaît les touches avec Tsuyu et son service d'accessibilité. La touche Home ouvrira aussi SygixOs. Il ne lit jamais l'écran et n'enregistre aucun appui. » ; les choix existants sont conservés
 
 #### Scenario: activation en échec, bloquée ou impossible
 - **WHEN** l'activation par Tsuyu échoue, que le service est « Bloqué », ou que l'activation échoue alors que les réglages d'accessibilité ne peuvent pas s'ouvrir
