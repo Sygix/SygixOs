@@ -64,12 +64,14 @@ class UpdateAboutTest : RemoteKeys {
             WithTestArtwork {
                 MaterialTheme {
                     SettingsScreen(
-                        state = SettingsState(version = "0.0.1", update = update),
-                        actions = SettingsActions(
-                            update = UpdateActions(
-                                onCheck = { checks += Unit },
-                                onInstall = { installs += it },
-                                onTogglePrereleases = { toggles++ },
+                        settingsSections(
+                            state = SettingsState(version = "0.0.1", update = update),
+                            actions = SettingsActions(
+                                update = UpdateActions(
+                                    onCheck = { checks += Unit },
+                                    onInstall = { installs += it },
+                                    onTogglePrereleases = { toggles++ },
+                                ),
                             ),
                         ),
                     )

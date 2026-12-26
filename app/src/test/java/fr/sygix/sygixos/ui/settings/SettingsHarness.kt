@@ -15,6 +15,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.ResolveInfo
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +26,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import fr.sygix.sygixos.data.AppCatalogRepository
@@ -37,6 +37,7 @@ import fr.sygix.sygixos.domain.RemovedUpNextContent
 import fr.sygix.sygixos.domain.UpNextContentKey
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.UpNextContentType
+import fr.sygix.sygixos.tracking.TrackingUiState
 import fr.sygix.sygixos.tracking.TrackingViewModel
 import fr.sygix.sygixos.ui.home.WithTestArtwork
 import kotlinx.coroutines.CoroutineDispatcher
@@ -53,7 +54,7 @@ import org.robolectric.Shadows
 internal class SettingsHarness(
     private val counts: Flow<Map<String, Int>> = flowOf(emptyMap()),
     val updates: UpdateController = FakeUpdateController(),
-    private val track: (SettingsViewModel) -> SettingsViewModel = { it },
+    private val track: (ViewModel) -> ViewModel = { it },
     dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
     val languages: FakeLanguageGateway = FakeLanguageGateway(),
     io: CoroutineDispatcher = dispatcher,
@@ -75,9 +76,8 @@ internal class SettingsHarness(
         private set
 
     val viewModel: SettingsViewModel by lazy {
-        val factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = SettingsViewModel(
+        stored(
+            SettingsViewModel(
                 apps = repo,
                 programCounts = counts,
                 pm = context.packageManager,
@@ -85,9 +85,16 @@ internal class SettingsHarness(
                 updates = updates,
                 languages = languages,
                 io = io,
-            ) as T
-        }
-        track(ViewModelProvider(store, factory)[SettingsViewModel::class.java])
+            ),
+        )
+    }
+
+    val hidden: HiddenAppsViewModel by lazy { stored(HiddenAppsViewModel(repo, context.packageManager)) }
+
+    private fun <T : ViewModel> stored(model: T): T {
+        store.put(model.javaClass.name, model)
+        track(model)
+        return model
     }
 
     fun packageOf(label: String) = "com.${label.lowercase()}"
@@ -134,9 +141,11 @@ internal class SettingsHarness(
     fun removedNow(): List<UpNextContentKey> = runBlocking { prefs.removed.first().map { it.key } }
 
     fun openSettings() {
-        viewModel.enterCategory(SettingsCategory.Initial)
+        enterCategory(SettingsCategory.SOURCES)
         open = true
     }
+
+    fun enterCategory(category: SettingsCategory) = sections().single { it.id == category.name }.onEnter()
 
     fun closeSettings() {
         open = false
@@ -148,35 +157,42 @@ internal class SettingsHarness(
     fun Content() {
         if (!open) return
         val state by viewModel.state.collectAsState()
+        val hiddenState by hidden.state.collectAsState()
         val counts = viewModel.counts.collectAsState()
         val trackingState = tracking?.state?.collectAsState()
         MaterialTheme {
-            SettingsScreen(
-                state = state,
-                counts = counts,
-                actions = SettingsActions(
-                    onToggleSource = viewModel::toggleSource,
-                    onToggleHidden = { toggled += it; viewModel.toggleHidden(it) },
-                    onUnhideAll = { unhideAllCalls++; viewModel.unhideAll() },
-                    onRestoreUpNext = { restored += it; viewModel.restoreUpNext(it) },
-                    onExpandHidden = viewModel::expandHidden,
-                    onHiddenFocused = viewModel::onHiddenFocused,
-                    onCategoryEntered = viewModel::enterCategory,
-                    onSelectLanguage = viewModel::selectLanguage,
-                    update = viewModel.actions.update,
-                    homeScreen = viewModel.actions.homeScreen,
-                ),
-                onBack = { backs++; open = false },
-                homeScreenRows = { enabled ->
-                    if (launcherRow) LauncherSystemControls(LauncherSystemState(), LauncherSystemActions(), enabled)
-                },
-                trackingContent = { enabled, focus ->
-                    if (tracking != null && trackingState != null) TrackingSettingsContent(trackingState.value, tracking, enabled, focus)
-                },
-            )
+            SettingsScreen(sections(state, hiddenState, counts, trackingState), onBack = { backs++; open = false })
         }
     }
+
+    private fun sections(
+        state: SettingsState = SettingsState(),
+        hiddenState: HiddenAppsState = HiddenAppsState(),
+        counts: State<Map<String, Int>?> = mutableStateOf(null),
+        trackingState: State<TrackingUiState>? = null,
+    ) = settingsSections(
+        state = state,
+        counts = counts,
+        actions = viewModel.actions,
+        hidden = hiddenState,
+        hiddenActions = HiddenAppsActions(
+            onEnter = hidden::enter,
+            onToggle = { toggled += it; hidden.toggle(it) },
+            onUnhideAll = { unhideAllCalls++; hidden.unhideAll() },
+            onRestore = { restored += it; hidden.restore(it) },
+            onExpand = hidden::expand,
+            onFocused = hidden::onFocused,
+        ),
+        homeScreenRows = { enabled ->
+            if (launcherRow) LauncherSystemControls(LauncherSystemState(), LauncherSystemActions(), enabled)
+        },
+        trackingContent = { enabled, focus ->
+            if (tracking != null && trackingState != null) TrackingSettingsContent(trackingState.value, tracking, enabled, focus)
+        },
+    )
 }
+
+internal enum class SettingsCategory { SOURCES, HIDDEN, HOME_SCREEN, TRACKING, LANGUAGE, ABOUT }
 
 internal fun ComposeContentTestRule.showSettings(harness: SettingsHarness) {
     harness.openSettings()

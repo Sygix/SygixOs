@@ -31,7 +31,7 @@ class HiddenGroupsViewModelTest {
     @After
     fun clear() = harness.clear()
 
-    private fun SettingsState.keys() = hiddenEntries.map { it.key }
+    private fun HiddenAppsState.keys() = entries.map { it.key }
 
     @Test
     fun `groups show three lines then the count of the others and expansion resets on entry`() = runTest(mainDispatcher.dispatcher) {
@@ -39,22 +39,22 @@ class HiddenGroupsViewModelTest {
         harness.install(*labels.toTypedArray())
         harness.hideInOrder(*labels.toTypedArray())
         val series = (1..4).map { harness.removeContent("S$it") }
-        val vm = harness.viewModel
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        val state = vm.state.await { it.hiddenRows.size == 5 && it.hiddenContents.size == 4 }
+        val vm = harness.hidden
+        vm.enter()
+        val state = vm.state.await { it.rows.size == 5 && it.contents.size == 4 }
         assertEquals(
             listOf("unhide-all", "app:com.e", "app:com.d", "app:com.c", "more:APPS", "contents-title") +
                 series.reversed().take(3).map { "content:${it.serialized}" } + "more:UPNEXT",
             state.keys(),
         )
-        assertEquals(2, (state.hiddenEntries[4] as HiddenEntry.More).count)
-        assertEquals(1, (state.hiddenEntries.last() as HiddenEntry.More).count)
-        vm.expandHidden(HiddenGroup.APPS)
-        val expanded = vm.state.await { HiddenGroup.APPS in it.hiddenExpanded }
+        assertEquals(2, (state.entries[4] as HiddenEntry.More).count)
+        assertEquals(1, (state.entries.last() as HiddenEntry.More).count)
+        vm.expand(HiddenGroup.APPS)
+        val expanded = vm.state.await { HiddenGroup.APPS in it.expanded }
         assertEquals("app:com.b", expanded.keys()[4])
         assertFalse(expanded.keys().contains("more:APPS"))
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        assertTrue(vm.state.await { it.hiddenExpanded.isEmpty() }.keys().contains("more:APPS"))
+        vm.enter()
+        assertTrue(vm.state.await { it.expanded.isEmpty() }.keys().contains("more:APPS"))
     }
 
     @Test
@@ -63,28 +63,28 @@ class HiddenGroupsViewModelTest {
         harness.hideInOrder("A")
         val first = harness.removeContent("Premier", UpNextContentType.MOVIE)
         val second = harness.removeContent("Second")
-        val vm = harness.viewModel
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        val before = vm.state.await { it.hiddenContents.size == 2 && it.hiddenRows.size == 1 }
-        assertEquals(before.keys().filter { it != "contents-title" }, before.hiddenFocusOrder)
-        assertEquals("app:com.a", before.hiddenInitialFocus)
-        assertNull(before.hiddenRefocus)
-        vm.onHiddenFocused("content:${second.serialized}")
-        vm.restoreUpNext(second)
-        val after = vm.state.await { it.hiddenContents.size == 1 && it.hiddenRows.size == 1 }
-        assertEquals("content:${first.serialized}", after.hiddenRefocus?.key)
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        assertNull(vm.state.await { it.hiddenRefocus == null }.hiddenRefocus)
-        vm.restoreUpNext(first)
-        val emptied = vm.state.await { it.hiddenContents.isEmpty() }
+        val vm = harness.hidden
+        vm.enter()
+        val before = vm.state.await { it.contents.size == 2 && it.rows.size == 1 }
+        assertEquals(before.keys().filter { it != "contents-title" }, before.focusOrder)
+        assertEquals("app:com.a", before.initialFocus)
+        assertNull(before.refocus)
+        vm.onFocused("content:${second.serialized}")
+        vm.restore(second)
+        val after = vm.state.await { it.contents.size == 1 && it.rows.size == 1 }
+        assertEquals("content:${first.serialized}", after.refocus?.key)
+        vm.enter()
+        assertNull(vm.state.await { it.refocus == null }.refocus)
+        vm.restore(first)
+        val emptied = vm.state.await { it.contents.isEmpty() }
         assertFalse(emptied.keys().contains("contents-title"))
-        assertTrue(emptied.canEnter(SettingsCategory.HIDDEN))
+        assertTrue(hiddenSection(emptied, vm.actions).available)
         vm.unhideAll()
-        vm.state.await { it.hiddenRows.none { row -> row.hidden } }
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        val empty = vm.state.await { it.hiddenRows.isEmpty() }
-        assertTrue(empty.hiddenEntries.isEmpty())
-        assertFalse(empty.canEnter(SettingsCategory.HIDDEN))
+        vm.state.await { it.rows.none { row -> row.hidden } }
+        vm.enter()
+        val empty = vm.state.await { it.rows.isEmpty() }
+        assertTrue(empty.entries.isEmpty())
+        assertFalse(hiddenSection(empty, vm.actions).available)
     }
 
     @Test

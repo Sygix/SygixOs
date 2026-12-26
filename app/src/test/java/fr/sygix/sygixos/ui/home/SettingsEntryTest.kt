@@ -26,8 +26,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.model.TvApp
+import fr.sygix.sygixos.ui.settings.HiddenAppsState
 import fr.sygix.sygixos.ui.settings.HiddenRow
-import fr.sygix.sygixos.ui.settings.SettingsState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -44,7 +44,7 @@ class SettingsEntryTest : RemoteKeys {
 
     private val hidden = mutableListOf<TvApp>()
 
-    private fun setupHome(settings: SettingsState? = null) {
+    private fun setupHome(hiddenApps: HiddenAppsState = HiddenAppsState()) {
         compose.setContent {
             TestHome(
                 catalog = catalogOf(
@@ -53,7 +53,7 @@ class SettingsEntryTest : RemoteKeys {
                 ),
                 hero = heroStateOf(items = emptyList()),
                 onHide = { hidden.add(it) },
-                settings = settings,
+                hidden = hiddenApps,
             )
         }
         compose.waitForIdle()
@@ -174,7 +174,7 @@ class SettingsEntryTest : RemoteKeys {
 
     @Test
     fun `back from the hidden apps pane closes the settings and resumes the hero`() {
-        setupHome(SettingsState(hiddenRows = listOf(HiddenRow(app("com.hidden", "Hidden"), hidden = true, hiddenAt = null))))
+        setupHome(HiddenAppsState(rows = listOf(HiddenRow(app("com.hidden", "Hidden"), hidden = true, hiddenAt = null))))
         press(Key.DirectionUp)
         press(Key.Enter)
         compose.onNodeWithTag("settings-screen").assertExists()

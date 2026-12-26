@@ -48,7 +48,7 @@ class SettingsViewModelTest {
     private fun CoroutineScope.counting(vm: SettingsViewModel): Job =
         launch(Dispatchers.Unconfined) { vm.counts.collect { } }
 
-    private fun SettingsState.hiddenLabels() = hiddenRows.map { it.app.label }
+    private fun HiddenAppsState.labels() = rows.map { it.app.label }
 
     private fun SettingsState.sourceLabels() = sources.map { it.app.label }
 
@@ -59,7 +59,7 @@ class SettingsViewModelTest {
         val state = h.viewModel.state.await { it.sources.size == 2 }
         assertEquals(listOf("A", "B"), state.sourceLabels())
         assertTrue(state.sources.all { it.enabled })
-        assertTrue(state.hiddenRows.isEmpty())
+        assertTrue(h.hidden.state.value.rows.isEmpty())
     }
 
     @Test
@@ -81,8 +81,8 @@ class SettingsViewModelTest {
         val h = harness()
         h.install("Alpha", "Beta", "Gamma")
         h.hideInOrder("Beta", "Alpha", "Gamma")
-        h.viewModel.enterCategory(SettingsCategory.HIDDEN)
-        assertEquals(listOf("Gamma", "Alpha", "Beta"), h.viewModel.state.await { it.hiddenRows.size == 3 }.hiddenLabels())
+        h.hidden.enter()
+        assertEquals(listOf("Gamma", "Alpha", "Beta"), h.hidden.state.await { it.rows.size == 3 }.labels())
     }
 
     @Test
@@ -90,25 +90,25 @@ class SettingsViewModelTest {
         val h = harness()
         h.install("A", "B")
         h.hideInOrder("A", "B")
-        val vm = h.viewModel
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        vm.state.await { it.hiddenRows.size == 2 }
+        val vm = h.hidden
+        vm.enter()
+        vm.state.await { it.rows.size == 2 }
 
-        vm.toggleHidden("com.a")
-        val unhidden = vm.state.await { s -> s.hiddenRows.any { it.app.packageName == "com.a" && !it.hidden } }
-        assertEquals(listOf("B", "A"), unhidden.hiddenLabels())
+        vm.toggle("com.a")
+        val unhidden = vm.state.await { s -> s.rows.any { it.app.packageName == "com.a" && !it.hidden } }
+        assertEquals(listOf("B", "A"), unhidden.labels())
         assertFalse("com.a" in h.hiddenNow())
 
         h.now = 9_000L
-        vm.toggleHidden("com.a")
-        val hiddenAgain = vm.state.await { s -> s.hiddenRows.all { it.hidden } }
-        assertEquals(listOf("B", "A"), hiddenAgain.hiddenLabels())
+        vm.toggle("com.a")
+        val hiddenAgain = vm.state.await { s -> s.rows.all { it.hidden } }
+        assertEquals(listOf("B", "A"), hiddenAgain.labels())
         assertEquals(9_000L, h.prefs.hiddenWithDates.first()["com.a"])
 
-        vm.toggleHidden("com.a")
-        vm.state.await { s -> s.hiddenRows.any { !it.hidden } }
-        vm.refreshHiddenRows()
-        assertEquals(listOf("B"), vm.state.await { it.hiddenRows.size == 1 }.hiddenLabels())
+        vm.toggle("com.a")
+        vm.state.await { s -> s.rows.any { !it.hidden } }
+        vm.refreshRows()
+        assertEquals(listOf("B"), vm.state.await { it.rows.size == 1 }.labels())
     }
 
     @Test
@@ -116,17 +116,17 @@ class SettingsViewModelTest {
         val h = harness()
         h.install("A", "B")
         h.hideInOrder("A", "B")
-        val vm = h.viewModel
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        vm.state.await { it.hiddenRows.size == 2 }
+        val vm = h.hidden
+        vm.enter()
+        vm.state.await { it.rows.size == 2 }
 
         vm.unhideAll()
-        val state = vm.state.await { s -> s.hiddenRows.none { it.hidden } }
-        assertEquals(listOf("B", "A"), state.hiddenLabels())
+        val state = vm.state.await { s -> s.rows.none { it.hidden } }
+        assertEquals(listOf("B", "A"), state.labels())
         assertEquals(emptySet<String>(), h.hiddenNow())
 
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        assertTrue(vm.state.await { it.hiddenRows.isEmpty() }.hiddenRows.isEmpty())
+        vm.enter()
+        assertTrue(vm.state.await { it.rows.isEmpty() }.rows.isEmpty())
     }
 
     @Test
@@ -135,19 +135,19 @@ class SettingsViewModelTest {
         h.install("Alpha", "Beta", "Keep")
         h.hideInOrder("Alpha", "Beta")
         h.uninstall("Beta")
-        val vm = h.viewModel
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        assertEquals(listOf("Alpha"), vm.state.await { it.hiddenRows.size == 1 && it.sources.size == 2 }.hiddenLabels())
+        val vm = h.hidden
+        vm.enter()
+        assertEquals(listOf("Alpha"), vm.state.await { it.rows.size == 1 }.labels())
 
         vm.unhideAll()
-        vm.state.await { s -> s.hiddenRows.none { it.hidden } }
+        vm.state.await { s -> s.rows.none { it.hidden } }
         assertEquals(setOf("com.beta"), h.hiddenNow())
 
         h.install("Beta")
         val grid = h.repo.catalog.first { it.grid.size == 2 }.grid.map { it.packageName }
         assertEquals(listOf("com.alpha", "com.keep"), grid.sorted())
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        assertEquals(listOf("Beta"), vm.state.await { it.hiddenRows.size == 1 && it.hiddenRows.single().app.label == "Beta" }.hiddenLabels())
+        vm.enter()
+        assertEquals(listOf("Beta"), vm.state.await { it.rows.size == 1 && it.rows.single().app.label == "Beta" }.labels())
     }
 
     @Test
@@ -159,15 +159,15 @@ class SettingsViewModelTest {
         val vm = h.viewModel
         val counting = counting(vm)
         vm.counts.await { it != null }
-        vm.enterCategory(SettingsCategory.SOURCES)
+        h.enterCategory(SettingsCategory.SOURCES)
         assertEquals(listOf("B", "D", "A", "C"), vm.state.await { it.sources.size == 4 }.sourceLabels())
 
         counts.emit(mapOf("com.b" to 12, "com.d" to 20))
         vm.counts.await { it?.get("com.d") == 20 }
         assertEquals(listOf("B", "D", "A", "C"), vm.state.value.sourceLabels())
 
-        vm.enterCategory(SettingsCategory.HIDDEN)
-        vm.enterCategory(SettingsCategory.SOURCES)
+        h.enterCategory(SettingsCategory.HIDDEN)
+        h.enterCategory(SettingsCategory.SOURCES)
         assertEquals(listOf("D", "B", "A", "C"), vm.state.await { it.sources.first().app.label == "D" }.sourceLabels())
         counting.cancel()
     }
@@ -179,7 +179,7 @@ class SettingsViewModelTest {
         val vm = h.viewModel
         val counting = counting(vm)
         vm.counts.await { it != null }
-        vm.enterCategory(SettingsCategory.SOURCES)
+        h.enterCategory(SettingsCategory.SOURCES)
         assertEquals(listOf("B", "A"), vm.state.await { it.sources.size == 2 }.sourceLabels())
         vm.toggleSource("com.b")
         assertEquals(listOf("B", "A"), vm.state.await { !it.sources.first().enabled }.sourceLabels())
@@ -193,7 +193,7 @@ class SettingsViewModelTest {
         h.install("Alpha", "Beta", "Zeta")
         val vm = h.viewModel
         val counting = counting(vm)
-        vm.enterCategory(SettingsCategory.SOURCES)
+        h.enterCategory(SettingsCategory.SOURCES)
         assertEquals(listOf("Alpha", "Beta", "Zeta"), vm.state.await { it.sources.size == 3 }.sourceLabels())
 
         counts.emit(mapOf("com.zeta" to 9))
@@ -211,7 +211,7 @@ class SettingsViewModelTest {
         h.install("B", "A")
         val vm = h.viewModel
         val counting = counting(vm)
-        vm.enterCategory(SettingsCategory.SOURCES)
+        h.enterCategory(SettingsCategory.SOURCES)
         vm.counts.await { it != null }
         assertEquals(listOf("A", "B"), vm.state.await { it.sources.size == 2 }.sourceLabels())
         counting.cancel()
@@ -249,9 +249,9 @@ class SettingsViewModelTest {
         val io = RecordingDispatcher()
         val h = SettingsHarness(languages = FakeLanguageGateway(inBackground = io::running), io = io, track = mainDispatcher::track).also { harnesses += it }
         val vm = h.viewModel
-        SettingsCategory.entries.filter { it != SettingsCategory.LANGUAGE }.forEach(vm::enterCategory)
+        SettingsCategory.entries.filter { it != SettingsCategory.LANGUAGE }.forEach(h::enterCategory)
         assertEquals(listOf(true), h.languages.reads)
-        vm.enterCategory(SettingsCategory.LANGUAGE)
+        h.enterCategory(SettingsCategory.LANGUAGE)
         assertEquals(listOf(true, true), h.languages.reads)
         vm.selectLanguage(fr.sygix.sygixos.domain.AppLanguage.GERMAN)
         assertEquals(listOf(true), h.languages.writes)
