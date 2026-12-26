@@ -6,39 +6,39 @@ Aucune tâche ne change un comportement visible, un texte ou une donnée enregis
 
 ## 1. Tests et CI fiables
 
-- [ ] 1.1 Reproduire l'échec de `TrackingOfflineSettingsTest.offlineEpisodeAdvancesSharedHeroAndRowWithoutTakingSettingsFocus` par exécutions répétées sous charge, puis en corriger la cause, ou retirer le test si un autre couvre déjà sa règle ; vérifié par la cause et la commande de charge écrites dans la PR, et 200 exécutions sous la même charge sans échec
-- [ ] 1.2 Injecter les dispatchers de `TrackingRepository`, `TrackingSync`, `TrackingAccountLifecycle` et `TrackingRuntime` et les exécuteurs de Room, et retirer des tests toute attente en temps réel ; vérifié par l'absence de `Dispatchers.IO` dans ces fichiers et de `withTimeout` réel dans `TrackingOfflineControllerTest`, puis par la suite complète passée 10 fois sous charge sans échec
-- [ ] 1.3 Rassembler les faux objets recopiés (session de suivi, fournisseur de suivi, appui sur une touche) ; vérifié par une seule définition de chacun et des assertions inchangées
-- [ ] 1.4 Ajouter `scripts/check-scope.sh` et le nouveau `test.yml` selon la décision 11 ; vérifié par le script essayé sur une liste de fichiers de documentation, de code et de build, et par les durées de la PR comparées aux objectifs
-- [ ] 1.5 Résoudre les bibliothèques de Robolectric par Gradle ; vérifié par la suite passée sans réseau une fois le cache rempli, deux fois de suite avec le cache de configuration
-- [ ] 1.6 Passer `compileSdk` à 37.1 dans le build et les trois workflows ; vérifié par la compilation avec la version de Compose demandée par la PR Dependabot de Gradle
+- [x] 1.1 Reproduire l'échec de `TrackingOfflineSettingsTest.offlineEpisodeAdvancesSharedHeroAndRowWithoutTakingSettingsFocus` par exécutions répétées sous charge, puis en corriger la cause, ou retirer le test si un autre couvre déjà sa règle ; vérifié par la cause et la commande de charge écrites dans la PR, et 200 exécutions sous la même charge sans échec
+- [x] 1.2 Injecter les dispatchers de `TrackingRepository`, `TrackingSync`, `TrackingAccountLifecycle` et `TrackingRuntime` et les exécuteurs de Room, et retirer des tests toute attente en temps réel ; vérifié par l'absence de `Dispatchers.IO` dans ces fichiers et de `withTimeout` réel dans `TrackingOfflineControllerTest`, puis par la suite complète passée 10 fois sous charge sans échec
+- [x] 1.3 Rassembler les faux objets recopiés (session de suivi, fournisseur de suivi, appui sur une touche) ; vérifié par une seule définition de chacun et des assertions inchangées
+- [x] 1.4 Ajouter `scripts/check-scope.sh` et le nouveau `test.yml` selon la décision 11 ; vérifié par le script essayé sur une liste de fichiers de documentation, de code et de build, et par les durées de la PR comparées aux objectifs
+- [x] 1.5 Résoudre les bibliothèques de Robolectric par Gradle ; vérifié par la suite passée sans réseau une fois le cache rempli, deux fois de suite avec le cache de configuration
+- [x] 1.6 Passer `compileSdk` à 37.1 dans le build et les trois workflows ; vérifié par la compilation avec la version de Compose demandée par la PR Dependabot de Gradle
 
 ## 2. Défauts trouvés pendant l'audit
 
-- [ ] 2.1 Configuration de l'accueil : un délai dépassé pendant l'activation du démarrage affiche l'échec au lieu de laisser l'écran de progression ; vérifié par un test qui échoue avant
-- [ ] 2.2 Un test du port annulé ou remplacé n'écrit plus d'état ; vérifié par un test où le port répond après le choix « sans Tsuyu » et après une relance
-- [ ] 2.3 Écritures de `UpdateRepository` et portée de l'application : une erreur de stockage ne ferme plus le launcher et passe par l'état d'erreur existant de l'opération en cours, sinon par le journal ; vérifié par un test avec un stockage qui échoue à chaque écriture concernée
-- [ ] 2.4 `ArtworkRepository` : erreurs des rafraîchissements en arrière-plan rattrapées ; vérifié par un test d'erreur de base sur chacun des trois chemins
-- [ ] 2.5 Suivi : une coupure pendant la lecture d'une réponse est une erreur réseau, réessayée pour une lecture ; vérifié par un serveur de test qui coupe au milieu du corps
-- [ ] 2.6 Suivi : un échec d'ouverture du cache d'identités est classé en erreur de stockage ; vérifié par un fichier ordinaire à la place de son dossier
-- [ ] 2.7 Images de programmes : une demande qui arrive pendant l'annulation du même téléchargement en lance un nouveau, au lieu de recevoir cette annulation ; vérifié par un test qui échoue avant
+- [x] 2.1 Configuration de l'accueil : un délai dépassé pendant l'activation du démarrage affiche l'échec au lieu de laisser l'écran de progression ; vérifié par un test qui échoue avant
+- [x] 2.2 Un test du port annulé ou remplacé n'écrit plus d'état ; vérifié par un test où le port répond après le choix « sans Tsuyu » et après une relance
+- [x] 2.3 Écritures de `UpdateRepository` et portée de l'application : une erreur de stockage ne ferme plus le launcher et passe par l'état d'erreur existant de l'opération en cours, sinon par le journal ; vérifié par un test avec un stockage qui échoue à chaque écriture concernée
+- [x] 2.4 `ArtworkRepository` : erreurs des rafraîchissements en arrière-plan rattrapées ; vérifié par un test d'erreur de base sur chacun des trois chemins
+- [x] 2.5 Suivi : une coupure pendant la lecture d'une réponse est une erreur réseau, réessayée pour une lecture ; vérifié par un serveur de test qui coupe au milieu du corps
+- [x] 2.6 Suivi : un échec d'ouverture du cache d'identités est classé en erreur de stockage ; vérifié par un fichier ordinaire à la place de son dossier
+- [x] 2.7 Images de programmes : une demande qui arrive pendant l'annulation du même téléchargement en lance un nouveau, au lieu de recevoir cette annulation ; vérifié par un test qui échoue avant
 
 ## 3. Socle commun
 
-- [ ] 3.1 Verrouiller par un test les noms du service d'accessibilité et de l'activité d'accueil entre manifestes, classes, constantes et commandes, le nom complet et le constructeur de `TrackingSyncWorker` et le nom de son travail ; vérifié par le test qui passe sur la v0.6.1
-- [ ] 3.2 Ajouter `attempt` et l'utiliser aux endroits cités par la décision 2 ; vérifié par ses tests (succès, erreur, délai interne, délai englobant relancé, annulation relancée) et la liste des endroits remplacés dans la PR
-- [ ] 3.3 Déplacer les contrats de la décision 3 ; vérifié par l'absence d'import de `data` dans `domain` et de `ui` dans `data`
-- [ ] 3.4 Créer `AppGraph` et y déplacer toutes les constructions, `AccessibilityConnection` comprise ; vérifié par un seul endroit de construction pour chaque objet durable, `TestSygixOsApp` inchangé, et un test écrit avant qui prouve qu'au démarrage suivi, images de programmes et contrôleur d'accueil ne sont pas encore construits
-- [ ] 3.5 Remplacer les fabriques de ViewModel par `sygixViewModel` ; vérifié par l'absence d'autre `ViewModelProvider.Factory` en production
-- [ ] 3.6 Émettre `PackageChange` selon la décision 9, le compteur global en dépendant ; vérifié par un test où un paquet installé, modifié, désactivé et supprimé donne chacun un événement à son nom
-- [ ] 3.7 États partagés lus d'un fichier DataStore (mises à jour, préférences du suivi) : une première lecture en échec est retentée au lieu de figer l'état jusqu'au redémarrage ; vérifié par un test où le stockage échoue une fois puis répond
-- [ ] 3.8 Retirer `onConfirmed` et tout code que les tâches précédentes rendent inutile ; vérifié par la liste des symboles retirés dans la PR et les tests
+- [x] 3.1 Verrouiller par un test les noms du service d'accessibilité et de l'activité d'accueil entre manifestes, classes, constantes et commandes, le nom complet et le constructeur de `TrackingSyncWorker` et le nom de son travail ; vérifié par le test qui passe sur la v0.6.1
+- [x] 3.2 Ajouter `attempt` et l'utiliser aux endroits cités par la décision 2 ; vérifié par ses tests (succès, erreur, délai interne, délai englobant relancé, annulation relancée) et la liste des endroits remplacés dans la PR
+- [x] 3.3 Déplacer les contrats de la décision 3 ; vérifié par l'absence d'import de `data` dans `domain` et de `ui` dans `data`
+- [x] 3.4 Créer `AppGraph` et y déplacer toutes les constructions, `AccessibilityConnection` comprise ; vérifié par un seul endroit de construction pour chaque objet durable, `TestSygixOsApp` inchangé, et un test écrit avant qui prouve qu'au démarrage suivi, images de programmes et contrôleur d'accueil ne sont pas encore construits
+- [x] 3.5 Remplacer les fabriques de ViewModel par `sygixViewModel` ; vérifié par l'absence d'autre `ViewModelProvider.Factory` en production
+- [x] 3.6 Émettre `PackageChange` selon la décision 9, le compteur global en dépendant ; vérifié par un test où un paquet installé, modifié, désactivé et supprimé donne chacun un événement à son nom
+- [x] 3.7 États partagés lus d'un fichier DataStore (mises à jour, préférences du suivi) : une première lecture en échec est retentée au lieu de figer l'état jusqu'au redémarrage ; vérifié par un test où le stockage échoue une fois puis répond
+- [x] 3.8 Retirer `onConfirmed` et tout code que les tâches précédentes rendent inutile ; vérifié par la liste des symboles retirés dans la PR et les tests
 
 ## 4. Réglages
 
-- [ ] 4.1 Avant tout changement, fixer par des tests le focus initial, les bords, Retour et la disparition d'une ligne dans chaque catégorie ; vérifié par leur passage sur le code actuel
-- [ ] 4.2 Ajouter `TvPopup`, `TvDialog`, `ChoicePreferenceRow`, `InitialFocus` et `requestAfterFrames`, et remplacer les copies ; vérifié par les tests de 4.1 et ceux des menus, inchangés
-- [ ] 4.3 Passer chaque catégorie en `SettingsSection` avec `SettingsPaneScaffold`, « Applications cachées » avec son propre modèle ; vérifié par un test qui ajoute une section fictive sans modifier `SettingsScreen` ni `SettingsViewModel`
+- [x] 4.1 Avant tout changement, fixer par des tests le focus initial, les bords, Retour et la disparition d'une ligne dans chaque catégorie ; vérifié par leur passage sur le code actuel
+- [x] 4.2 Ajouter `TvPopup`, `TvDialog`, `ChoicePreferenceRow`, `InitialFocus` et `requestAfterFrames`, et remplacer les copies ; vérifié par les tests de 4.1 et ceux des menus, inchangés
+- [x] 4.3 Passer chaque catégorie en `SettingsSection` avec `SettingsPaneScaffold`, « Applications cachées » avec son propre modèle ; vérifié par un test qui ajoute une section fictive sans modifier `SettingsScreen` ni `SettingsViewModel`
 - [ ] 4.4 Parcourir toutes les catégories sur l'émulateur en `assembleRelease` et comparer chaque écran à la version publiée ; vérifié par un résultat par catégorie dans la PR, puis sur la TV avec la version candidate
 
 ## 5. Suivi
