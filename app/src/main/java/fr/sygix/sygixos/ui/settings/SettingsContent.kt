@@ -10,17 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.text.style.TextOverflow
-import coil.compose.AsyncImagePainter
-import coil.compose.rememberAsyncImagePainter
-import coil.request.ImageRequest
 import fr.sygix.sygixos.core.designsystem.SygixTypography
-import fr.sygix.sygixos.domain.HiddenGroup
-import fr.sygix.sygixos.domain.UpNextArtworkQuality
-import fr.sygix.sygixos.domain.UpNextContentKey
-import fr.sygix.sygixos.model.UpNextContentType
-import fr.sygix.sygixos.ui.home.UpNextGlyph
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.SygixColors
@@ -31,7 +21,6 @@ import fr.sygix.sygixos.core.designsystem.tvFocusable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -64,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
@@ -87,7 +75,6 @@ internal val RowGap = 12.dp
 internal val RowSpacing = 5.dp
 private val EntryButtonHeight = 42.dp
 private val UnhideAllGap = 20.dp
-private const val PlaceholderArea = 0.5f
 private const val IconHeightFraction = 0.8f
 
 @Composable
@@ -161,8 +148,7 @@ internal fun HiddenContent(
     onToggle: (String) -> Unit,
     onUnhideAll: () -> Unit,
     modifier: Modifier = Modifier,
-    onRestore: (UpNextContentKey) -> Unit = {},
-    onExpand: (HiddenGroup) -> Unit = {},
+    onExpand: () -> Unit = {},
     initialFocus: String? = null,
     refocus: PaneRefocus? = null,
     onFocused: (String) -> Unit = {},
@@ -213,22 +199,12 @@ internal fun HiddenContent(
                 }
                 is HiddenEntry.More -> {
                     ShowMoreRow(
-                        entry = entry,
+                        count = entry.count,
+                        tag = "hidden-show-more-apps",
                         focusEnabled = focusEnabled,
                         focusRequester = requester,
                         onFocused = { onFocused(entry) },
-                        onClick = { onExpand(entry.group) },
-                    )
-                    Spacer(Modifier.height(RowSpacing))
-                }
-                HiddenEntry.ContentsTitle -> SettingsGroupTitle(stringResource(R.string.hidden_group_upnext), "hidden-group-upnext")
-                is HiddenEntry.Content -> {
-                    HiddenContentLine(
-                        row = entry.row,
-                        focusEnabled = focusEnabled,
-                        focusRequester = requester,
-                        onFocused = { onFocused(entry) },
-                        onRestore = { onRestore(entry.row.key) },
+                        onClick = onExpand,
                     )
                     Spacer(Modifier.height(RowSpacing))
                 }
@@ -251,19 +227,16 @@ internal fun SettingsGroupTitle(text: String, tag: String) {
 }
 
 @Composable
-private fun ShowMoreRow(
-    entry: HiddenEntry.More,
+internal fun ShowMoreRow(
+    count: Int,
+    tag: String,
     focusEnabled: Boolean,
     focusRequester: FocusRequester,
     onFocused: () -> Unit,
     onClick: () -> Unit,
 ) {
-    val tag = when (entry.group) {
-        HiddenGroup.APPS -> "hidden-show-more-apps"
-        HiddenGroup.UPNEXT -> "hidden-show-more-upnext"
-    }
     PreferenceRow(
-        label = pluralStringResource(R.plurals.hidden_show_more, entry.count, entry.count),
+        label = pluralStringResource(R.plurals.hidden_show_more, count, count),
         enabled = focusEnabled,
         onClick = onClick,
         focusRequester = focusRequester,
@@ -271,99 +244,6 @@ private fun ShowMoreRow(
         modifier = Modifier.testTag(tag),
     ) { colors ->
         Chevron(up = false, color = colors.tertiary, modifier = Modifier.size(Dimens.SettingsChevron))
-    }
-}
-
-@Composable
-internal fun HiddenContentLine(
-    row: HiddenContentRow,
-    focusEnabled: Boolean,
-    focusRequester: FocusRequester,
-    onFocused: () -> Unit,
-    onRestore: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val colors = rememberPillPaint(focused)
-    val key = row.key.serialized
-    val type = stringResource(
-        if (row.key.type == UpNextContentType.EPISODE) R.string.hidden_content_series else R.string.hidden_content_movie,
-    )
-    val detail = if (row.apps.isEmpty()) {
-        type
-    } else {
-        type + stringResource(R.string.hero_details_separator) + row.apps.joinToString(stringResource(R.string.hidden_content_apps_separator))
-    }
-    Row(
-        modifier
-            .testTag("hidden-content-row-$key")
-            .fillMaxWidth()
-            .tvFocusable(
-                focusRequester = focusRequester,
-                enabled = focusEnabled,
-                onFocused = {
-                    focused = it
-                    if (it) onFocused()
-                },
-            )
-            .tvClickable(onClick = onRestore)
-            .focusPill(colors, RowShape)
-            .heightIn(min = RowHeight)
-            .padding(horizontal = RowPadding, vertical = RowVerticalPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ContentThumbnail(row.imageUrl, "hidden-content-thumbnail-$key", row.sourcePackage)
-        Spacer(Modifier.width(RowGap))
-        Column(Modifier.weight(1f)) {
-            FocusText(row.title, style = if (colors.emphasized) TextStyles.RowFocused else TextStyles.Row, color = colors.content, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            FocusText(detail, style = TextStyles.RowSecondary, color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (focused) {
-            Spacer(Modifier.width(RowGap))
-            FocusText(
-                stringResource(R.string.hidden_content_restore),
-                style = TextStyles.RowState,
-                color = colors.tertiary,
-                modifier = Modifier.testTag("hidden-content-action-$key"),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ContentThumbnail(imageUrl: String?, tag: String, sourcePackage: String?) {
-    val context = LocalContext.current
-    val density = LocalDensity.current
-    val source = sourcePackage?.let { fr.sygix.sygixos.model.ProgramArtwork(it, listOfNotNull(imageUrl), "removed:$imageUrl") }
-    val event = fr.sygix.sygixos.ui.home.artworkEvent(source)
-    val request = remember(context, density, imageUrl, sourcePackage, event) { with(density) {
-        ImageRequest.Builder(context).data(source ?: imageUrl)
-            .size(Dimens.SettingsThumbWidth.roundToPx(), Dimens.SettingsThumbHeight.roundToPx()).build()
-    } }
-    var previous by remember(imageUrl, sourcePackage) { mutableStateOf<AsyncImagePainter.State.Success?>(null) }
-    val painter = androidx.compose.runtime.key(source?.identity, (event as? fr.sygix.sygixos.data.ArtworkEvent.ImageReady)?.version) {
-        rememberAsyncImagePainter(request, contentScale = ContentScale.Crop, onState = { if (it is AsyncImagePainter.State.Success) previous = it })
-    }
-    LaunchedEffect(event) {
-        if (event is fr.sygix.sygixos.data.ArtworkEvent.ImageExpired ||
-            event is fr.sygix.sygixos.data.ArtworkEvent.ImageFailed && event.cause == fr.sygix.sygixos.data.ArtworkFailure.QUALITY) previous = null
-    }
-    val displayed = painter.state as? AsyncImagePainter.State.Success ?: previous
-    Box(
-        Modifier
-            .testTag(tag)
-            .size(Dimens.SettingsThumbWidth, Dimens.SettingsThumbHeight)
-            .clip(RoundedCornerShape(Dimens.SettingsThumbCorner))
-            .background(SygixColors.TileBackground),
-    ) {
-        if (displayed != null) {
-            Image(displayed.painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        } else {
-            val icon = UpNextArtworkQuality.placeholderIcon(Dimens.UpNextPlaceholderIcon.value, Dimens.SettingsThumbHeight.value).dp
-            Box(Modifier.fillMaxWidth().fillMaxHeight(PlaceholderArea).align(Alignment.TopCenter).testTag("$tag-placeholder"), contentAlignment = Alignment.Center) {
-                UpNextGlyph(false, SygixColors.PlaceholderGlyph, Modifier.size(icon))
-            }
-        }
     }
 }
 

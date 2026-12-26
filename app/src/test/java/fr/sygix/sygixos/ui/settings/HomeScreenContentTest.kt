@@ -8,6 +8,7 @@ package fr.sygix.sygixos.ui.settings
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -44,7 +45,7 @@ class HomeScreenContentTest : RemoteKeys {
             MaterialTheme {
                 HomeScreenContent(visible.value, position.value, motion.value,
                     HomeScreenActions({ visible.value = !visible.value }, { position.value = it }, { motion.value = !motion.value }),
-                    enabled.value, focus, additionalRows = { active ->
+                    HiddenContentsState(), HiddenContentsActions(), rememberLazyListState(), enabled.value, focus, additionalRows = { active ->
                         if (extra) repeat(3) { index ->
                             Spacer(Modifier.height(12.dp))
                             Text("Control", Modifier.testTag("system-control-$index").tvFocusable(enabled = active).focusable())

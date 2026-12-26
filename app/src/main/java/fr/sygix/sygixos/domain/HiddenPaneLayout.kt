@@ -5,8 +5,6 @@
 
 package fr.sygix.sygixos.domain
 
-enum class HiddenGroup { APPS, UPNEXT }
-
 object HiddenPaneLayout {
     const val COLLAPSED_ROWS = 3
 

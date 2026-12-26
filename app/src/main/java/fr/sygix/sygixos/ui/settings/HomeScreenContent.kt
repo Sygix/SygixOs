@@ -7,15 +7,19 @@ package fr.sygix.sygixos.ui.settings
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.*
 import fr.sygix.sygixos.R
+import fr.sygix.sygixos.core.designsystem.FocusTargets
 import fr.sygix.sygixos.model.UpNextPosition
 
 class HomeScreenActions(
@@ -30,44 +34,64 @@ internal fun HomeScreenContent(
     position: UpNextPosition,
     visualMotion: Boolean,
     actions: HomeScreenActions,
+    contents: HiddenContentsState,
+    contentsActions: HiddenContentsActions,
+    listState: LazyListState,
     focusEnabled: Boolean,
     contentFocus: FocusRequester,
     modifier: Modifier = Modifier,
     additionalRows: @Composable ColumnScope.(focusEnabled: Boolean) -> Unit = {},
 ) {
     var choosing by remember { mutableStateOf(false) }
-    SettingsPaneScaffold("settings-home-screen", { SettingsHeader(R.string.settings_category_home_screen, R.string.home_screen_description) }, modifier) {
-        SwitchPreferenceRow(
-            label = stringResource(R.string.upnext_visible),
-            checked = visible,
-            enabled = focusEnabled,
-            onToggle = actions.onToggleUpNext,
-            tag = "setting-upnext-visible",
-            focusRequester = contentFocus,
-        )
-        Spacer(Modifier.height(RowSpacing))
-        ChoicePreferenceRow(
-            label = stringResource(R.string.upnext_position),
-            value = stringResource(position.label()),
-            tag = "setting-upnext-position",
-            enabled = focusEnabled,
-            open = choosing,
-            onOpenChange = { choosing = it },
-            onSelect = actions.onUpNextPosition,
-            closeOnStop = true,
-        ) { close, select ->
-            SettingsChoiceDropdown(UpNextPosition.entries, position, "setting-upnext-position", { it.name }, { stringResource(it.label()) }, close, select)
+    val enabled = focusEnabled && !choosing
+    val focus = remember { FocusTargets() }
+    LaunchedEffect(contents.refocus) {
+        val target = contents.refocus?.key ?: return@LaunchedEffect
+        if (enabled) focus.revealRow(listState, target, (LinesAboveContents + contents.lines).indexOf(target))
+    }
+    fun LazyListScope.line(key: String, content: @Composable ColumnScope.() -> Unit) = item(key = key) {
+        Column(Modifier.onFocusChanged { if (it.hasFocus) contentsActions.onFocused(key) }, content = content)
+    }
+    SettingsPaneScaffold("settings-home-screen", { SettingsHeader(R.string.settings_category_home_screen, R.string.home_screen_description) }, listState, modifier) {
+        line(UpNextVisibleLine) {
+            SwitchPreferenceRow(
+                label = stringResource(R.string.upnext_visible),
+                checked = visible,
+                enabled = focusEnabled,
+                onToggle = actions.onToggleUpNext,
+                tag = "setting-upnext-visible",
+                focusRequester = contentFocus,
+            )
+            Spacer(Modifier.height(RowSpacing))
         }
-        Spacer(Modifier.height(RowSpacing))
-        SwitchPreferenceRow(
-            label = stringResource(R.string.visual_motion),
-            detail = stringResource(R.string.visual_motion_detail),
-            checked = visualMotion,
-            enabled = focusEnabled && !choosing,
-            onToggle = actions.onToggleVisualMotion,
-            tag = "setting-visual-motion",
-        )
-        additionalRows(focusEnabled && !choosing)
+        line(UpNextPositionLine) {
+            ChoicePreferenceRow(
+                label = stringResource(R.string.upnext_position),
+                value = stringResource(position.label()),
+                tag = "setting-upnext-position",
+                enabled = focusEnabled,
+                open = choosing,
+                onOpenChange = { choosing = it },
+                onSelect = actions.onUpNextPosition,
+                closeOnStop = true,
+            ) { close, select ->
+                SettingsChoiceDropdown(UpNextPosition.entries, position, "setting-upnext-position", { it.name }, { stringResource(it.label()) }, close, select)
+            }
+            Spacer(Modifier.height(RowSpacing))
+        }
+        line(VisualMotionLine) {
+            SwitchPreferenceRow(
+                label = stringResource(R.string.visual_motion),
+                detail = stringResource(R.string.visual_motion_detail),
+                checked = visualMotion,
+                enabled = enabled,
+                onToggle = actions.onToggleVisualMotion,
+                tag = "setting-visual-motion",
+                focusRequester = focus.bind(VisualMotionLine),
+            )
+        }
+        hiddenContents(contents, contentsActions, enabled, focus)
+        line(AdditionalLine) { additionalRows(enabled) }
     }
 }
 
@@ -97,4 +121,9 @@ internal fun CheckGlyph(color: ColorProducer, modifier: Modifier) {
     }
 }
 
+private const val UpNextVisibleLine = "upnext-visible"
+private const val UpNextPositionLine = "upnext-position"
+internal const val VisualMotionLine = "visual-motion"
+private const val AdditionalLine = "additional"
+private val LinesAboveContents = listOf(UpNextVisibleLine, UpNextPositionLine, VisualMotionLine)
 private val GlyphStroke = 2.dp

@@ -8,6 +8,7 @@ package fr.sygix.sygixos.ui.settings
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.domain.UpNextContentKey
@@ -25,7 +27,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -34,16 +35,21 @@ class HiddenContentsPaneTest : RemoteKeys {
     @get:Rule
     override val compose = createComposeRule()
 
-    private val harness = SettingsHarness()
+    private val harness = SettingsHarness(launcherRow = true)
 
     @After
     fun clearViewModel() = harness.clear()
 
-    private fun openHidden(expected: String) {
+    private fun openHomeScreen() {
         compose.showSettings(harness)
-        press(Key.DirectionDown)
-        compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
-        compose.advanceUntil { compose.onAllNodesWithTag(expected).fetchSemanticsNodes().isNotEmpty() }
+        repeat(2) { press(Key.DirectionDown) }
+        assertFocused("settings-category-HOME_SCREEN")
+    }
+
+    private fun enterGroup() {
+        press(Key.DirectionRight)
+        assertFocused("setting-upnext-visible")
+        repeat(3) { press(Key.DirectionDown) }
     }
 
     private fun row(key: UpNextContentKey) = "hidden-content-row-${key.serialized}"
@@ -52,119 +58,140 @@ class HiddenContentsPaneTest : RemoteKeys {
 
     private fun top(tag: String) = compose.onNodeWithTag(tag).getBoundsInRoot().top.value
 
+    private fun assertFocused(tag: String) {
+        compose.onNodeWithTag(tag).assertIsFocused()
+    }
+
+    private fun assertWholeAndFocused(tag: String) {
+        val shown = compose.onNodeWithTag(tag).assertIsFocused().fetchSemanticsNode()
+        assertEquals(shown.size.height, shown.boundsInRoot.height.toInt())
+    }
+
     private fun texts(tag: String): List<String> =
         compose.onAllNodes(hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true).fetchSemanticsNodes()
             .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { text -> text.text } }
 
+    private val contentRows = SemanticsMatcher("removed content") {
+        it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("hidden-content-row-") == true
+    }
+
     @Test
-    fun `removed contents form a second group below the hidden apps, most recent first`() {
-        harness.install("Alpha", "Beta", "Jelly", "Keep")
-        harness.hideInOrder("Alpha", "Beta")
+    fun `removed contents follow the visual motion, most recent first, and the dpad crosses them both ways`() {
+        harness.install("Jelly", "Keep")
         val series = harness.removeContent("Serie", UpNextContentType.EPISODE, "com.jelly", "com.gone")
         val film = harness.removeContent("Film", UpNextContentType.MOVIE)
-        openHidden(row(film))
-        val order = listOf("hidden-row-com.beta", "hidden-row-com.alpha", "hidden-group-upnext", row(film), row(series))
+        openHomeScreen()
+        val order = listOf("setting-visual-motion", "hidden-group-upnext", row(film), row(series), "setting-launcher-group", "setting-launcher-guide")
         assertTrue(order.map(::top).zipWithNext().all { (a, b) -> a < b })
         assertTrue(texts(row(series)).contains("Série · Jelly"))
         assertTrue(texts(row(film)).contains("Film"))
-        press(Key.DirectionRight)
-        compose.onNodeWithTag("hidden-row-com.beta").assertIsFocused()
-        compose.onNodeWithTag(action(film)).assertDoesNotExist()
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        compose.onNodeWithTag(row(film)).assertIsFocused()
+        enterGroup()
+        assertFocused(row(film))
         compose.onNodeWithTag(action(film)).assertExists()
         compose.onNodeWithTag(action(series)).assertDoesNotExist()
+        press(Key.DirectionRight)
+        assertFocused(row(film))
+        press(Key.DirectionDown)
+        assertFocused(row(series))
+        press(Key.DirectionDown)
+        assertFocused("setting-launcher-guide")
         press(Key.DirectionUp)
-        compose.onNodeWithTag("hidden-row-com.alpha").assertIsFocused()
+        assertFocused(row(series))
+        repeat(2) { press(Key.DirectionUp) }
+        assertFocused("setting-visual-motion")
+        press(Key.DirectionDown)
+        press(Key.DirectionLeft)
+        assertFocused("settings-category-HOME_SCREEN")
+        press(Key.DirectionRight)
+        press(Key.Back)
+        assertEquals(1, harness.backs)
     }
 
     @Test
-    fun `restoring a content removes its line and moves the focus to the item now in its place`() {
-        harness.install("Alpha", "Keep")
-        harness.hideInOrder("Alpha")
+    fun `restoring contents down to the last one moves the focus to the next line, the previous one, then the visual motion`() {
         val first = harness.removeContent("Premier")
         val second = harness.removeContent("Second")
-        openHidden(row(first))
-        press(Key.DirectionRight)
+        val third = harness.removeContent("Troisieme")
+        openHomeScreen()
+        enterGroup()
         press(Key.DirectionDown)
-        compose.onNodeWithTag(row(second)).assertIsFocused()
+        assertFocused(row(second))
         press(Key.Enter)
-        assertEquals(listOf(second), harness.restored)
-        compose.advanceUntil { compose.onAllNodesWithTag(row(second)).fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
-        assertEquals(listOf(first), harness.removedNow())
-        compose.onNodeWithTag(row(first)).assertIsFocused()
+        assertEquals(listOf(first, third), harness.removedNow())
+        compose.onNodeWithTag(row(second)).assertDoesNotExist()
+        assertFocused(row(first))
         press(Key.Enter)
-        compose.advanceUntil { compose.onAllNodesWithTag("hidden-group-upnext").fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
-        compose.onNodeWithTag("hidden-row-com.alpha").assertIsFocused()
+        assertFocused(row(third))
+        press(Key.Enter)
+        compose.waitForIdle()
+        assertEquals(emptyList<UpNextContentKey>(), harness.removedNow())
+        compose.onNodeWithTag("hidden-group-upnext").assertDoesNotExist()
+        assertFocused("setting-visual-motion")
     }
 
     @Test
-    fun `restoring the last content of an otherwise empty pane shows the empty state and focuses the category`() {
+    fun `a content that comes back while another line has the focus leaves the focus there`() {
         val only = harness.removeContent("Seul")
-        openHidden(row(only))
-        compose.onNodeWithTag("unhide-all").assertDoesNotExist()
-        press(Key.DirectionRight)
-        compose.onNodeWithTag(row(only)).assertIsFocused()
-        press(Key.Enter)
-        compose.advanceUntil { compose.onAllNodesWithTag("hidden-empty").fetchSemanticsNodes().isNotEmpty() }
+        openHomeScreen()
+        enterGroup()
+        assertFocused(row(only))
+        press(Key.DirectionDown)
+        assertFocused("setting-launcher-guide")
+        harness.contents.actions.onRestore(only)
         compose.waitForIdle()
-        compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
+        compose.onNodeWithTag("hidden-group-upnext").assertDoesNotExist()
+        assertFocused("setting-launcher-guide")
     }
 
     @Test
-    fun `each group shows three lines then a show more line that expands until the category is entered again`() {
-        val labels = listOf("Alpha", "Beta", "Gamma", "Delta", "Omega")
-        harness.install(*(labels + "Keep").toTypedArray())
-        harness.hideInOrder(*labels.toTypedArray())
-        val contents = (1..4).map { harness.removeContent("Contenu $it") }
-        openHidden("hidden-show-more-apps")
-        assertEquals(3, compose.onAllNodes(hasTestTagPrefix("hidden-row-")).fetchSemanticsNodes().size)
-        assertTrue(texts("hidden-show-more-apps").contains("Afficher les 2 autres"))
-        press(Key.DirectionRight)
-        repeat(3) { press(Key.DirectionDown) }
-        compose.onNodeWithTag("hidden-show-more-apps").assertIsFocused()
-        press(Key.DirectionDown)
-        compose.onNodeWithTag(row(contents[3])).assertIsFocused()
-        repeat(3) { press(Key.DirectionDown) }
-        compose.onNodeWithTag("hidden-show-more-upnext").assertIsFocused()
+    fun `the group shows three lines until it is expanded and folds again at the next entry`() {
+        val contents = (1..4).map { harness.removeContent("Contenu $it") }.reversed()
+        openHomeScreen()
+        assertEquals(3, compose.onAllNodes(contentRows).fetchSemanticsNodes().size)
         assertTrue(texts("hidden-show-more-upnext").contains("Afficher l'autre"))
-        assertEquals(3, compose.onAllNodes(hasTestTagPrefix("hidden-content-row-")).fetchSemanticsNodes().size)
-        assertTrue(top(row(contents[1])) < top("hidden-show-more-upnext"))
-        compose.onNodeWithTag(row(contents.first())).assertDoesNotExist()
-        repeat(4) { press(Key.DirectionUp) }
-        compose.onNodeWithTag("hidden-show-more-apps").assertIsFocused()
+        enterGroup()
+        repeat(3) { press(Key.DirectionDown) }
+        assertFocused("hidden-show-more-upnext")
         press(Key.Enter)
-        compose.onNodeWithTag("hidden-show-more-apps").assertDoesNotExist()
-        assertEquals(5, compose.onAllNodes(hasTestTagPrefix("hidden-row-")).fetchSemanticsNodes().size)
-        compose.onNodeWithTag("hidden-row-com.beta").assertIsFocused()
+        compose.onNodeWithTag("hidden-show-more-upnext").assertDoesNotExist()
+        assertWholeAndFocused(row(contents[3]))
+        press(Key.DirectionLeft)
+        press(Key.DirectionRight)
+        compose.onNodeWithTag("hidden-show-more-upnext").assertDoesNotExist()
         press(Key.DirectionLeft)
         press(Key.DirectionDown)
         press(Key.DirectionUp)
-        compose.advanceUntil { compose.onAllNodesWithTag("hidden-show-more-apps").fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(3, compose.onAllNodes(hasTestTagPrefix("hidden-row-")).fetchSemanticsNodes().size)
-        press(Key.DirectionRight)
-        press(Key.DirectionUp)
-        compose.onNodeWithTag("unhide-all").assertIsFocused()
-        press(Key.Enter)
-        assertEquals(1, harness.unhideAllCalls)
-        compose.waitForToggle("hidden-row-com.omega", on = false)
-        assertEquals(4, harness.removedNow().size)
+        compose.onNodeWithTag("hidden-show-more-upnext").assertExists()
+        assertEquals(3, compose.onAllNodes(contentRows).fetchSemanticsNodes().size)
     }
 
     @Test
-    fun `contents alone show neither unhide-all nor app rows and right focuses the content`() {
-        val only = harness.removeContent("Seul", UpNextContentType.MOVIE)
-        openHidden(row(only))
-        compose.onNodeWithTag("hidden-group-upnext").assertExists()
-        assertEquals(0, compose.onAllNodes(hasTestTagPrefix("hidden-row-")).fetchSemanticsNodes().size)
-        press(Key.DirectionRight)
-        compose.onNodeWithTag(row(only)).assertIsFocused()
+    fun `every line stays whole under the focus when the group is taller than the screen`() {
+        val contents = (1..12).map { harness.removeContent("Contenu $it") }.reversed()
+        openHomeScreen()
+        enterGroup()
+        repeat(3) { press(Key.DirectionDown) }
+        press(Key.Enter)
+        contents.drop(3).forEach {
+            assertWholeAndFocused(row(it))
+            press(Key.DirectionDown)
+        }
+        assertWholeAndFocused("setting-launcher-guide")
+        contents.reversed().forEach {
+            press(Key.DirectionUp)
+            assertWholeAndFocused(row(it))
+        }
+        repeat(3) { press(Key.DirectionUp) }
+        assertWholeAndFocused("setting-upnext-visible")
     }
 
-    private fun hasTestTagPrefix(prefix: String) = androidx.compose.ui.test.SemanticsMatcher("tag $prefix") {
-        it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+    @Test
+    fun `without a removed content the visual motion leads to the launcher line`() {
+        openHomeScreen()
+        compose.onNodeWithTag("hidden-group-upnext").assertDoesNotExist()
+        enterGroup()
+        assertFocused("setting-launcher-guide")
     }
 }

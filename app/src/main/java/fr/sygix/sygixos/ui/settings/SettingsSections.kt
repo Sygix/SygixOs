@@ -19,6 +19,8 @@ internal fun settingsSections(
     actions: SettingsActions = SettingsActions(),
     hidden: HiddenAppsState = HiddenAppsState(),
     hiddenActions: HiddenAppsActions = HiddenAppsActions(),
+    contents: HiddenContentsState = HiddenContentsState(),
+    contentsActions: HiddenContentsActions = HiddenContentsActions(),
     homeScreenRows: @Composable ColumnScope.(Boolean) -> Unit = {},
     remote: RemoteState = RemoteState(),
     remoteActions: RemoteSettingsActions = RemoteSettingsActions(),
@@ -26,7 +28,7 @@ internal fun settingsSections(
 ): List<SettingsSection> = listOf(
     sourcesSection(state.sources, counts, actions),
     hiddenSection(hidden, hiddenActions),
-    homeScreenSection(state, actions.homeScreen, homeScreenRows),
+    homeScreenSection(state, actions.homeScreen, contents, contentsActions, homeScreenRows),
     remoteSection(remote, remoteActions),
     trackingSection(trackingContent),
     languageSection(state.language, actions),
@@ -52,7 +54,7 @@ private fun sourcesSection(rows: List<SourceRow>, counts: State<Map<String, Int>
 internal fun hiddenSection(state: HiddenAppsState, actions: HiddenAppsActions) = SettingsSection(
     id = "HIDDEN",
     title = R.string.settings_category_hidden,
-    available = state.rows.isNotEmpty() || state.contents.isNotEmpty(),
+    available = state.rows.isNotEmpty(),
     onEnter = actions.onEnter,
 ) { pane ->
     HiddenContent(
@@ -62,7 +64,6 @@ internal fun hiddenSection(state: HiddenAppsState, actions: HiddenAppsActions) =
         contentFocus = pane.contentFocus,
         onToggle = actions.onToggle,
         onUnhideAll = actions.onUnhideAll,
-        onRestore = actions.onRestore,
         onExpand = actions.onExpand,
         initialFocus = state.initialFocus,
         refocus = state.refocus,
@@ -70,15 +71,25 @@ internal fun hiddenSection(state: HiddenAppsState, actions: HiddenAppsActions) =
     )
 }
 
-private fun homeScreenSection(state: SettingsState, actions: HomeScreenActions, additionalRows: @Composable ColumnScope.(Boolean) -> Unit) = SettingsSection(
+private fun homeScreenSection(
+    state: SettingsState,
+    actions: HomeScreenActions,
+    contents: HiddenContentsState,
+    contentsActions: HiddenContentsActions,
+    additionalRows: @Composable ColumnScope.(Boolean) -> Unit,
+) = SettingsSection(
     id = "HOME_SCREEN",
     title = R.string.settings_category_home_screen,
+    onEnter = contentsActions.onEnter,
 ) { pane ->
     HomeScreenContent(
         visible = state.upNextVisible,
         position = state.upNextPosition,
         visualMotion = state.visualMotion,
         actions = actions,
+        contents = contents,
+        contentsActions = contentsActions,
+        listState = pane.listState,
         focusEnabled = pane.focusEnabled,
         contentFocus = pane.contentFocus,
         additionalRows = additionalRows,

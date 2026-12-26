@@ -70,7 +70,6 @@ internal class SettingsHarness(
     val prefs = LauncherPrefs(testDataStore(scope)) { now }
     val repo = AppCatalogRepository(InstalledAppsSource(context), prefs, dispatcher)
     val toggled = mutableListOf<String>()
-    val restored = mutableListOf<UpNextContentKey>()
     var unhideAllCalls = 0
     var backs = 0
     var open by mutableStateOf(false)
@@ -91,7 +90,9 @@ internal class SettingsHarness(
         )
     }
 
-    val hidden: HiddenAppsViewModel by lazy { stored(HiddenAppsViewModel(repo, context.packageManager, io)) }
+    val hidden: HiddenAppsViewModel by lazy { stored(HiddenAppsViewModel(repo)) }
+
+    val contents: HiddenContentsViewModel by lazy { stored(HiddenContentsViewModel(repo, context.packageManager, io)) }
 
     private fun <T : ViewModel> stored(model: T): T {
         store.put(model.javaClass.name, model)
@@ -161,16 +162,18 @@ internal class SettingsHarness(
         if (!open) return
         val state by viewModel.state.collectAsState()
         val hiddenState by hidden.state.collectAsState()
+        val contentsState by contents.state.collectAsState()
         val counts = viewModel.counts.collectAsState()
         val trackingState = tracking?.state?.collectAsState()
         MaterialTheme {
-            SettingsScreen(sections(state, hiddenState, counts, trackingState), onBack = { backs++; open = false })
+            SettingsScreen(sections(state, hiddenState, contentsState, counts, trackingState), onBack = { backs++; open = false })
         }
     }
 
     private fun sections(
         state: SettingsState = SettingsState(),
         hiddenState: HiddenAppsState = HiddenAppsState(),
+        contentsState: HiddenContentsState = HiddenContentsState(),
         counts: State<Map<String, Int>?> = mutableStateOf(null),
         trackingState: State<TrackingUiState>? = null,
     ) = settingsSections(
@@ -182,10 +185,11 @@ internal class SettingsHarness(
             onEnter = hidden::enter,
             onToggle = { toggled += it; hidden.toggle(it) },
             onUnhideAll = { unhideAllCalls++; hidden.unhideAll() },
-            onRestore = { restored += it; hidden.restore(it) },
             onExpand = hidden::expand,
             onFocused = hidden.actions.onFocused,
         ),
+        contents = contentsState,
+        contentsActions = contents.actions,
         homeScreenRows = { enabled ->
             if (launcherRow) LauncherSystemControls(LauncherSystemState(), LauncherSystemActions(), enabled)
         },

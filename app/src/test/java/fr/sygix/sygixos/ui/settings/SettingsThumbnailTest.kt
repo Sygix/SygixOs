@@ -108,7 +108,7 @@ class SettingsThumbnailTest {
         Coil.setImageLoader(ImageLoader.Builder(context).interceptorDispatcher(Dispatchers.Main.immediate).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build())
         val file = File.createTempFile("thumb", ".png", context.cacheDir)
         file.outputStream().use { Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val row = HiddenContentRow(UpNextContentKey(UpNextContentType.MOVIE, "Film"), "Film", emptyList(), file.toURI().toString(), 0)
+        val row = HiddenContentRow(UpNextContentKey(UpNextContentType.MOVIE, "Film"), "Film", emptyList(), file.toURI().toString())
         val placeholder = "hidden-content-thumbnail-${row.key.serialized}-placeholder"
         compose.setContent { HiddenContentLine(row, focusEnabled = true, focusRequester = remember { FocusRequester() }, onFocused = {}, onRestore = {}) }
         compose.onNodeWithTag(placeholder, useUnmergedTree = true).assertDoesNotExist()
