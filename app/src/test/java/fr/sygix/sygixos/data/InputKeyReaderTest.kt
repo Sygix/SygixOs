@@ -41,6 +41,16 @@ class InputKeyReaderTest {
         assertEquals(listOf("event0", "event1"), paths())
     }
 
+    @Test fun changeReportedAfterClosingOpensNothing() {
+        reader.open()
+        reader.await(-1)
+        val late = files.changed
+        reader.close()
+        late?.invoke()
+        reader.await(-1)
+        assertTrue(files.opened.isEmpty())
+    }
+
     @Test fun reconnectedRemoteIsReadAgainAsAnotherSource() {
         reader.open()
         reader.await(-1)
