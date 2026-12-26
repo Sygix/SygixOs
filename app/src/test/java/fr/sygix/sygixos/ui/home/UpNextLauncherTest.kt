@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.ui.home
 
+import fr.sygix.sygixos.coldStart
 import fr.sygix.sygixos.installLeanbackActivity
 
 import android.content.ActivityNotFoundException
@@ -83,6 +84,14 @@ class UpNextLauncherTest {
         assertEquals(2, started.size)
         assertEquals(source.packageName, started.last().component?.packageName)
         assertEquals(base.getString(R.string.upnext_open_fallback, source.label), ShadowToast.getTextOfLatestToast())
+    }
+    @Test fun `the messages are in the language of SygixOs, not in the one of the TV`() {
+        coldStart(tv = "en", language = "fr")
+        assertFalse(AppLauncher.open(context(SecurityException()), item))
+        assertEquals("Impossible d'ouvrir Movie", ShadowToast.getTextOfLatestToast())
+        fallback()
+        assertTrue(AppLauncher.openWith(context(ActivityNotFoundException()), item, source))
+        assertEquals("Contenu indisponible, ouverture de Source", ShadowToast.getTextOfLatestToast())
     }
     @Test fun `menu entry without intent launches the source app without toast`() {
         fallback()

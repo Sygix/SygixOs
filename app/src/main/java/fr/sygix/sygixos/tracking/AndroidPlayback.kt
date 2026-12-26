@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import fr.sygix.sygixos.data.AppCatalogRepository
+import fr.sygix.sygixos.data.inAppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -37,7 +38,7 @@ class AndroidPlaybackLauncher(private val context: Context) : PlaybackLauncher {
         }
         val intent = context.packageManager.run { getLeanbackLaunchIntentForPackage(app.packageName) ?: getLaunchIntentForPackage(app.packageName) }
         return if (intent != null && start(intent)) {
-            android.widget.Toast.makeText(context, context.getString(fr.sygix.sygixos.R.string.tracking_fallback_app), android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, context.inAppLanguage().getString(fr.sygix.sygixos.R.string.tracking_fallback_app), android.widget.Toast.LENGTH_LONG).show()
             PlaybackPrecision.APPLICATION
         } else null
     }

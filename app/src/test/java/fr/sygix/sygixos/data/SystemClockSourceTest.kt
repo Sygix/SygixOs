@@ -10,6 +10,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import fr.sygix.sygixos.coldStart
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.flow.first
@@ -65,6 +66,12 @@ class SystemClockSourceTest {
         val time = SystemClockSource(context) { evening }.time().first()
         assertTrue(time, time.startsWith("9:47"))
         assertFalse(time, time.contains("21"))
+    }
+
+    @Test
+    fun `without a setting the time follows the language of SygixOs`() {
+        coldStart(tv = "en-US", language = "fr")
+        assertEquals("21:47", SystemClockSource(context) { evening }.current())
     }
 
     @Test

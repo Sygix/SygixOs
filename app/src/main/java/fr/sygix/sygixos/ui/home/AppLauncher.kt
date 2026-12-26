@@ -13,6 +13,7 @@ import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.model.UpNextItem
 import fr.sygix.sygixos.model.UpNextSourceEntry
 import fr.sygix.sygixos.R
+import fr.sygix.sygixos.data.inAppLanguage
 import fr.sygix.sygixos.data.launchIntent
 
 object AppLauncher {
@@ -20,7 +21,7 @@ object AppLauncher {
     fun open(context: Context, app: TvApp) {
         val intent = context.packageManager.launchIntent(app.packageName)
         if (intent == null || !start(context, intent)) {
-            Toast.makeText(context, context.getString(R.string.upnext_open_error, app.label), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.inAppLanguage().getString(R.string.upnext_open_error, app.label), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -44,11 +45,11 @@ object AppLauncher {
         val fallback = context.packageManager.launchIntent(source.packageName)
         if (fallback != null && start(context, fallback)) {
             if (fromMenu && source.intentUri != null) {
-                Toast.makeText(context, context.getString(R.string.upnext_open_fallback, source.label), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.inAppLanguage().getString(R.string.upnext_open_fallback, source.label), Toast.LENGTH_SHORT).show()
             }
             return true
         }
-        Toast.makeText(context, context.getString(R.string.upnext_open_error, item.displayTitle), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.inAppLanguage().getString(R.string.upnext_open_error, item.displayTitle), Toast.LENGTH_SHORT).show()
         return false
     }
 

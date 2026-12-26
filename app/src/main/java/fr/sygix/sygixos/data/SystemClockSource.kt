@@ -27,7 +27,7 @@ class SystemClockSource(
     private val now: () -> Long = System::currentTimeMillis,
 ) : ClockSource {
 
-    override fun current(): String = DateFormat.getTimeFormat(context).format(Date(now()))
+    override fun current(): String = DateFormat.getTimeFormat(context.inAppLanguage()).format(Date(now()))
 
     override fun time(): Flow<String> = callbackFlow {
         val receiver = object : BroadcastReceiver() {
