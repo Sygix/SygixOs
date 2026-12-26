@@ -89,6 +89,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.sources.SourcesActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.SygixOs.Overlay" />
+
         <service
             android:name=".data.HomeAccessibilityService"
             android:exported="true"

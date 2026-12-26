@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_loading">"Wird geladen…"</string>
+    <string name="source_empty">"Keine Quelle gefunden"</string>
+    <string name="source_empty_detail">"Der Fernseher meldet SygixOs keinen Eingang."</string>
+    <string name="source_read_error">"Die Quellen konnten nicht gelesen werden."</string>
+    <string name="source_refused">"Dieser Fernseher kann diese Quelle nicht öffnen"</string>
+    <string name="source_refused_detail">"Wähle eine andere oder nutze das Menü des Fernsehers."</string>
+</resources>

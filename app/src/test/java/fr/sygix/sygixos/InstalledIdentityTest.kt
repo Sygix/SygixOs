@@ -72,7 +72,8 @@ class InstalledIdentityTest {
     fun `the home activity keeps the name Android stored as the default home`() {
         assertEquals(home, nameOf(MainActivity::class.java))
         assertEquals(home, SygixHomeComponent)
-        for (variant in listOf("main", "perf")) assertEquals(listOf(".ui.MainActivity"), declared(variant, "activity"))
+        assertEquals(listOf(".ui.MainActivity", ".ui.sources.SourcesActivity"), declared("main", "activity"))
+        assertEquals(listOf(".ui.MainActivity"), declared("perf", "activity"))
         val installed = context.packageManager.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(context.packageName), PackageManager.MATCH_DEFAULT_ONLY,
         ).map { ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToShortString() }

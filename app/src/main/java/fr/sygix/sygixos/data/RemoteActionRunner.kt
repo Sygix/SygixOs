@@ -70,10 +70,17 @@ class RemoteActionRunner(
         is RemoteAction.OpenScreen, RemoteAction.ResumeWatching, RemoteAction.DoNothing, RemoteAction.KeepOriginal -> true
     }
 
-    override suspend fun run(action: RemoteAction) {
+    suspend fun tryRun(action: RemoteAction): Boolean {
         val work = scope.async(io) { attempt { perform(action) }.getOrDefault(false) }
-        if (withTimeoutOrNull(LIMIT_MS) { work.await() } == true) return
-        work.cancel()
+        return try {
+            withTimeoutOrNull(LIMIT_MS) { work.await() } == true
+        } finally {
+            work.cancel()
+        }
+    }
+
+    override suspend fun run(action: RemoteAction) {
+        if (tryRun(action)) return
         val message = withContext(io) { context.getString(R.string.upnext_open_error, label(action)) }
         withContext(main) { showMessage(message) }
     }

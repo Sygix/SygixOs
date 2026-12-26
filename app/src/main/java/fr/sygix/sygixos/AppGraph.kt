@@ -80,6 +80,7 @@ import fr.sygix.sygixos.domain.TsuyuSupport
 import fr.sygix.sygixos.tracking.TrackingRuntime
 import fr.sygix.sygixos.ui.MainActivity
 import fr.sygix.sygixos.ui.RemoteMessages
+import fr.sygix.sygixos.ui.sources.SourcesActivity
 import java.io.IOException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -104,7 +105,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
         if (failure !is IOException && failure !is SQLException) throw failure
         Log.w("SygixOs", "cause=storage-failed", failure)
     })
-    val foregroundTracker = ForegroundTracker()
+    val foregroundTracker = ForegroundTracker(ignored = { it is SourcesActivity })
     val packageChanges = PackageChanges()
     val launcherIntents by lazy { LauncherSystemIntents { Intent(app, MainActivity::class.java) } }
 
@@ -112,7 +113,8 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     val tvIntents by lazy { TvIntents(app) }
     val tvSources by lazy { TvSources(app) { tvIntents.liveTv() != null } }
     val remoteActions by lazy {
-        RemoteActionRunner(app, launcherIntents, tvIntents, tvSources.state, sleepControl, scope, showMessage = { remoteMessages.showMessage(it) })
+        RemoteActionRunner(app, launcherIntents, tvIntents, tvSources.state, sleepControl, scope,
+            showMessage = { remoteMessages.showMessage(it) }, sourcePanel = { Intent(app, SourcesActivity::class.java) })
     }
 
     val launcherPrefs by lazy { LauncherPrefs(app) }

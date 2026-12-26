@@ -189,6 +189,18 @@ class RemoteActionRunnerTest {
     }
 
     @Test
+    fun `a try tells whether the TV accepted, without a message`() = runTest {
+        installApp("com.films", "Films")
+        val runner = runner()
+        assertTrue(runner.tryRun(RemoteAction.OpenApp("com.films")))
+        assertOpened("com.films", Intent.ACTION_MAIN)
+        assertFalse(runner.tryRun(RemoteAction.OpenInput(port1.id)))
+        refusal = SecurityException()
+        assertFalse(runner.tryRun(RemoteAction.OpenApp("com.films")))
+        assertEquals(emptyList<String>(), messages)
+    }
+
+    @Test
     fun `an opening that never answers is reported after three seconds`() = runTest {
         installApp("com.films", "Films")
         var stuck = true
