@@ -28,10 +28,7 @@ class RemoteKeysService @Keep constructor(private val context: Context) : IRemot
         val created = runCatching(::create).getOrNull() ?: return false
         listener.asBinder().linkToDeath({ exitProcess(0) }, 0)
         loop = created
-        thread(name = "remote-keys") {
-            runCatching { while (true) created.step() }
-            runCatching { listener.onUnavailable() }
-        }
+        thread(name = "remote-keys") { created.run(stopped = listener::onUnavailable) }
         return true
     }
 

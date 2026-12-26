@@ -17,6 +17,11 @@ class RemoteKeysLoop(private val reader: InputKeyReader, private val hold: Volum
         reader.wake()
     }
 
+    fun run(stopped: () -> Unit) {
+        runCatching { while (true) step() }
+        stopped()
+    }
+
     fun step() {
         if (filtering != reading) toggle()
         val timeout = hold.wakeAt?.let { (it - now()).coerceAtLeast(0).toInt() } ?: Forever
