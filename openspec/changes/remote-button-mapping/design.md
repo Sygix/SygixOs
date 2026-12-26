@@ -184,7 +184,7 @@ La catégorie est une section de réglages indépendante avec son propre ViewMod
 `DefaultLauncherController` gagne une opération « activer le service », sous le même verrou que les autres séquences : deux séquences partagent l'accès privilégié, que la première terminée referme. Elle enregistre `SetupStep.ACCESSIBILITY` si SygixOs a réellement modifié le réglage, et `SetupStep.REPAIR` si c'est par Tsuyu, sans quoi la réparation automatique ne le couvrirait pas. Elle est appelée :
 - par « Télécommande », Tsuyu étant « Actif » ; en échec, Accessibilité s'ouvre ;
 - par `disable()` après la vérification réussie, Tsuyu étant « Actif », sans passer par l'état d'erreur de la séquence ;
-- une fois au retour au premier plan, si l'accueil d'origine est désactivé, le service absent et Tsuyu « Actif ».
+- une fois au retour au premier plan, si SygixOs est l'écran d'accueil effectif, l'accueil d'origine désactivé, le service absent et Tsuyu « Actif » : avec un autre launcher choisi, Home doit continuer d'ouvrir celui-ci.
 
 Une valeur du fichier `launcher` retient que cette activation automatique a été tentée, et si elle a réussi. Elle empêche de réactiver un service que l'utilisateur a retiré, et dit à `restore()` de le retirer si aucune touche n'est réglée. Un service absent au retour au premier plan efface cette réussite : s'il est remis ensuite à la main, il appartient à l'utilisateur. Un service déjà posé par une version précédente puis retiré n'est pas réactivé. Le retrait est la première moitié de `rebindAccessibility()`, déjà admise par la liste fermée des commandes.
 
