@@ -164,7 +164,7 @@ internal fun HiddenContent(
     onRestore: (UpNextContentKey) -> Unit = {},
     onExpand: (HiddenGroup) -> Unit = {},
     initialFocus: String? = null,
-    refocus: HiddenRefocus? = null,
+    refocus: PaneRefocus? = null,
     onFocused: (String) -> Unit = {},
 ) {
     if (entries.isEmpty()) {

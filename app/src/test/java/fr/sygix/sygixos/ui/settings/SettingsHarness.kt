@@ -184,7 +184,7 @@ internal class SettingsHarness(
             onUnhideAll = { unhideAllCalls++; hidden.unhideAll() },
             onRestore = { restored += it; hidden.restore(it) },
             onExpand = hidden::expand,
-            onFocused = hidden::onFocused,
+            onFocused = hidden.actions.onFocused,
         ),
         homeScreenRows = { enabled ->
             if (launcherRow) LauncherSystemControls(LauncherSystemState(), LauncherSystemActions(), enabled)

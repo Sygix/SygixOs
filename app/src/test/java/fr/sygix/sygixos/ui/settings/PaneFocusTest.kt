@@ -9,8 +9,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class RemoteFocusTest {
-    private val focus = RemoteFocus()
+class PaneFocusTest {
+    private val focus = PaneFocus()
 
     private fun follow(vararg order: String, visit: Long = 1, returned: Long = 0, free: Boolean = true) =
         focus.follow(order.toList(), visit, returned, free)?.key
@@ -56,5 +56,13 @@ class RemoteFocusTest {
         follow("setup")
         focus.onFocused("setup")
         assertEquals("add", follow("add", "a", returned = 1))
+    }
+
+    @Test
+    fun `a line outside the followed ones keeps the focus when they change`() {
+        follow("add", "a", "b")
+        focus.onFocused("a")
+        focus.onFocused("elsewhere")
+        assertNull(follow("add", "b"))
     }
 }

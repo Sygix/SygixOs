@@ -79,7 +79,7 @@ class RemoteViewModel(
     private val visit = MutableStateFlow(0L)
     private val open = MutableStateFlow<Open?>(null)
     private val failedWrite = MutableStateFlow<Write?>(null)
-    private val focus = RemoteFocus()
+    private val focus = PaneFocus()
     private var capturing: Job? = null
 
     private val access = combine(signals.system, signals.helper, signals.gamepads, activation) { system, helper, gamepads, activation ->

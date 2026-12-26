@@ -7,21 +7,21 @@ package fr.sygix.sygixos.ui.settings
 
 import fr.sygix.sygixos.domain.HiddenPaneLayout
 
-data class RemoteRefocus(val key: String, val request: Long)
+data class PaneRefocus(val key: String, val request: Long)
 
-class RemoteFocus {
+class PaneFocus {
     private var focused: String? = null
     private var focusedIndex = 0
     private var asked: String? = null
     private var shownOrder = emptyList<String>()
     private var shownVisit = -1L
     private var shownReturn: Long? = null
-    private var current: RemoteRefocus? = null
+    private var current: PaneRefocus? = null
     private var requests = 0L
 
     fun onFocused(key: String) {
-        focused = key
-        focusedIndex = shownOrder.indexOf(key).coerceAtLeast(0)
+        focusedIndex = shownOrder.indexOf(key)
+        focused = key.takeIf { focusedIndex >= 0 }
         asked = null
     }
 
@@ -32,14 +32,14 @@ class RemoteFocus {
         asked = null
     }
 
-    fun follow(order: List<String>, visit: Long, returned: Long, free: Boolean): RemoteRefocus? {
+    fun follow(order: List<String>, visit: Long, returned: Long = 0, free: Boolean = true): PaneRefocus? {
         if (shownReturn != null && shownReturn != returned) asked = order.firstOrNull()
         shownReturn = returned
         val target = if (visit == shownVisit) target(order, free) else null
         if (target != null) {
             focused = target
             focusedIndex = order.indexOf(target)
-            current = RemoteRefocus(target, ++requests)
+            current = PaneRefocus(target, ++requests)
         } else if (visit != shownVisit) {
             current = null
         }

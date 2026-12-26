@@ -80,13 +80,11 @@ internal fun buildHiddenEntries(apps: List<HiddenRow>, contents: List<HiddenCont
     }
 }
 
-data class HiddenRefocus(val key: String, val request: Long)
-
 data class HiddenAppsState(
     val rows: List<HiddenRow> = emptyList(),
     val contents: List<HiddenContentRow> = emptyList(),
     val expanded: Set<HiddenGroup> = emptySet(),
-    val refocus: HiddenRefocus? = null,
+    val refocus: PaneRefocus? = null,
 ) {
     val entries: List<HiddenEntry> by lazy { buildHiddenEntries(rows, contents, expanded) }
 
@@ -118,12 +116,7 @@ class HiddenAppsViewModel(
     private val expanded = MutableStateFlow<Set<HiddenGroup>>(emptySet())
     private val visit = MutableStateFlow(0L)
 
-    private var focused: String? = null
-    private var focusedIndex = 0
-    private var shownOrder: List<String>? = null
-    private var shownVisit = -1L
-    private var refocus: HiddenRefocus? = null
-    private var refocusRequests = 0L
+    private val focus = PaneFocus()
 
     private val rows: Flow<List<HiddenRow>> = combine(library, order) { current, order ->
         val byPackage = current?.apps.orEmpty().associateBy { it.packageName }
@@ -148,7 +141,8 @@ class HiddenAppsViewModel(
     }.flowOn(io)
 
     val state: StateFlow<HiddenAppsState> = combine(rows, contents, expanded, visit) { rows, contents, expanded, visit ->
-        withRefocus(HiddenAppsState(rows, contents, expanded), visit)
+        val shown = HiddenAppsState(rows, contents, expanded)
+        shown.copy(refocus = focus.follow(shown.focusOrder, visit))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HiddenAppsState())
 
     val actions = HiddenAppsActions(
@@ -157,7 +151,7 @@ class HiddenAppsViewModel(
         onUnhideAll = ::unhideAll,
         onRestore = ::restore,
         onExpand = ::expand,
-        onFocused = ::onFocused,
+        onFocused = focus::onFocused,
     )
 
     init {
@@ -168,20 +162,14 @@ class HiddenAppsViewModel(
     }
 
     fun enter() {
+        focus.clear()
         expanded.value = emptySet()
         refreshRows()
-        focused = null
-        focusedIndex = 0
         visit.update { it + 1 }
     }
 
     fun refreshRows() {
         order.value = library.value?.let(::snapshot)
-    }
-
-    fun onFocused(key: String) {
-        focused = key
-        focusedIndex = shownOrder.orEmpty().indexOf(key).coerceAtLeast(0)
     }
 
     fun expand(group: HiddenGroup) {
@@ -207,18 +195,6 @@ class HiddenAppsViewModel(
     private fun snapshot(library: Library): List<String> =
         SettingsOrdering.hidden(library.apps.filter { it.packageName in library.hiddenDates }, library.hiddenDates)
             .map { it.packageName }
-
-    private fun withRefocus(state: HiddenAppsState, visit: Long): HiddenAppsState {
-        val order = state.focusOrder
-        if (visit != shownVisit) {
-            shownVisit = visit
-            refocus = null
-        } else if (order != shownOrder) {
-            refocus = HiddenPaneLayout.refocus(order, focused, focusedIndex)?.let { HiddenRefocus(it, ++refocusRequests) }
-        }
-        shownOrder = order
-        return state.copy(refocus = refocus)
-    }
 
     private data class Library(val apps: List<TvApp>, val hiddenDates: Map<String, Long?>)
 }

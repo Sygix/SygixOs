@@ -80,7 +80,7 @@ class HiddenGroupsViewModelTest {
         assertEquals(before.keys().filter { it != "contents-title" }, before.focusOrder)
         assertEquals("app:com.a", before.initialFocus)
         assertNull(before.refocus)
-        vm.onFocused("content:${second.serialized}")
+        vm.actions.onFocused("content:${second.serialized}")
         vm.restore(second)
         val after = vm.state.await { it.contents.size == 1 && it.rows.size == 1 }
         assertEquals("content:${first.serialized}", after.refocus?.key)

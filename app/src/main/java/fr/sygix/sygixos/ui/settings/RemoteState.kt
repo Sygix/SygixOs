@@ -158,7 +158,7 @@ sealed interface RemotePanel {
 data class RemoteState(
     val items: List<RemoteItem> = RemoteKeysPane().items(writeFailed = false),
     val panel: RemotePanel? = null,
-    val refocus: RemoteRefocus? = null,
+    val refocus: PaneRefocus? = null,
     val covered: Boolean = false,
 ) {
     val focusOrder: List<String> by lazy { items.filter { it.focusable }.map { it.key } }

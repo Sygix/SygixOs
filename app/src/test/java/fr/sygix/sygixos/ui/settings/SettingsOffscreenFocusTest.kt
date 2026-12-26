@@ -38,7 +38,7 @@ class SettingsOffscreenFocusTest {
 
     @Test fun hiddenRefocusRevealsAnUncomposedTargetBeforeRequestingFocus() {
         val entries = (0 until 100).map { HiddenEntry.App(HiddenRow(TvApp("com.fixture.app$it", "Application $it"), true, null)) }
-        val request = mutableStateOf<HiddenRefocus?>(null)
+        val request = mutableStateOf<PaneRefocus?>(null)
         compose.setContent {
             WithTestArtwork {
                 MaterialTheme {
@@ -51,7 +51,7 @@ class SettingsOffscreenFocusTest {
         }
         compose.onNodeWithTag("hidden-row-com.fixture.app0").assertIsDisplayed()
         compose.onNodeWithTag("hidden-row-com.fixture.app99").assertDoesNotExist()
-        compose.runOnIdle { request.value = HiddenRefocus(entries.last().key, 1) }
+        compose.runOnIdle { request.value = PaneRefocus(entries.last().key, 1) }
         compose.waitForIdle()
         compose.onNodeWithTag("hidden-row-com.fixture.app99").assertIsDisplayed().assertIsFocused()
     }
