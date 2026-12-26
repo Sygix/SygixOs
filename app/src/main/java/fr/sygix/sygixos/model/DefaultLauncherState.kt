@@ -62,6 +62,7 @@ data class DefaultLauncherState(
     val route: SetupRoute = SetupRoute.ADB,
     val plan: List<SetupPhase> = emptyList(),
     val fromPanel: Boolean = false,
+    val tsuyuOnly: Boolean = false,
     val replacing: Boolean = false,
     val tsuyu: TsuyuProbe = TsuyuProbe(),
     val tsuyuRelease: TsuyuRelease? = null,
@@ -81,6 +82,11 @@ data class DefaultLauncherState(
     }
 
     val tsuyuAvailable: Boolean get() = tsuyuState != TsuyuState.HIDDEN && tsuyuState != TsuyuState.UNAVAILABLE_TV
+
+    val tsuyuSettled: Boolean get() = tsuyuOnly && (tsuyuState == TsuyuState.ACTIVE || unreachable)
+
+    val settingUpTsuyu: Boolean get() = tsuyuOnly && !tsuyuSettled &&
+        (screen == SetupScreen.DEBUG || screen == SetupScreen.TSUYU_INSTALL || screen == SetupScreen.TSUYU_START || screen == SetupScreen.TSUYU_AUTHORIZE)
 
     private val unreachable: Boolean get() = access == AdbAccessState.UNREACHABLE || portUnreachable
 

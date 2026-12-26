@@ -15,6 +15,7 @@ import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -34,6 +35,7 @@ class LauncherSystemViewModel(
     private val defaultLauncher: DefaultLauncherController,
 ) : ViewModel() {
     private val controller = LauncherSystemController(store, gateway, viewModelScope)
+    private var opening: Job? = null
     val state: StateFlow<LauncherSystemState> =
         combine(controller.state, defaultLauncher.state) { manual, automatic ->
             manual.copy(defaultLauncher = automatic.copy(bootEnabled = manual.bootEnabled))
@@ -43,6 +45,7 @@ class LauncherSystemViewModel(
             defaultLauncher.onResume()
             viewModelScope.launch { defaultLauncher.state.first { it.snapshot != null || it.readFailed }; defaultLauncher.openPanel(); controller.openGuide() }
         },
+        setUpTsuyu = ::setUpTsuyu,
         focusReturned = controller::focusReturned,
         setup = ::setup,
         requestPending = { controller.state.value.request == it },
@@ -55,6 +58,9 @@ class LauncherSystemViewModel(
         }
         viewModelScope.launch {
             controller.state.map { it.guide }.distinctUntilChanged().collect { if (it == GuideOrigin.AUTOMATIC) defaultLauncher.openChoice() }
+        }
+        viewModelScope.launch {
+            state.map { it.guideShown && it.defaultLauncher.tsuyuSettled }.distinctUntilChanged().collect { if (it) closeGuide() }
         }
         viewModelScope.launch {
             state.map(::symptoms).distinctUntilChanged().collect(defaultLauncher::repair)
@@ -72,7 +78,7 @@ class LauncherSystemViewModel(
             SetupAction.AUTO -> automatic.automatic()
             SetupAction.AUTO_TSUYU -> automatic.automaticWithTsuyu()
             SetupAction.TSUYU_INSTALL -> automatic.installTsuyu()
-            SetupAction.TSUYU_SKIP -> automatic.withoutTsuyu()
+            SetupAction.TSUYU_SKIP -> if (state.value.defaultLauncher.tsuyuOnly) closeGuide() else automatic.withoutTsuyu()
             SetupAction.TSUYU_OPEN -> automatic.openTsuyu()
             SetupAction.TSUYU_AUTHORIZE -> automatic.authorizeTsuyu()
             SetupAction.TSUYU_LINE -> automatic.tsuyuLine()
@@ -87,8 +93,8 @@ class LauncherSystemViewModel(
             SetupAction.RESTORE -> automatic.restore()
             SetupAction.DETAILS -> automatic.details()
             SetupAction.RETRY -> automatic.retry()
-            SetupAction.BACK -> if (!automatic.back()) { automatic.onPanelClosed(); controller.closeGuide() }
-            SetupAction.CLOSE -> { automatic.onPanelClosed(); controller.closeGuide() }
+            SetupAction.BACK -> if (!automatic.back()) closeGuide()
+            SetupAction.CLOSE -> closeGuide()
             SetupAction.HOME_KEY -> controller.activate(fr.sygix.sygixos.model.GuideStep.ACCESSIBILITY)
             SetupAction.BOOT -> controller.activate(fr.sygix.sygixos.model.GuideStep.BOOT)
             SetupAction.OVERLAY -> controller.activate(fr.sygix.sygixos.model.GuideStep.OVERLAY)
@@ -96,15 +102,25 @@ class LauncherSystemViewModel(
         }
     }
 
+    private fun setUpTsuyu() {
+        defaultLauncher.setUpTsuyu()
+        opening?.cancel()
+        opening = viewModelScope.launch {
+            if (defaultLauncher.state.first { it.settingUpTsuyu || it.tsuyuSettled }.settingUpTsuyu) controller.openGuide()
+        }
+    }
+
+    private fun closeGuide() { defaultLauncher.onPanelClosed(); controller.closeGuide() }
+
     fun onResume() { controller.onResume(); defaultLauncher.onResume(); defaultLauncher.repair(symptoms(state.value)) }
 
     fun onStartupFinished() = controller.onStartupFinished()
 
     fun onPermissionFinished() = controller.onPermissionFinished()
 
-    fun onHome() { defaultLauncher.onPanelClosed(); controller.onHome() }
+    fun onHome() { opening?.cancel(); defaultLauncher.onPanelClosed(); controller.onHome() }
 
-    fun onRequest(action: RemoteAction) { defaultLauncher.onPanelClosed(); controller.onRequest(action) }
+    fun onRequest(action: RemoteAction) { opening?.cancel(); defaultLauncher.onPanelClosed(); controller.onRequest(action) }
 
     fun onLeft() = controller.cancelRequest()
 

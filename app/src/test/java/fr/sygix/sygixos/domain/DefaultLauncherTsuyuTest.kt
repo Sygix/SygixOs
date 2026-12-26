@@ -188,6 +188,49 @@ class DefaultLauncherTsuyuTest {
         assertEquals(left, f.controller.state.value)
     }
 
+    @Test fun tsuyuAloneIsSetUpWithoutConfiguringTheHomeScreen() = runTest {
+        val f = Fixture(backgroundScope).apply { debug = true; release = null }
+        runCurrent()
+        val s = { f.controller.state.value }
+        f.controller.setUpTsuyu(); runCurrent()
+        assertEquals(SetupScreen.TSUYU_INSTALL, s().screen)
+        assertNull(s().counter)
+        f.controller.installTsuyu(); runCurrent()
+        assertEquals(SetupScreen.TSUYU_START, s().screen)
+        f.probe = f.probe.copy(binder = true, apiVersion = 13)
+        f.controller.onResume(); runCurrent()
+        assertEquals(SetupScreen.TSUYU_AUTHORIZE, s().screen)
+        assertTrue(s().settingUpTsuyu)
+        f.controller.authorizeTsuyu(); runCurrent()
+        assertTrue(s().tsuyuSettled)
+        assertFalse(s().busy)
+        assertTrue(f.calls.none { it == "connect" || it == "home" })
+        f.controller.openPanel(); runCurrent()
+        assertFalse(s().tsuyuOnly)
+        assertEquals(SetupScreen.PANEL, s().screen)
+    }
+
+    @Test fun leavingTheSetupOfTsuyuAloneDoesNotOpenThePanel() = runTest {
+        val f = Fixture(backgroundScope).apply { debug = true; probe = TsuyuProbe(installed = true) }
+        runCurrent()
+        f.controller.setUpTsuyu(); runCurrent()
+        assertEquals(SetupScreen.TSUYU_START, f.controller.state.value.screen)
+        assertFalse(f.controller.back())
+        f.probe = active
+        f.controller.onResume(); runCurrent()
+        assertTrue(f.controller.state.value.tsuyuSettled)
+        assertTrue(f.calls.none { it == "connect" })
+    }
+
+    @Test fun aTvWithoutTheNetworkPortEndsTheSetupOfTsuyuAlone() = runTest {
+        val f = Fixture(backgroundScope).apply { debug = true; port = false }
+        runCurrent()
+        f.controller.setUpTsuyu(); runCurrent()
+        assertEquals(TsuyuState.UNAVAILABLE_TV, f.controller.state.value.tsuyuState)
+        assertTrue(f.controller.state.value.tsuyuSettled)
+        assertFalse(f.controller.state.value.settingUpTsuyu)
+    }
+
     @Test fun aPortAnswerDuringARestorationIsIgnored() = runTest {
         for (reachable in listOf(true, false)) {
             val f = Fixture(backgroundScope).apply { debug = true; adbAuthorized = true }

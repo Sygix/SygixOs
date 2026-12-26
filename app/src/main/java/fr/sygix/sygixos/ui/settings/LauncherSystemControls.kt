@@ -43,6 +43,7 @@ import fr.sygix.sygixos.model.LauncherSystemState
 
 class LauncherSystemActions(
     val openGuide: () -> Unit = {},
+    val setUpTsuyu: () -> Unit = {},
     val focusReturned: () -> Unit = {},
     val setup: (fr.sygix.sygixos.ui.home.SetupAction) -> Unit = {},
     val requestPending: (LauncherRequest) -> Boolean = { true },
