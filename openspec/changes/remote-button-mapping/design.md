@@ -181,7 +181,7 @@ Les nouveaux écrans sont d'abord dessinés dans la maquette Penpot, avec les co
 La catégorie est une section de réglages indépendante avec son propre ViewModel (`RemoteViewModel`). Lignes, panneaux et dialogues réutilisent les composants communs issus du groupe 4 de `code-refactor` ; cette partie ne commence qu'après lui.
 
 ### 12. Activation du service
-`DefaultLauncherController` gagne une opération « activer le service », sous le même verrou que les autres séquences : deux séquences partagent l'accès privilégié, que la première terminée referme. Elle enregistre `SetupStep.ACCESSIBILITY` si SygixOs a réellement modifié le réglage, et `SetupStep.REPAIR` si c'est par Tsuyu, sans quoi la réparation automatique ne le couvrirait pas. Elle est appelée :
+`DefaultLauncherController` gagne une opération « activer le service », sous le même verrou que les autres séquences : deux séquences partagent l'accès privilégié, que la première terminée referme. Elle enregistre `SetupStep.ACCESSIBILITY` si SygixOs a réellement modifié le réglage, et une étape à part, `SetupStep.SERVICE_REPAIR`, si c'est par Tsuyu : la réparation automatique couvre alors ce service, sans changer les lignes « avec Tsuyu » et « sans Tsuyu », et l'étape disparaît avec lui. Elle est appelée :
 - par « Télécommande », Tsuyu étant « Actif » ; en échec, Accessibilité s'ouvre ;
 - par `disable()` après la vérification réussie, Tsuyu étant « Actif », sans passer par l'état d'erreur de la séquence ;
 - une fois au retour au premier plan, si SygixOs est l'écran d'accueil effectif, l'accueil d'origine désactivé, le service absent et Tsuyu « Actif » : avec un autre launcher choisi, Home doit continuer d'ouvrir celui-ci.
