@@ -28,6 +28,7 @@ Music: **“Electric Dreams” by Scott Buckley**, released under [CC BY 4.0](ht
 - **Clock and settings capsule**: time and settings gear in a small glass capsule at the top right of the hero.
 - **Settings**: choose source apps, hide and restore apps, manage removed content, show and place À suivre, turn off the slow zoom of the hero and Top Shelf visuals (“Mouvement des visuels”) for a still home screen on modest TVs, choose the interface language, version and licenses, check for updates.
 - **System launcher**: guided setup to make SygixOs your home screen, automatic or by permissions, with restore before uninstall.
+- **Remote buttons**: give a button of the remote another job, in every app: open an app or a SygixOs screen, use a TV function such as the source, sleep or mute, resume playback, or do nothing. See [Remote buttons](#remote-buttons).
 - **Self-update**: daily background check, signaled by a blue dot; nothing downloads without your consent.
 - **Never a black screen**: falls back to nature clips, then a settling gradient.
 - **Five languages**: English, French, German, Italian and Spanish. SygixOs follows the TV's language by default (English when it isn't translated), and Settings › Language sets another one for SygixOs only.
@@ -47,11 +48,11 @@ Music: **“Electric Dreams” by Scott Buckley**, released under [CC BY 4.0](ht
 - **System launcher setup** — guided setup to make SygixOs your home screen, automatic or by permissions
 - **Simplified home setup** — [Tsuyu](https://github.com/Sygix/Tsuyu)-based automatic setup and repair for non-technical users
 - **BetaSeries tracking** — optional device association, shared watchlist and player choice, watched actions and manual completion confirmation
+- **Remote button remapping** — another action for the buttons of the remote, in every app, with Tsuyu
 
 ### Coming next
 
 - **Search**
-- **Remote button remapping**
 
 Detailed requirements for each feature live in [`openspec/specs/`](openspec/specs), and ongoing changes in [`openspec/changes/`](openspec/changes). Follow-ups deferred after v0.0.1, not specified yet, are tracked in [`openspec/backlog.md`](openspec/backlog.md). Specs are written in French; the interface is available in English, French, German, Italian and Spanish.
 
@@ -110,6 +111,15 @@ Remote control (D-pad) only, three tiers: hero → dock (pinned apps, at the bot
   - pin to or unpin from the dock;
   - "Move" to reorder the grid with the arrows (OK confirms, Back cancels);
   - "Hide".
+
+## Remote buttons
+
+Settings › Remote control lists the buttons that already have another job, and "Add a button" adds one: press it on the remote, then choose its action. Everything else keeps its original function. A button does its action when you release it; holding it does nothing more.
+
+- **Tsuyu is required.** When an app handles buttons, Android turns a held volume press into a single step. A small helper started through [Tsuyu](https://github.com/Sygix/Tsuyu) keeps held volume scrolling as before, and looks at Volume + and − only. Without Tsuyu, the buttons keep their original function.
+- **Buttons that cannot change.** The arrows, OK, Back and Home always keep their role in SygixOs. The TV keeps volume, power and the assistant for itself, and some others depending on the brand: SygixOs says so when you press them. Buttons that reach the TV through HDMI, from the remote of another device, cannot change either.
+- **Next to another button app.** Both work together. Set each button in one of the two apps only, otherwise it does both actions.
+- **Privacy.** Button presses are neither recorded nor sent.
 
 ## How the hero works
 
