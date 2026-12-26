@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.data
 
+import android.os.SystemClock
 import fr.sygix.sygixos.domain.RemoteKeysState
 import fr.sygix.sygixos.domain.TsuyuMinimumApi
 import kotlinx.coroutines.CoroutineDispatcher
@@ -16,16 +17,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class RemoteKeysLink(
     private val api: ShizukuApi,
-    confined: CoroutineDispatcher = Dispatchers.Main.immediate,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
+    confined: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    private val now: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private class Session {
         var binding: AutoCloseable? = null
         var remote: RemoteKeysRemote? = null
+        var connectedAt: Long? = null
     }
 
     private val scope = CoroutineScope(SupervisorJob() + confined)
@@ -79,24 +80,20 @@ class RemoteKeysLink(
         }
     }
 
-    private suspend fun attach(current: Session, remote: RemoteKeysRemote) {
+    private fun attach(current: Session, remote: RemoteKeysRemote) {
         if (session !== current) return
-        val started = withContext(io) { runCatching { remote.start { confine { unavailable(current) } } } }
-        when {
-            session !== current -> return
-            started.isFailure -> lost(current)
-            started.getOrThrow() -> {
-                current.remote = remote
-                sendFiltering(remote)
-                mutableState.value = RemoteKeysState.CONNECTED
-            }
-            else -> unavailable(current)
-        }
+        val started = runCatching { remote.start { confine { unavailable(current) } } }.getOrElse { return lost(current) }
+        if (!started) return unavailable(current)
+        current.remote = remote
+        current.connectedAt = now()
+        sendFiltering(remote)
+        mutableState.value = RemoteKeysState.CONNECTED
     }
 
     private fun lost(current: Session) {
         if (session !== current) return
         drop()
+        if (current.connectedAt?.let { now() - it >= StableMs } == true) failures = 0
         val wait = RetryMs shl failures.coerceAtMost(MaximumShift)
         failures++
         retry = scope.launch { delay(wait); connect() }
@@ -126,12 +123,13 @@ class RemoteKeysLink(
         runCatching { remote.setFiltering(filtering) }
     }
 
-    private fun confine(block: suspend () -> Unit) {
+    private fun confine(block: () -> Unit) {
         scope.launch { block() }
     }
 
     private companion object {
         const val RetryMs = 1_000L
+        const val StableMs = 60_000L
         const val MaximumShift = 8
     }
 }
