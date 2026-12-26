@@ -5,11 +5,20 @@
 
 package fr.sygix.sygixos.ui.settings
 
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import androidx.test.core.app.ApplicationProvider
 import fr.sygix.sygixos.MainDispatcherRule
 import fr.sygix.sygixos.await
 import fr.sygix.sygixos.domain.HiddenGroup
 import fr.sygix.sygixos.domain.HiddenPaneLayout
 import fr.sygix.sygixos.model.UpNextContentType
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -20,7 +29,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class HiddenGroupsViewModelTest {
     @get:Rule
@@ -95,5 +106,40 @@ class HiddenGroupsViewModelTest {
         assertEquals(4, HiddenPaneLayout.shown(4, expanded = true))
         assertEquals(null, HiddenPaneLayout.refocus(listOf("a"), null, 0))
         assertEquals("b", HiddenPaneLayout.refocus(listOf("a", "b"), "gone", 5))
+    }
+
+    @Test
+    fun `the names of the apps of a removed title are read away from the main thread`() = runTest(mainDispatcher.dispatcher) {
+        val background = HeldDispatcher()
+        val harness = SettingsHarness(track = mainDispatcher::track, io = background)
+        val films = harness.packageOf("Films")
+        shadowOf(ApplicationProvider.getApplicationContext<Context>().packageManager).installPackage(
+            PackageInfo().apply {
+                packageName = films
+                applicationInfo = ApplicationInfo().apply { packageName = films; nonLocalizedLabel = "Films" }
+            },
+        )
+        harness.removeContent("Premier", UpNextContentType.MOVIE, films)
+        val vm = harness.hidden
+        runCurrent()
+        assertTrue(vm.state.value.contents.isEmpty())
+        background.release()
+        runCurrent()
+        assertEquals(listOf("Films"), vm.state.value.contents.single().apps)
+        harness.clear()
+    }
+
+    private class HeldDispatcher : CoroutineDispatcher() {
+        private val held = ArrayDeque<Runnable>()
+        private var holding = true
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (holding) held.addLast(block) else block.run()
+        }
+
+        fun release() {
+            holding = false
+            while (held.isNotEmpty()) held.removeFirst().run()
+        }
     }
 }

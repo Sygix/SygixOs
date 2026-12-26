@@ -89,7 +89,7 @@ internal class SettingsHarness(
         )
     }
 
-    val hidden: HiddenAppsViewModel by lazy { stored(HiddenAppsViewModel(repo, context.packageManager)) }
+    val hidden: HiddenAppsViewModel by lazy { stored(HiddenAppsViewModel(repo, context.packageManager, io)) }
 
     private fun <T : ViewModel> stored(model: T): T {
         store.put(model.javaClass.name, model)

@@ -15,6 +15,8 @@ import fr.sygix.sygixos.domain.HiddenPaneLayout
 import fr.sygix.sygixos.domain.SettingsOrdering
 import fr.sygix.sygixos.domain.UpNextContentKey
 import fr.sygix.sygixos.model.TvApp
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -104,6 +107,7 @@ class HiddenAppsActions(
 class HiddenAppsViewModel(
     private val apps: AppCatalogRepository,
     private val pm: PackageManager,
+    io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     private val library: StateFlow<Library?> = combine(apps.allApps, apps.hiddenWithDates) { installed, dates ->
@@ -141,7 +145,7 @@ class HiddenAppsViewModel(
                 sourcePackage = content.packages.firstOrNull(),
             )
         }
-    }
+    }.flowOn(io)
 
     val state: StateFlow<HiddenAppsState> = combine(rows, contents, expanded, visit) { rows, contents, expanded, visit ->
         withRefocus(HiddenAppsState(rows, contents, expanded), visit)
