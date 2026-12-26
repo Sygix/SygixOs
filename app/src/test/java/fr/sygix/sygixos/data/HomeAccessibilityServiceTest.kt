@@ -20,7 +20,6 @@ import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.TextView
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.TestSygixOsApp
-import fr.sygix.sygixos.await
 import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.domain.RemoteDecision
 import fr.sygix.sygixos.domain.RemoteKey
@@ -36,6 +35,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -193,8 +193,8 @@ class HomeAccessibilityServiceTest {
         bind()
         assertEquals(listOf(false, false), answers(KeyEvent.KEYCODE_DPAD_DOWN))
         app.graph.remoteButtonStore.choose(key, RemoteAction.DoNothing)
-        app.graph.remoteButtons.state.await { it?.decisions?.get(key) == RemoteDecision.Run(RemoteAction.DoNothing) }
-        app.graph.remoteKeysLink.state.await { it == RemoteKeysState.CONNECTED }
+        app.graph.remoteButtons.state.first { it?.decisions?.get(key) == RemoteDecision.Run(RemoteAction.DoNothing) }
+        app.graph.remoteKeysLink.state.first { it == RemoteKeysState.CONNECTED }
 
         assertEquals(listOf(true, true), answers(KeyEvent.KEYCODE_SETTINGS))
         assertEquals(listOf(true, true), answers(KeyEvent.KEYCODE_HOME))
@@ -213,9 +213,9 @@ class HomeAccessibilityServiceTest {
         app.shizukuApi = FakeShizukuApi()
         app.home = HomeScreenSnapshot(effective = true)
         bind()
-        system.filtering.await { !it }
+        system.filtering.first { !it }
         app.graph.remoteButtonStore.choose(key, RemoteAction.DoNothing)
-        system.filtering.await { it }
+        system.filtering.first { it }
         assertEquals(listOf(true, true), answers(KeyEvent.KEYCODE_SETTINGS))
         assertEquals(setOf(app.graph.keyThread.looper.thread), system.callers)
     }
