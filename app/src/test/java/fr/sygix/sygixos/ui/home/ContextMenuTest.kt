@@ -33,13 +33,16 @@ class ContextMenuTest : RemoteKeys {
 
     private val toggled = mutableListOf<String>()
 
-    private fun openMenuOnGridTile(dock: List<fr.sygix.sygixos.model.TvApp> = emptyList()) {
+    private val uninstalled = mutableListOf<String>()
+
+    private fun openMenuOnGridTile(dock: List<fr.sygix.sygixos.model.TvApp> = emptyList(), system: Boolean = false) {
         compose.setContent {
             TestHome(
-                catalog = catalogOf(dock = dock, grid = listOf(app("com.a", "Alpha"), app("com.b", "Beta"))),
+                catalog = catalogOf(dock = dock, grid = listOf(app("com.a", "Alpha"), app("com.b", "Beta").copy(system = system))),
                 hero = heroStateOf(items = emptyList()),
                 initialZone = Zone.GRID,
                 onTogglePin = { toggled += it.packageName },
+                onUninstall = { uninstalled += it.packageName },
             )
         }
         compose.waitForIdle()
@@ -61,7 +64,7 @@ class ContextMenuTest : RemoteKeys {
     fun `actions are listed vertically and down walks them in order without wrapping`() {
         openMenuOnGridTile()
         compose.onNodeWithTag("menu-action-pin").assertIsFocused()
-        val order = listOf("menu-action-pin", "menu-action-move", "menu-action-hide")
+        val order = listOf("menu-action-pin", "menu-action-move", "menu-action-hide", "menu-action-uninstall")
         order.zipWithNext().forEach { (above, below) ->
             assertTrue(top(below) > top(above))
             assertEquals(left(above), left(below), 0.5f)
@@ -70,16 +73,15 @@ class ContextMenuTest : RemoteKeys {
             press(Key.DirectionDown)
             compose.onNodeWithTag(tag).assertIsFocused()
         }
-        press(Key.DirectionDown)
-        compose.onNodeWithTag("menu-action-hide").assertIsFocused()
-        press(Key.DirectionLeft)
-        compose.onNodeWithTag("menu-action-hide").assertIsFocused()
-        press(Key.DirectionRight)
-        compose.onNodeWithTag("menu-action-hide").assertIsFocused()
-        repeat(3) { press(Key.DirectionUp) }
+        listOf(Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight).forEach { key ->
+            press(key)
+            compose.onNodeWithTag("menu-action-uninstall").assertIsFocused().assertIsEnabled()
+        }
+        repeat(4) { press(Key.DirectionUp) }
         compose.onNodeWithTag("menu-action-pin").assertIsFocused()
         compose.onNodeWithTag("menu-action-close").assertDoesNotExist()
-        compose.onNodeWithTag("menu-dock-full").assertDoesNotExist()
+        compose.onNodeWithTag("menu-dock-full", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("menu-uninstall-system", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -99,6 +101,17 @@ class ContextMenuTest : RemoteKeys {
         compose.onNodeWithTag("menu-dock-full", useUnmergedTree = true).assertDoesNotExist()
         press(Key.Enter)
         assertEquals(listOf("com.b"), toggled)
+    }
+
+    @Test
+    fun `uninstalling a system app is greyed with its reason and does nothing`() {
+        openMenuOnGridTile(system = true)
+        repeat(4) { press(Key.DirectionDown) }
+        compose.onNodeWithTag("menu-action-uninstall").assertIsFocused().assertIsNotEnabled()
+        compose.onNodeWithTag("menu-uninstall-system", useUnmergedTree = true).assertIsDisplayed()
+        press(Key.Enter)
+        compose.onNodeWithTag("menu-action-uninstall").assertIsFocused()
+        assertEquals(emptyList<String>(), uninstalled)
     }
 
     @Test

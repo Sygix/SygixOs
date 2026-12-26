@@ -78,6 +78,7 @@ internal fun TestHome(
     initialZone: Zone = Zone.HERO,
     onTogglePin: (TvApp) -> Unit = {},
     onHide: (TvApp) -> Unit = {},
+    onUninstall: (TvApp) -> Unit = {},
     settings: SettingsState = SettingsState(),
     hidden: HiddenAppsState = HiddenAppsState(),
     glassBlur: Boolean = false,
@@ -115,6 +116,7 @@ internal fun TestHome(
                 initialZone = initialZone,
                 glassBlur = glassBlur,
                 onHideApp = onHide,
+                onUninstallApp = onUninstall,
                 settings = { modifier, onBack ->
                     SettingsScreen(
                         settingsSections(

@@ -79,6 +79,7 @@ import fr.sygix.sygixos.domain.StartupSession
 import fr.sygix.sygixos.domain.TsuyuPackage
 import fr.sygix.sygixos.domain.TsuyuSupport
 import fr.sygix.sygixos.tracking.TrackingRuntime
+import fr.sygix.sygixos.ui.AppUninstaller
 import fr.sygix.sygixos.ui.MainActivity
 import fr.sygix.sygixos.ui.RemoteMessages
 import fr.sygix.sygixos.ui.sources.SourcesActivity
@@ -121,6 +122,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
 
     val launcherPrefs by lazy { LauncherPrefs(app) }
     val appCatalogRepository by lazy { AppCatalogRepository(InstalledAppsSource(app), launcherPrefs, changes = packageChanges.events) }
+    val appUninstaller by lazy { AppUninstaller(scope, appCatalogRepository::refreshApp) }
     val appArtwork by lazy {
         val tile = Dimens.gridTileWidthPx(app.resources.configuration.screenWidthDp, app.resources.displayMetrics.density)
         AppArtworkSource(app.packageManager, bounds = ImageBounds.tile(tile))

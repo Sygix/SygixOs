@@ -22,6 +22,7 @@ import fr.sygix.sygixos.data.dataStore
 import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.domain.SygixScreen
+import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.ui.home.HomeViewModel
 import fr.sygix.sygixos.ui.home.LauncherSystemViewModel
 import kotlinx.coroutines.Dispatchers
@@ -128,6 +129,23 @@ class MainActivityLauncherTest {
         assertEquals(0L, launcher.state.value.homeRequest)
         controller.deliverInFront(homeIntent)
         assertEquals(1L, launcher.state.value.homeRequest)
+    }
+
+    @Test
+    fun `home during an uninstall request only comes back, the next one goes to the hero`() {
+        val controller = launch()
+        val launcher = launcherOf(controller)
+        launcher.onStartupFinished()
+        val deliveries = listOf<(Intent) -> Unit>({ controller.deliverInFront(it) }, { controller.deliverFromBackground(it) })
+        val homes = listOf(homeIntent, intents.home(wasForeground = true))
+        var handled = 0L
+        for (deliver in deliveries) for (home in homes) {
+            app.graph.appUninstaller.request(controller.get(), TvApp("com.video", "Video"))
+            deliver(home)
+            assertEquals(handled, launcher.state.value.homeRequest)
+            controller.deliverInFront(home)
+            assertEquals(++handled, launcher.state.value.homeRequest)
+        }
     }
 
     @Test

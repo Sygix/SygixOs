@@ -51,14 +51,17 @@ class AddAppsTextsTest : RemoteKeys {
         val panel = mutableStateOf(AddAppsState())
         compose.setContent {
             SygixOsTheme {
-                TestHome(Catalog(emptyList(), listOf(phoneApp("Added")), listOf(tvApp("Hidden"), phoneApp("Phone"))), heroStateOf(emptyList()), initialZone = Zone.GRID, addApps = panel.value)
+                TestHome(Catalog(emptyList(), listOf(phoneApp("Added"), tvApp("System").copy(system = true)), listOf(tvApp("Hidden"), phoneApp("Phone"))), heroStateOf(emptyList()), initialZone = Zone.GRID, addApps = panel.value)
             }
         }
         compose.assertNoTextIsCut("tile")
-        compose.hold("app-tile-com.added")
-        compose.onNodeWithTag("menu-action-remove").assertExists()
-        compose.assertNoTextIsCut("menu")
-        press(Key.Back)
+        for ((app, text) in listOf("added" to "menu-action-remove", "system" to "menu-uninstall-system")) {
+            compose.hold("app-tile-com.$app")
+            compose.onNodeWithTag(text, useUnmergedTree = true).assertExists()
+            compose.assertNoTextIsCut("menu, $app")
+            press(Key.Back)
+            press(Key.DirectionRight)
+        }
         for (failed in listOf(false, true)) {
             compose.runOnIdle { panel.value = AddAppsState(open = true, failed = failed) }
             compose.waitForIdle()

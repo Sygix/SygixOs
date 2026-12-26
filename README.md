@@ -110,7 +110,8 @@ Remote control (D-pad) only, three tiers: hero → dock (pinned apps, at the bot
 - **Long press OK** on a tile opens a dark menu (Up / Down to choose, Back to close):
   - pin to or unpin from the dock;
   - "Move" to reorder the grid with the arrows (OK confirms, Back cancels);
-  - "Hide", or "Remove from grid" for an app that is not made for TV.
+  - "Hide", or "Remove from grid" for an app that is not made for TV;
+  - "Uninstall", which Android asks you to confirm. It is greyed out for the apps that came with the TV.
 - **"Add an app"**, the tile after the last app, lists the installed apps missing from the grid: hidden ones and those not made for TV. OK adds one, Back closes the list. The tile is only there while an app can be added.
 
 ## Remote buttons

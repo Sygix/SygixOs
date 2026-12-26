@@ -53,7 +53,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             SygixOsTheme {
                 FastNavigationHost {
-                    HomeScreen(viewModel, glassBlur = glassBlur, launcher = launcher)
+                    HomeScreen(
+                        viewModel,
+                        glassBlur = glassBlur,
+                        launcher = launcher,
+                        onUninstall = { app.graph.appUninstaller.request(this, it) },
+                    )
                 }
             }
         }
@@ -66,6 +71,7 @@ class MainActivity : ComponentActivity() {
         shownSinceStop = true
         launcher.onResume()
         viewModel.onForeground()
+        app.graph.appUninstaller.onReturn()
     }
 
     override fun onPause() {
@@ -85,7 +91,8 @@ class MainActivity : ComponentActivity() {
         if (app.graph.launcherIntents.isBoot(intent)) launcher.onBootObserved()
         app.graph.launcherIntents.takeRequest(intent)?.let(launcher::onRequest)
         val homeKey = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
-        if ((homeKey && shownSinceStop) || app.graph.launcherIntents.isForegroundHome(intent)) launcher.onHome()
+        val fromForeground = (homeKey && shownSinceStop) || app.graph.launcherIntents.isForegroundHome(intent)
+        if (fromForeground && !app.graph.appUninstaller.inProgress) launcher.onHome()
     }
 
     private fun requestTvListingsPermissionIfNeeded() {

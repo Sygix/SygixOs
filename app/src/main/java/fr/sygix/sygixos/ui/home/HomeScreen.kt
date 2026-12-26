@@ -145,7 +145,7 @@ import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.LauncherSystemControls
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: LauncherSystemViewModel? = null) {
+fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: LauncherSystemViewModel? = null, onUninstall: (TvApp) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val startup by viewModel.startup.collectAsStateWithLifecycle()
     val launcherState = launcher?.state?.collectAsStateWithLifecycle()?.value ?: LauncherSystemState()
@@ -199,6 +199,7 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
                 onMoveInGrid = viewModel::moveInGrid,
                 onRestoreOrder = viewModel::setGridOrder,
                 onHideApp = viewModel::hideApp,
+                onUninstallApp = onUninstall,
                 settings = { modifier, onBack ->
                     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
                     val hiddenAppsState by hiddenAppsViewModel.state.collectAsStateWithLifecycle()
@@ -405,6 +406,7 @@ internal fun LauncherHome(
     onMoveInGrid: (TvApp, Int) -> Unit = { _, _ -> },
     onRestoreOrder: (List<String>) -> Unit = {},
     onHideApp: (TvApp) -> Unit = {},
+    onUninstallApp: (TvApp) -> Unit = {},
     settings: @Composable (modifier: Modifier, onBack: () -> Unit) -> Unit = { _, _ -> },
     onSettingsOpened: () -> Unit = {},
     initialZone: Zone = Zone.HERO,
@@ -775,6 +777,7 @@ internal fun LauncherHome(
                 pinState = AppCatalog.pinState(catalog.dock, app.packageName),
                 onTogglePin = { onTogglePin(app); menuApp = null },
                 onHide = { onHideApp(app); menuApp = null },
+                onUninstall = { onUninstallApp(app); menuApp = null },
                 onMove = if (zone == Zone.GRID) {
                     {
                         orderBeforeMove = catalog.grid.map { it.packageName }

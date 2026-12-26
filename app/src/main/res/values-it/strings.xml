@@ -167,6 +167,9 @@
     <string name="menu_unpin">Rimuovi dal Dock</string>
     <string name="menu_move">Sposta</string>
     <string name="menu_hide">Nascondi</string>
+    <string name="menu_uninstall">Disinstalla</string>
+    <string name="menu_uninstall_system">App di sistema</string>
+    <string name="uninstall_error">Impossibile disinstallare %1$s</string>
     <string name="move_hint">Frecce: sposta  ·  OK: conferma  ·  Indietro: annulla</string>
     <string name="sources_program_none">Nessun programma pubblicato</string>
     <plurals name="sources_program_count">

@@ -55,6 +55,7 @@ internal fun AppContextMenu(
     pinState: PinState,
     onTogglePin: () -> Unit,
     onHide: () -> Unit,
+    onUninstall: () -> Unit,
     modifier: Modifier = Modifier,
     onMove: (() -> Unit)? = null,
 ) {
@@ -66,10 +67,17 @@ internal fun AppContextMenu(
             text = stringResource(if (pinState == PinState.PINNED) R.string.menu_unpin else R.string.menu_pin),
             action = "pin", onClick = onTogglePin, focusRequester = firstFocus,
             unavailable = if (pinState == PinState.DOCK_FULL) stringResource(R.string.menu_dock_full, AppCatalog.MAX_DOCK) else null,
+            unavailableTag = "menu-dock-full",
         )
         if (onMove != null) MenuAction(text = stringResource(R.string.menu_move), action = "move", onClick = onMove)
         if (app.forTv) MenuAction(text = stringResource(R.string.menu_hide), action = "hide", onClick = onHide)
         else MenuAction(text = stringResource(R.string.menu_remove), action = "remove", onClick = onHide)
+        MenuAction(
+            text = stringResource(R.string.menu_uninstall),
+            action = "uninstall", onClick = onUninstall,
+            unavailable = if (app.system) stringResource(R.string.menu_uninstall_system) else null,
+            unavailableTag = "menu-uninstall-system",
+        )
     }
 }
 
@@ -105,6 +113,7 @@ private fun MenuAction(
     onClick: () -> Unit,
     focusRequester: FocusRequester? = null,
     unavailable: String? = null,
+    unavailableTag: String = "",
 ) {
     var focused by remember { mutableStateOf(false) }
     val colors = rememberPillPaint(focused)
@@ -133,7 +142,7 @@ private fun MenuAction(
                 style = TextStyles.RowSecondary,
                 color = colors.secondary,
                 maxLines = 1,
-                modifier = Modifier.testTag("menu-dock-full"),
+                modifier = Modifier.testTag(unavailableTag),
             )
         }
     }
