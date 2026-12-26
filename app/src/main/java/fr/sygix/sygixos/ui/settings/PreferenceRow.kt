@@ -48,6 +48,7 @@ internal fun PreferenceRow(
     detail: String? = null,
     dimmed: Boolean = false,
     onFocused: (Boolean) -> Unit = {},
+    onLongClick: (() -> Unit)? = null,
     leading: @Composable () -> Unit = {},
     trailing: @Composable (PillPaint) -> Unit,
 ) {
@@ -57,7 +58,7 @@ internal fun PreferenceRow(
         modifier
             .fillMaxWidth()
             .tvFocusable(focusRequester = focusRequester, enabled = enabled, onFocused = { focused = it; onFocused(it) })
-            .tvClickable(onClick = onClick)
+            .tvClickable(onClick, onLongClick)
             .focusPill(colors, RowShape)
             .heightIn(min = RowHeight)
             .padding(horizontal = RowPadding, vertical = RowVerticalPadding),

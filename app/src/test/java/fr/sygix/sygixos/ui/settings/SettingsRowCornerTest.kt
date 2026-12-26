@@ -37,7 +37,7 @@ class SettingsRowCornerTest {
         compose.setContent {
             WithTestArtwork {
                 CompositionLocalProvider(LocalAppIcons provides AppIconCache { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }) {
-                    AppLine(AppsEntry.App(app, inGrid = true), enabled = false, FocusRequester(), onFocused = {}, onSwitch = {})
+                    AppLine(AppsEntry.App(app, inGrid = true), enabled = false, FocusRequester(), onFocused = {}, onSwitch = {}, onMenu = {})
                 }
             }
         }

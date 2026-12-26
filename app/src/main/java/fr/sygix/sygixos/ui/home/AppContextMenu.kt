@@ -58,11 +58,22 @@ internal fun AppContextMenu(
     onUninstall: () -> Unit,
     modifier: Modifier = Modifier,
     onMove: (() -> Unit)? = null,
+) = MenuPanel(modifier.testTag("app-menu")) { AppMenu(app, pinState, onTogglePin, onHide, onUninstall, onMove) }
+
+@Composable
+internal fun AppMenu(
+    app: TvApp,
+    pinState: PinState,
+    onTogglePin: () -> Unit,
+    onHide: () -> Unit,
+    onUninstall: () -> Unit,
+    onMove: (() -> Unit)? = null,
+    inGrid: Boolean = true,
 ) {
     val firstFocus = remember { FocusRequester() }
     InitialFocus(firstFocus, app.packageName)
-    MenuPanel(modifier.testTag("app-menu")) {
-        MenuHeader(app)
+    MenuHeader(app)
+    if (inGrid) {
         MenuAction(
             text = stringResource(if (pinState == PinState.PINNED) R.string.menu_unpin else R.string.menu_pin),
             action = "pin", onClick = onTogglePin, focusRequester = firstFocus,
@@ -72,13 +83,13 @@ internal fun AppContextMenu(
         if (onMove != null) MenuAction(text = stringResource(R.string.menu_move), action = "move", onClick = onMove)
         if (app.forTv) MenuAction(text = stringResource(R.string.menu_hide), action = "hide", onClick = onHide)
         else MenuAction(text = stringResource(R.string.menu_remove), action = "remove", onClick = onHide)
-        MenuAction(
-            text = stringResource(R.string.menu_uninstall),
-            action = "uninstall", onClick = onUninstall,
-            unavailable = if (app.system) stringResource(R.string.menu_uninstall_system) else null,
-            unavailableTag = "menu-uninstall-system",
-        )
     }
+    MenuAction(
+        text = stringResource(R.string.menu_uninstall),
+        action = "uninstall", onClick = onUninstall, focusRequester = firstFocus.takeUnless { inGrid },
+        unavailable = if (app.system) stringResource(R.string.menu_uninstall_system) else null,
+        unavailableTag = "menu-uninstall-system",
+    )
 }
 
 @Composable

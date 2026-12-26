@@ -28,7 +28,9 @@ import fr.sygix.sygixos.inlineDataStore
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.ui.apps.AddAppsViewModel
+import fr.sygix.sygixos.ui.settings.AppsViewModel
 import java.io.IOException
+import java.util.Locale
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +48,7 @@ internal fun tvApp(name: String) = TvApp("com.${name.lowercase()}", name)
 internal class AddAppsHarness(vararg apps: TvApp) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val changes = MutableSharedFlow<PackageChange>()
-    private val installed = FakeInstalledApps(*apps)
+    val installed = FakeInstalledApps(*apps)
     private val stored = inlineDataStore()
     private val models = ViewModelStore()
     private var writes = CompletableDeferred(Unit)
@@ -63,6 +65,8 @@ internal class AddAppsHarness(vararg apps: TvApp) {
         changes,
     )
     val addApps = AddAppsViewModel(repo::addToGrid).also { models.put("add-apps", it) }
+    private val settingsApps = AppsViewModel(repo, { Locale.FRENCH }, {}).also { models.put("settings-apps", it) }
+    var onUninstall: (TvApp) -> Unit = {}
     var upNext by mutableStateOf<UpNextState?>(null)
     var homePresses by mutableIntStateOf(0)
 
@@ -92,6 +96,12 @@ internal class AddAppsHarness(vararg apps: TvApp) {
 
     fun hide(name: String) = runBlocking { repo.removeFromGrid("com.${name.lowercase()}") }
 
+    fun move(name: String, delta: Int) = runBlocking { repo.moveInGrid("com.${name.lowercase()}", delta) }
+
+    fun pin(name: String) = runBlocking { repo.togglePin("com.${name.lowercase()}") }
+
+    fun dock(): List<String> = runBlocking { repo.catalog.first().dock.map { it.label } }
+
     fun grid(): List<String> = runBlocking { repo.catalog.first().grid.map { it.label } }
 
     fun clear() {
@@ -103,6 +113,7 @@ internal class AddAppsHarness(vararg apps: TvApp) {
     fun Home(zone: Zone = Zone.GRID) {
         val catalog = repo.catalog.collectAsState(null).value ?: return
         val addApps by this.addApps.state.collectAsState()
+        val settingsApps by this.settingsApps.state.collectAsState()
         TestHome(
             catalog = catalog,
             hero = heroStateOf(emptyList()),
@@ -113,6 +124,9 @@ internal class AddAppsHarness(vararg apps: TvApp) {
             upNext = upNext,
             addApps = addApps,
             addAppsActions = this.addApps.actions,
+            apps = settingsApps,
+            appsActions = this.settingsApps.actions,
+            onUninstall = { onUninstall(it) },
         )
     }
 }

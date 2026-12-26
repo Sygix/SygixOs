@@ -77,8 +77,11 @@ data class AppsState(
     val unhideAll: Boolean = false,
     val expanded: Boolean = false,
     val noApp: Boolean = false,
+    val dock: List<TvApp> = emptyList(),
 ) {
     val available: Boolean get() = searchable || addable || hidden.isNotEmpty() || grid.isNotEmpty()
+
+    fun line(packageName: String): AppsEntry.App? = (hidden + grid).firstOrNull { it.app.packageName == packageName }
 
     fun entries(query: String): List<AppsEntry> = buildList {
         if (searchable) add(AppsEntry.Search)
@@ -109,6 +112,7 @@ class AppsActions(
     val onSwitch: (String) -> Unit = {},
     val onUnhideAll: () -> Unit = {},
     val onExpand: () -> Unit = {},
+    val onTogglePin: (String) -> Unit = {},
 )
 
 class AppsViewModel(
@@ -128,6 +132,7 @@ class AppsViewModel(
         onSwitch = ::switch,
         onUnhideAll = ::unhideAll,
         onExpand = ::expand,
+        onTogglePin = { packageName -> save { apps.togglePin(packageName) } },
     )
 
     init {
@@ -160,6 +165,7 @@ class AppsViewModel(
             unhideAll = visit.hidden.size > 1,
             expanded = visit.expanded,
             noApp = library.lines.isEmpty(),
+            dock = library.catalog.dock,
         )
     }
 

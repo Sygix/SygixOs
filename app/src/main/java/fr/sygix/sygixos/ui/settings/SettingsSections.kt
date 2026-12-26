@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.focus.FocusRequester
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.domain.LanguageState
+import fr.sygix.sygixos.model.TvApp
+import fr.sygix.sygixos.ui.apps.AddAppsState
 
 internal fun settingsSections(
     state: SettingsState = SettingsState(),
@@ -19,7 +21,9 @@ internal fun settingsSections(
     actions: SettingsActions = SettingsActions(),
     apps: AppsState = AppsState(),
     appsActions: AppsActions = AppsActions(),
+    addApps: AddAppsState = AddAppsState(),
     onAddApps: () -> Unit = {},
+    onUninstallApp: (TvApp) -> Unit = {},
     contents: HiddenContentsState = HiddenContentsState(),
     contentsActions: HiddenContentsActions = HiddenContentsActions(),
     homeScreenRows: @Composable ColumnScope.(Boolean) -> Unit = {},
@@ -28,7 +32,7 @@ internal fun settingsSections(
     trackingContent: @Composable (Boolean, FocusRequester) -> Unit = { _, _ -> },
 ): List<SettingsSection> = listOf(
     sourcesSection(state.sources, counts, actions),
-    appsSection(apps, appsActions, onAddApps),
+    appsSection(apps, appsActions, addApps, onAddApps, onUninstallApp),
     homeScreenSection(state, actions.homeScreen, contents, contentsActions, homeScreenRows),
     remoteSection(remote, remoteActions),
     trackingSection(trackingContent),
@@ -52,13 +56,13 @@ private fun sourcesSection(rows: List<SourceRow>, counts: State<Map<String, Int>
     )
 }
 
-private fun appsSection(state: AppsState, actions: AppsActions, onAdd: () -> Unit) = SettingsSection(
+private fun appsSection(state: AppsState, actions: AppsActions, adding: AddAppsState, onAdd: () -> Unit, onUninstall: (TvApp) -> Unit) = SettingsSection(
     id = "APPS",
     title = R.string.settings_category_apps,
     available = state.available,
     onEnter = actions.onEnter,
 ) { pane ->
-    AppsContent(state, actions, pane, onAdd)
+    AppsContent(state, actions, pane, adding, onAdd, onUninstall)
 }
 
 private fun homeScreenSection(

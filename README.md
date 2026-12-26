@@ -113,6 +113,7 @@ Remote control (D-pad) only, three tiers: hero → dock (pinned apps, at the bot
   - "Hide", or "Remove from grid" for an app that is not made for TV;
   - "Uninstall", which Android asks you to confirm. It is greyed out for the apps that came with the TV.
 - **"Add an app"**, the tile after the last app, lists the installed apps missing from the grid: hidden ones and those not made for TV. OK adds one, Back closes the list. The tile is only there while an app can be added.
+- **Settings › Apps** lists the hidden apps and those of the grid, with "Add an app" above them. OK hides an app or shows it again, and a long press opens the same menu as on its tile, without "Move".
 
 ## Finding an app
 
