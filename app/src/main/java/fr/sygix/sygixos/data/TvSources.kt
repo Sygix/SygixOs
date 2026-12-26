@@ -6,11 +6,13 @@
 package fr.sygix.sygixos.data
 
 import android.content.Context
+import android.content.res.Resources
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import fr.sygix.sygixos.R
 import fr.sygix.sygixos.domain.TvInput
 import fr.sygix.sygixos.domain.TvSource
 import fr.sygix.sygixos.domain.tvSources
@@ -26,6 +28,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+
+fun TvSource.label(resources: Resources): String =
+    name ?: resources.getString(if (hdmi) R.string.tv_source_hdmi else R.string.tv_source_other, rank)
 
 sealed interface TvSourcesState {
     data object Loading : TvSourcesState

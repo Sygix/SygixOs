@@ -16,6 +16,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.media.AudioManager
 import android.media.tv.TvContract
+import android.media.tv.TvInputService
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
@@ -28,6 +29,8 @@ import fr.sygix.sygixos.domain.TvFunction
 import fr.sygix.sygixos.domain.TvInput
 import fr.sygix.sygixos.domain.tvSources
 import fr.sygix.sygixos.ui.MainActivity
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +58,7 @@ import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowAudioManager
 import org.robolectric.shadows.ShadowToast
+import org.w3c.dom.Element
 
 @Implements(AudioManager::class)
 class VolumeAudioManager : ShadowAudioManager() {
@@ -386,6 +390,27 @@ class RemoteActionRunnerTest {
         shadowOf(service).setSystemActions(listOf(AccessibilityAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, null)))
         sleep.connect(service)
         assertEquals(setOf(use(TvFunction.SLEEP)), seen())
+    }
+
+    @Test
+    fun `the manifest makes visible every app an action opens and the services that name the inputs`() {
+        val queries = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml")).getElementsByTagName("queries").item(0) as Element
+        fun Element.values(tag: String, attribute: String) = getElementsByTagName(tag).let { found -> List(found.length) { (found.item(it) as Element).getAttribute(attribute) } }
+        val actions = queries.values("action", "android:name")
+        val expected = listOf(Settings.ACTION_SETTINGS, VIEW_INPUTS, Intent.ACTION_VOICE_COMMAND, Intent.ACTION_ASSIST, TvInputService.SERVICE_INTERFACE)
+        assertEquals(emptyList<String>(), expected - actions.toSet())
+        val types = listOf(TvContract.Programs.CONTENT_TYPE, TvContract.Channels.CONTENT_TYPE, CHANNEL)
+        assertEquals(emptyList<String>(), types - queries.values("data", "android:mimeType").toSet())
+    }
+
+    @Test
+    fun `an input is never named by its id in a message`() = runTest {
+        val runner = runner()
+        runner.run(RemoteAction.OpenInput(port1.id))
+        assertRefused("Choix de la source")
+        sources.value = ready(port1.copy(name = null))
+        runner.run(RemoteAction.OpenInput(port1.id))
+        assertRefused("HDMI 1")
     }
 
     private companion object {

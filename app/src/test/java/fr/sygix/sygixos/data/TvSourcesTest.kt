@@ -6,6 +6,7 @@
 package fr.sygix.sygixos.data
 
 import android.content.Context
+import android.content.res.Configuration
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 import android.net.Uri
@@ -15,6 +16,7 @@ import fr.sygix.sygixos.domain.TvInput
 import fr.sygix.sygixos.domain.tvSources
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.cancelAndJoin
@@ -162,6 +164,15 @@ class TvSourcesTest {
         watching.cancelAndJoin()
         runCurrent()
         assertEquals(0, service.callbacks)
+    }
+
+    @Test
+    fun `an unnamed input is labelled in the language of the interface, never with its id`() {
+        val sources = tvSources(listOf(hdmi1.copy(name = null), hdmi2, TvInput("tv/.Av/HW3", hdmi = false)))
+        fun labels(language: String) = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale(language)) })
+            .let { localized -> sources.map { it.label(localized.resources) } }
+        assertEquals(listOf("HDMI 1", "HDMI 2", "Source 1"), labels("fr"))
+        assertEquals(listOf("HDMI 1", "HDMI 2", "Quelle 1"), labels("de"))
     }
 
     @Test

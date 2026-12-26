@@ -35,6 +35,7 @@
         <intent><action android:name="android.settings.HOME_SETTINGS" /></intent>
         <intent><action android:name="android.settings.SETTINGS" /></intent>
         <intent><action android:name="com.android.tv.action.VIEW_INPUTS" /></intent>
+        <intent><action android:name="android.media.tv.TvInputService" /></intent>
         <intent><action android:name="android.intent.action.VOICE_COMMAND" /></intent>
         <intent><action android:name="android.intent.action.ASSIST" /></intent>
         <intent>
