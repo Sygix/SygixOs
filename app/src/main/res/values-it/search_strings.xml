@@ -2,4 +2,7 @@
 <resources>
     <string name="search_apps">"Cerca un'app"</string>
     <string name="search_apps_none">"Nessuna app corrisponde a «%1$s»"</string>
+    <string name="search_help_write_close">"OK: scrivi · Indietro: chiudi"</string>
+    <string name="search_help_write_clear">"OK: scrivi · Indietro: cancella la ricerca"</string>
+    <string name="search_help_add_clear">"OK: aggiungi · Indietro: cancella la ricerca"</string>
 </resources>

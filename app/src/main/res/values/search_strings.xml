@@ -2,4 +2,7 @@
 <resources>
     <string name="search_apps">"Search apps"</string>
     <string name="search_apps_none">"No app matches “%1$s”"</string>
+    <string name="search_help_write_close">"OK: type · Back: close"</string>
+    <string name="search_help_write_clear">"OK: type · Back: clear the search"</string>
+    <string name="search_help_add_clear">"OK: add · Back: clear the search"</string>
 </resources>

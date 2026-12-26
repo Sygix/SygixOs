@@ -5,18 +5,18 @@
 
 package fr.sygix.sygixos.ui.apps
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,8 +36,12 @@ import fr.sygix.sygixos.core.designsystem.FocusText
 import fr.sygix.sygixos.core.designsystem.PanelFooter
 import fr.sygix.sygixos.core.designsystem.PanelHeader
 import fr.sygix.sygixos.core.designsystem.PanelMessage
+import fr.sygix.sygixos.core.designsystem.SearchField
+import fr.sygix.sygixos.core.designsystem.SearchNoResult
+import fr.sygix.sygixos.core.designsystem.SearchState
 import fr.sygix.sygixos.core.designsystem.TextStyles
 import fr.sygix.sygixos.core.designsystem.TvDialog
+import fr.sygix.sygixos.domain.AppSearch
 import fr.sygix.sygixos.domain.alphabetical
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.ui.home.TileFocus
@@ -51,7 +55,6 @@ internal fun AddAppsPanel(
     failed: Boolean,
     onAdd: (String) -> Unit,
     onClose: () -> Unit,
-    search: @Composable ColumnScope.() -> Unit = {},
 ) {
     if (addable.isEmpty()) {
         LaunchedEffect(Unit) { onClose() }
@@ -59,29 +62,45 @@ internal fun AddAppsPanel(
     }
     val locale = LocalConfiguration.current.locales[0]
     val apps = remember(addable, locale) { addable.sortedWith(compareBy(alphabetical(locale)) { it.label }) }
-    TvDialog("add-app-panel", onClose, Dimens.OnboardingWidth, Dimens.OnboardingCorner) {
+    val searchable = remember { addable.size >= AppSearch.MIN_APPS }
+    val search = remember { SearchState() }
+    var onField by remember { mutableStateOf(false) }
+    val found = remember(apps, search.text) { AppSearch(search.text).let { wanted -> apps.filter { wanted.matches(it.label) } } }
+    TvDialog("add-app-panel", { if (!search.onBack()) onClose() }, Dimens.OnboardingWidth, Dimens.OnboardingCorner) {
         PanelHeader("add-app", stringResource(R.string.add_app_title), stringResource(R.string.add_app_description))
-        search()
-        AppsToAdd(apps, failed, onAdd)
-        PanelFooter("add-app", stringResource(R.string.add_app_help), hintTag = "add-app-help")
+        if (searchable) SearchField(search, stringResource(R.string.search_apps), onFocused = { onField = it })
+        AppsToAdd(found, failed, onAdd, search, onField, if (searchable) Modifier.height(ListHeight) else Modifier.heightIn(max = ListHeight))
+        PanelFooter("add-app", stringResource(help(onField, search.text.isNotEmpty())), hintTag = "add-app-help")
     }
 }
 
+@StringRes
+private fun help(onField: Boolean, searched: Boolean): Int = when {
+    onField -> if (searched) R.string.search_help_write_clear else R.string.search_help_write_close
+    else -> if (searched) R.string.search_help_add_clear else R.string.add_app_help
+}
+
 @Composable
-private fun AppsToAdd(apps: List<TvApp>, failed: Boolean, onAdd: (String) -> Unit) {
+private fun AppsToAdd(apps: List<TvApp>, failed: Boolean, onAdd: (String) -> Unit, search: SearchState, onField: Boolean, modifier: Modifier) {
     val order = remember(apps) { apps.map { it.packageName } }
     val focus = remember { TileFocus() }
-    val list = rememberLazyListState()
+    val list = remember(search.text) { LazyListState() }
+    val kept = remember(order, failed) { onField }
     val target = remember(order, failed) { Snapshot.withoutReadObservation { focus.entry(order) } }
     LaunchedEffect(order, failed) {
-        if (target == null) return@LaunchedEffect
+        if (kept) return@LaunchedEffect
+        if (target == null) {
+            search.requestFocus()
+            return@LaunchedEffect
+        }
         focus.onFocused(target, order.indexOf(target))
         focus.focus(target)
         withFrameNanos { }
         focus.reveal(target) { list.showWhole(order.indexOf(target)) }
     }
-    Column(Modifier.heightIn(max = ListHeight), verticalArrangement = Arrangement.spacedBy(Dimens.DropdownOptionGap)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.DropdownOptionGap)) {
         if (failed) PanelMessage(stringResource(R.string.remote_error_write), stringResource(R.string.add_app_error_detail), "add-app-write-error", error = true)
+        if (apps.isEmpty()) SearchNoResult(stringResource(R.string.search_apps_none, search.text))
         LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth(), list, verticalArrangement = Arrangement.spacedBy(Dimens.DropdownOptionGap)) {
             itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
                 AppToAdd(app, focus.bind(app.packageName), { focus.onFocused(app.packageName, index) }) { onAdd(app.packageName) }

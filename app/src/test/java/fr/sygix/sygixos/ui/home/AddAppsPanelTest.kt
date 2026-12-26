@@ -11,8 +11,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.requestFocus
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.model.TvApp
@@ -294,6 +299,148 @@ class AddAppsPanelTest : RemoteKeys {
         }
     }
 
+    @Test
+    fun `the search field comes with eight apps and stays until the panel closes`() {
+        open(tvApp("Alpha"), *apps(7))
+        focusedRow("App10")
+        press(Key.DirectionUp)
+        focusedRow("App10")
+        change { install(phoneApp("App17")) }
+        absent(FIELD)
+        press(Key.Back)
+        press(Key.DirectionCenter)
+        focusedRow("App10")
+        node(FIELD).assertExists()
+        change { uninstall("App17") }
+        node(FIELD).assertExists()
+        focusedRow("App10")
+    }
+
+    @Test
+    fun `arrows go between the search field and the first row, with a text or not`() {
+        open(tvApp("Alpha"), *apps(8))
+        for (typed in listOf("", "app")) {
+            if (typed.isEmpty()) help("OK : ajouter", typed) else type(typed)
+            for (key in listOf(Key.DirectionUp, Key.DirectionLeft, Key.DirectionRight)) {
+                press(key)
+                focused(FIELD)
+                help("OK : écrire", typed)
+            }
+            press(Key.DirectionDown)
+            focusedRow("App10")
+            help("OK : ajouter", typed)
+        }
+    }
+
+    @Test
+    fun `rows follow each letter and back clears the search before it closes the panel`() {
+        open(tvApp("Alpha"), phoneApp("Météo"), phoneApp("METRO"), *apps(8))
+        val glass = glass()
+        val all = rows()
+        val both = listOf("météo", "metro")
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        for ((letter, found) in listOf("m" to both, "e" to both, "t" to both, "e" to both.take(1), "z" to emptyList())) {
+            node(FIELD).performTextInput(letter)
+            compose.waitForIdle()
+            assertEquals(found, rows())
+            focused(FIELD)
+            assertEquals(glass, glass())
+        }
+        node("search-no-result").assertTextEquals("Aucune application ne correspond à «\u00a0metez\u00a0»")
+        node(FIELD).performImeAction()
+        press(Key.DirectionDown)
+        focused(FIELD)
+        press(Key.Back)
+        focused(FIELD)
+        assertEquals(all, rows())
+        help("OK : écrire", "")
+        type("met")
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        focusedRow("METRO")
+        press(Key.Back)
+        focused(FIELD)
+        assertEquals(all, rows())
+        assertEquals(glass, glass())
+        press(Key.Back)
+        absent(PANEL)
+        focused("add-app-tile")
+    }
+
+    @Test
+    fun `clearing the search from a row far down shows the top of the list again`() {
+        open(tvApp("Alpha"), *apps(20))
+        type("app")
+        repeat(15) { press(Key.DirectionDown) }
+        focusedRow("App24")
+        press(Key.Back)
+        focused(FIELD)
+        press(Key.DirectionDown)
+        focusedRow("App10")
+        assertWhole("App10")
+    }
+
+    @Test
+    fun `an add keeps the search and the field takes the focus of the only row found`() {
+        open(tvApp("Alpha"), phoneApp("One"), phoneApp("Ono"), *apps(8))
+        val glass = glass()
+        type("on")
+        press(Key.DirectionDown)
+        press(Key.Enter)
+        focusedRow("Ono")
+        press(Key.Enter)
+        focused(FIELD)
+        node("search-text").assertTextEquals("on")
+        node("search-no-result").assertExists()
+        help("OK : écrire", "on")
+        assertEquals(glass, glass())
+        assertEquals(listOf("Alpha", "One", "Ono"), harness.grid())
+        press(Key.Back)
+        assertEquals("app10", rows().first())
+    }
+
+    @Test
+    fun `an app that comes or goes elsewhere leaves the focus in the field`() {
+        open(tvApp("Alpha"), *apps(8))
+        type("app")
+        change { uninstall("App10") }
+        focused(FIELD)
+        assertEquals("app11", rows().first())
+        change { install(phoneApp("App05")) }
+        focused(FIELD)
+    }
+
+    @Test
+    fun `the last app added from a search closes the panel`() {
+        open(tvApp("Alpha"), *apps(8))
+        change { (11..17).forEach { uninstall("App$it") } }
+        type("10")
+        press(Key.DirectionDown)
+        press(Key.Enter)
+        absent(PANEL, "add-app-tile")
+        focused("app-tile-com.app10")
+    }
+
+    private fun apps(count: Int) = Array(count) { phoneApp("App${10 + it}") }
+
+    private fun type(text: String) {
+        node(FIELD).requestFocus()
+        press(Key.DirectionCenter)
+        node(FIELD).performTextInput(text)
+        node(FIELD).performImeAction()
+        compose.waitForIdle()
+    }
+
+    private fun help(ok: String, searched: String) =
+        node("add-app-help").assertTextEquals("$ok · Retour : ${if (searched.isEmpty()) "fermer" else "effacer la recherche"}")
+
+    private fun rows(): List<String> =
+        compose.onAllNodes(SemanticsMatcher("row") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("add-app-row-") == true })
+            .fetchSemanticsNodes().sortedBy { it.boundsInRoot.top }.map { it.config[SemanticsProperties.TestTag].substringAfter("com.") }
+
+    private fun glass() = compose.onNode(hasTestTag("menu-glass") and hasAnyAncestor(hasTestTag(PANEL)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
     private fun assertWhole(name: String) {
         val row = node("add-app-row-com.${name.lowercase()}").fetchSemanticsNode()
         assertEquals(name, row.size.height.toFloat(), row.boundsInRoot.height, 0.5f)
@@ -302,5 +449,6 @@ class AddAppsPanelTest : RemoteKeys {
 
     private companion object {
         const val PANEL = "add-app-panel"
+        const val FIELD = "search-field"
     }
 }

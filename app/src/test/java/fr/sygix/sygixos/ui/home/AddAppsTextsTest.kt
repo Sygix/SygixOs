@@ -9,11 +9,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.assertNoTextIsCut
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
 import fr.sygix.sygixos.data.Catalog
+import fr.sygix.sygixos.domain.AppSearch
 import fr.sygix.sygixos.ui.apps.AddAppsState
 import org.junit.Rule
 import org.junit.Test
@@ -49,9 +52,10 @@ class AddAppsTextsTest : RemoteKeys {
 
     private fun walk() {
         val panel = mutableStateOf(AddAppsState())
+        val addable = mutableStateOf(listOf(tvApp("Hidden"), phoneApp("Phone")))
         compose.setContent {
             SygixOsTheme {
-                TestHome(Catalog(emptyList(), listOf(phoneApp("Added"), tvApp("System").copy(system = true)), listOf(tvApp("Hidden"), phoneApp("Phone"))), heroStateOf(emptyList()), initialZone = Zone.GRID, addApps = panel.value)
+                TestHome(Catalog(emptyList(), listOf(phoneApp("Added"), tvApp("System").copy(system = true)), addable.value), heroStateOf(emptyList()), initialZone = Zone.GRID, addApps = panel.value)
             }
         }
         compose.assertNoTextIsCut("tile")
@@ -68,5 +72,24 @@ class AddAppsTextsTest : RemoteKeys {
             compose.onNodeWithTag("add-app-panel").assertExists()
             compose.assertNoTextIsCut("panel, failed $failed")
         }
+        compose.runOnIdle { panel.value = AddAppsState() }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            addable.value = List(AppSearch.MIN_APPS) { phoneApp("App$it") }
+            panel.value = AddAppsState(open = true)
+        }
+        compose.waitForIdle()
+        press(Key.DirectionUp, "add-app-panel")
+        compose.assertNoTextIsCut("search field")
+        press(Key.DirectionCenter, "add-app-panel")
+        compose.onNodeWithTag("search-field").performTextInput("app")
+        compose.onNodeWithTag("search-field").performImeAction()
+        press(Key.DirectionDown, "add-app-panel")
+        compose.assertNoTextIsCut("row found")
+        press(Key.DirectionUp, "add-app-panel")
+        press(Key.DirectionCenter, "add-app-panel")
+        compose.onNodeWithTag("search-field").performTextInput("z")
+        compose.onNodeWithTag("search-no-result").assertExists()
+        compose.assertNoTextIsCut("no result")
     }
 }
