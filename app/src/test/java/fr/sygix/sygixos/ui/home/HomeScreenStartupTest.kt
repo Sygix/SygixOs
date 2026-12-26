@@ -30,7 +30,6 @@ import coil.request.ImageRequest
 import coil.request.ImageResult
 import coil.request.SuccessResult
 import fr.sygix.sygixos.MainDispatcherRule
-import fr.sygix.sygixos.await
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
 import fr.sygix.sygixos.data.AppArtworkSource
@@ -45,6 +44,7 @@ import fr.sygix.sygixos.domain.HeroContentProvider
 import fr.sygix.sygixos.domain.StartupSession
 import fr.sygix.sygixos.model.HeroItem
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -118,7 +118,7 @@ class HomeScreenStartupTest {
         ))
         repo.refreshApps()
         vm.refreshHero()
-        vm.state.await { poster in ((it as? HomeState.Ready)?.hero?.validated ?: emptySet()) }
+        vm.state.first { poster in ((it as? HomeState.Ready)?.hero?.validated ?: emptySet()) }
         vm
     }
 
