@@ -125,11 +125,13 @@ Alternatives écartées : ne suspendre que les boutons d'applications (Source ou
 
 ### 6. Filtrage et aide des touches
 `KeyFiltering` (domaine) décide si le service filtre, première règle vraie :
-1. un appui traité est en cours : la décision précédente est gardée ;
+1. le filtre est actif et un appui traité est en cours : oui, jusqu'à son relâchement ou l'extinction de l'écran ;
 2. Home dépend du service, ou un ajout est en cours : oui ;
 3. aide des touches non connectée, ou manette connectée : non ;
 4. une touche a une action, ou est « Sans effet » avec SygixOs au premier plan : oui ;
 5. sinon : non.
+
+Un appui reçu après l'arrêt du filtre est laissé à la TV : son relâchement n'arriverait plus au service.
 
 Home dépend du service tant que SygixOs n'est pas l'écran d'accueil effectif au sens de `launcher-shell`, inconnu compris. Android ne prévient pas d'un changement d'écran d'accueil : cet état est relu à la connexion du service, à chaque changement de paquet, au réveil de la TV, au retour dans SygixOs et avant chaque suspension.
 
