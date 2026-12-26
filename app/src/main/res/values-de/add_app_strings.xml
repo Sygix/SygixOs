@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_remove">"Aus dem App-Raster entfernen"</string>
+    <string name="add_app_title">"App hinzufügen"</string>
+    <string name="add_app_description">"Installierte Apps, die nicht im App-Raster sind. Apps, die nicht für Fernseher gemacht sind, brauchen eventuell eine Maus."</string>
+    <string name="add_app_not_for_tv">"Nicht für Fernseher gemacht"</string>
+    <string name="add_app_action">"Hinzufügen"</string>
+    <string name="add_app_help">"OK: hinzufügen · Zurück: schließen"</string>
+    <string name="add_app_error_detail">"Versuche es mit OK erneut."</string>
+</resources>

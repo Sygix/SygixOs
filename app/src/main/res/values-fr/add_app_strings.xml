@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_remove">"Retirer de la grille"</string>
+    <string name="add_app_title">"Ajouter une application"</string>
+    <string name="add_app_description">"Applications installées qui ne sont pas dans la grille. Celles non prévues pour la TV peuvent demander une souris."</string>
+    <string name="add_app_not_for_tv">"Non prévue pour la TV"</string>
+    <string name="add_app_action">"Ajouter"</string>
+    <string name="add_app_help">"OK : ajouter · Retour : fermer"</string>
+    <string name="add_app_error_detail">"Réessayez avec OK."</string>
+</resources>

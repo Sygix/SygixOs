@@ -68,7 +68,8 @@ internal fun AppContextMenu(
             unavailable = if (pinState == PinState.DOCK_FULL) stringResource(R.string.menu_dock_full, AppCatalog.MAX_DOCK) else null,
         )
         if (onMove != null) MenuAction(text = stringResource(R.string.menu_move), action = "move", onClick = onMove)
-        MenuAction(text = stringResource(R.string.menu_hide), action = "hide", onClick = onHide)
+        if (app.forTv) MenuAction(text = stringResource(R.string.menu_hide), action = "hide", onClick = onHide)
+        else MenuAction(text = stringResource(R.string.menu_remove), action = "remove", onClick = onHide)
     }
 }
 

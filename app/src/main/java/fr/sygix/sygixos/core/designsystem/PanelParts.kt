@@ -55,7 +55,7 @@ fun PanelHeader(
 }
 
 @Composable
-fun PanelFooter(tag: String, hint: String, buttons: @Composable RowScope.() -> Unit = {}) {
+fun PanelFooter(tag: String, hint: String, hintTag: String = "$tag-hint", buttons: @Composable RowScope.() -> Unit = {}) {
     val focus = LocalFocusManager.current
     Row(
         Modifier
@@ -74,7 +74,7 @@ fun PanelFooter(tag: String, hint: String, buttons: @Composable RowScope.() -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FooterGap),
     ) {
-        Text(hint, style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary, modifier = Modifier.weight(1f).testTag("$tag-hint"))
+        Text(hint, style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary, modifier = Modifier.weight(1f).testTag(hintTag))
         buttons()
     }
 }

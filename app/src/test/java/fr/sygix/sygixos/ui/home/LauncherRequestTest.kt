@@ -38,6 +38,7 @@ import fr.sygix.sygixos.domain.UpNextOpener
 import fr.sygix.sygixos.domain.UpNextSource
 import fr.sygix.sygixos.inlineDataStore
 import fr.sygix.sygixos.model.HeroItem
+import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.model.UpNextContentType
 import fr.sygix.sygixos.model.UpNextItem
 import fr.sygix.sygixos.model.UpNextSourceEntry
@@ -97,14 +98,14 @@ class LauncherRequestTest : RemoteKeys {
         override fun changes() = emptyFlow<Unit>()
     }
 
-    private fun launch(row: Row = Row(), enabled: Boolean = true, coldStart: Boolean = false, appCount: Int = 30) {
+    private fun launch(row: Row = Row(), enabled: Boolean = true, coldStart: Boolean = false, appCount: Int = 30, toAdd: List<TvApp> = emptyList()) {
         val nothing = object : HeroContentProvider {
             override suspend fun load() = emptyList<HeroItem>()
         }
         val home = runBlocking {
             val prefs = LauncherPrefs(inlineDataStore())
             prefs.setUpNextVisible(enabled)
-            val installed = FakeInstalledApps(*Array(appCount) { app("com.app$it", "App %02d".format(it)) })
+            val installed = FakeInstalledApps(*Array(appCount) { app("com.app$it", "App %02d".format(it)) }, *toAdd.toTypedArray())
             val apps = AppCatalogRepository(installed, prefs, mainDispatcher.dispatcher)
             apps.refreshApps()
             mainDispatcher.track(HomeViewModel(
@@ -164,7 +165,7 @@ class LauncherRequestTest : RemoteKeys {
             SygixScreen.APPS -> FIRST_APP
             SygixScreen.SETTINGS -> "settings-category-SOURCES"
         })
-        (listOf("app-menu", "upnext-menu", "move-banner", "setting-upnext-position-list") + listOfNotNull("settings-screen".takeIf { screen != SygixScreen.SETTINGS }))
+        (listOf("app-menu", "add-app-panel", "upnext-menu", "move-banner", "setting-upnext-position-list") + listOfNotNull("settings-screen".takeIf { screen != SygixScreen.SETTINGS }))
             .forEach { compose.onNodeWithTag(it).assertDoesNotExist() }
     }
 
@@ -190,15 +191,29 @@ class LauncherRequestTest : RemoteKeys {
         compose.onNodeWithTag(FIRST_APP).assertIsNotDisplayed()
     }
 
+    private fun openAddPanel() {
+        goToLastApp()
+        assertFocused("add-app-tile")
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("add-app-panel").assertExists()
+    }
+
     @Test
     fun `each screen opens from anywhere with settings and overlays closed`() {
-        launch()
-        val places = listOf({ request(SygixScreen.HOME) }, ::goToLastApp, ::openHomeScreenSettings, ::openCardMenu)
+        launch(toAdd = listOf(phoneApp("Phone")))
+        val places = listOf({ request(SygixScreen.HOME) }, ::goToLastApp, ::openHomeScreenSettings, ::openCardMenu, ::openAddPanel)
         for (screen in SygixScreen.entries) for (place in places) {
             place()
             request(screen)
             assertShown(screen)
         }
+    }
+
+    @Test
+    fun `without any app the apps open on the tile that adds one`() {
+        launch(appCount = 0, toAdd = listOf(phoneApp("Phone")))
+        request(SygixScreen.APPS)
+        assertFocused("add-app-tile")
     }
 
     @Test

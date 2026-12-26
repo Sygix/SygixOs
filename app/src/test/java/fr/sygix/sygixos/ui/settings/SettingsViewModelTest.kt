@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.ui.settings
 
+import android.content.Intent
 import fr.sygix.sygixos.MainDispatcherRule
 import fr.sygix.sygixos.await
 import kotlinx.coroutines.CoroutineScope
@@ -74,6 +75,24 @@ class SettingsViewModelTest {
         vm.toggleSource("com.a")
         assertTrue(vm.state.await { it.sources.single().enabled }.sources.single().enabled)
         assertEquals(emptySet<String>(), h.repo.disabledSources.first())
+    }
+
+    @Test
+    fun `an app that is not made for TV is a source only while it is in the grid and keeps its choice`() = runTest(mainDispatcher.dispatcher) {
+        val h = harness()
+        h.install("A")
+        h.install("Phone", category = Intent.CATEGORY_LAUNCHER)
+        val vm = h.viewModel
+        assertEquals(listOf("A"), vm.state.await { it.sources.isNotEmpty() }.sourceLabels())
+        h.repo.addToGrid("com.phone")
+        assertTrue(vm.state.await { it.sources.size == 2 }.sources.last().enabled)
+        vm.toggleSource("com.phone")
+        vm.state.await { !it.sources.last().enabled }
+        h.repo.removeFromGrid("com.phone")
+        vm.state.await { it.sourceLabels() == listOf("A") }
+        assertEquals(setOf("com.phone"), h.repo.disabledSources.first())
+        h.repo.addToGrid("com.phone")
+        assertFalse(vm.state.await { it.sources.size == 2 }.sources.last().enabled)
     }
 
     @Test

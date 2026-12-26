@@ -69,6 +69,20 @@ class GridSectionsTest {
     }
 
     @Test
+    fun `the add tile follows the last app and starts a row after a full one`() {
+        for ((count, row) in mapOf(0 to 0, 4 to 0, 5 to 1, 6 to 1)) {
+            val shown = apps.take(count)
+            val alone = GridSections.of(null, shown, addTile = true)
+            assertEquals(shown + GridSections.ADD_KEY, alone.focusOrder)
+            assertEquals(row, alone.rowOf(GridSections.ADD_KEY, 5))
+            assertEquals(if (row == 0) GridSections.Up.Exit else GridSections.Up.Default, alone.upFrom(GridSections.ADD_KEY, 5, null))
+        }
+        val after = GridSections.of(state(items, UpNextPosition.AFTER_APPS), apps.take(5), addTile = true)
+        assertEquals(apps.take(5) + listOf(GridSections.ADD_KEY, "src:1", "src:2"), after.focusOrder)
+        assertEquals(2, after.rowOf("src:1", 5))
+    }
+
+    @Test
     fun `row geometry puts each title in the first row of its section in configured order`() {
         val before = GridSections.of(state(items), apps).rows(2, 112f, 86f, 40f)
         assertEquals(listOf(GridScroll.RowGeometry(112f, 40f), GridScroll.RowGeometry(86f, 40f), GridScroll.RowGeometry(86f, 0f)), before)

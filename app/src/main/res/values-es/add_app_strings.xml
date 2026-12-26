@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_remove">"Quitar de la cuadrícula"</string>
+    <string name="add_app_title">"Añadir una app"</string>
+    <string name="add_app_description">"Apps instaladas que no están en la cuadrícula. Las que no están pensadas para la TV pueden necesitar un ratón."</string>
+    <string name="add_app_not_for_tv">"No pensada para la TV"</string>
+    <string name="add_app_action">"Añadir"</string>
+    <string name="add_app_help">"OK: añadir · Atrás: cerrar"</string>
+    <string name="add_app_error_detail">"Vuelve a intentarlo con OK."</string>
+</resources>

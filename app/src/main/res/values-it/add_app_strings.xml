@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_remove">"Rimuovi dalla griglia"</string>
+    <string name="add_app_title">"Aggiungi un'app"</string>
+    <string name="add_app_description">"App installate che non sono nella griglia. Quelle non pensate per la TV possono richiedere un mouse."</string>
+    <string name="add_app_not_for_tv">"Non pensata per la TV"</string>
+    <string name="add_app_action">"Aggiungi"</string>
+    <string name="add_app_help">"OK: aggiungi · Indietro: chiudi"</string>
+    <string name="add_app_error_detail">"Riprova con OK."</string>
+</resources>

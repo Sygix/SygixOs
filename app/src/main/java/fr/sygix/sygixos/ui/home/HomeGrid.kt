@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -111,10 +112,15 @@ internal fun HomeGrid(
     overlayFocused: () -> Boolean = { false },
     overlayEntry: (String?) -> Boolean = { false },
     visualMotion: Boolean = true,
+    onAddApp: () -> Unit = {},
 ) {
-    val rows = remember(catalog.grid) { catalog.grid.chunked(Dimens.GridColumns) }
+    val addTile = catalog.addable.isNotEmpty()
+    val rows = remember(catalog.grid, addTile) {
+        val rows = catalog.grid.chunked(Dimens.GridColumns)
+        if (addTile && rows.lastOrNull()?.size == Dimens.GridColumns) rows + listOf(emptyList()) else rows
+    }
     val appPackages = remember(catalog.grid) { catalog.grid.map { it.packageName } }
-    val sections = remember(upNext, appPackages) { GridSections.of(upNext, appPackages) }
+    val sections = remember(upNext, appPackages, addTile) { GridSections.of(upNext, appPackages, addTile) }
     val firstAppRow = sections.firstAppRow
     val upNextRow = upNext?.takeIf { sections.upNextShown }
     val upNextScroll = rememberLazyListState()
@@ -153,7 +159,8 @@ internal fun HomeGrid(
     val density = LocalDensity.current
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val contentWidth = screenWidth - Dimens.ScreenMarginH * 2
-    val rowHeight = (contentWidth - Dimens.GridSpacing * (Dimens.GridColumns - 1)) / Dimens.GridColumns * 9f / 16f
+    val tileWidth = (contentWidth - Dimens.GridSpacing * (Dimens.GridColumns - 1)) / Dimens.GridColumns
+    val rowHeight = tileWidth * 9f / 16f
     val upWidth = (contentWidth - Dimens.GridSpacing * 3) / 4
     val upHeight = upWidth * 9f / 16f
     val panelBlock = contentWidth / Dimens.ShelfAspectRatio + Dimens.GridRowSpacing
@@ -163,7 +170,9 @@ internal fun HomeGrid(
             ImageBounds.screen(zoomed.roundToPx(), (zoomed / Dimens.ShelfAspectRatio).roundToPx())
         }
     }
-    val sectionRows = with(density) { sections.rows(rows.size, upHeight.toPx(), rowHeight.toPx(), titleHeight) }
+    val emptyHeight = with(density) { sections.emptyAppsHeight(viewport, Dimens.GridTopMargin.toPx(), upHeight.toPx(), titleHeight, Dimens.GridRowSpacing.toPx()) }
+    val sectionRows = with(density) { sections.rows(rows.size, upHeight.toPx(), rowHeight.toPx(), titleHeight) } +
+        if (rows.isEmpty()) listOf(GridScroll.RowGeometry(emptyHeight)) else emptyList()
     val geometry = remember(density, screenWidth, sectionRows) {
         with(density) {
             GridScroll(
@@ -194,7 +203,7 @@ internal fun HomeGrid(
     LaunchedEffect(target, sections, focusEnabled) {
         if (target == null || !focusEnabled) return@LaunchedEffect
         val card = sections.upNextKeys.indexOf(target)
-        val app = appPackages.indexOf(target)
+        val app = sections.tiles.indexOf(target)
         when {
             card >= 0 -> {
                 focus.onFocused(target, sections.cardOrderIndex(card), FocusFallback.CardVisit(card, afterApps = !sections.upNextFirst))
@@ -262,6 +271,18 @@ internal fun HomeGrid(
         val index = sections.upNextKeys.indexOf(key)
         if (index >= 0) focus.reveal(key) { upNextScroll.scrollToItem(index); withFrameNanos { } }
     }
+    val addAppTile: (@Composable (Modifier) -> Unit)? = if (!addTile) null else { tileModifier ->
+        AddAppTile(
+            index = sections.appIndexOffset + sections.apps.size,
+            focus = focus,
+            entry = { entry.value },
+            entryFocus = focusRequester,
+            focusEnabled = focusEnabled,
+            isFocusEnabled = { enabled },
+            onClick = onAddApp,
+            modifier = tileModifier,
+        )
+    }
     Column(
         modifier.fillMaxWidth().padding(vertical = Dimens.GridTopMargin).focusGroup()
             .onPreviewKeyEvent { event ->
@@ -317,14 +338,19 @@ internal fun HomeGrid(
                     indexOffset = sections.appIndexOffset,
                     isFocusEnabled = { enabled },
                     visualMotion = visualMotion,
+                    addTile = if (rowIndex == rows.lastIndex) addAppTile else null,
                 )
             }
         }
         if (!sections.upNextFirst) UpNextSection()
         if (catalog.grid.isEmpty()) {
-            val height = with(density) { sections.emptyAppsHeight(viewport, Dimens.GridTopMargin.toPx(), upHeight.toPx(), titleHeight, Dimens.GridRowSpacing.toPx()).toDp() }
-            Box(Modifier.fillMaxWidth().height(height).testTag("no-tv-apps"), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.fillMaxWidth().height(with(density) { emptyHeight.toDp() }).testTag("no-tv-apps"),
+                verticalArrangement = Arrangement.spacedBy(Dimens.GridRowSpacing, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(stringResource(R.string.no_tv_apps), style = MaterialTheme.typography.titleMedium, color = SygixColors.OnDarkSecondary)
+                addAppTile?.invoke(Modifier.width(tileWidth))
             }
         }
     }
@@ -363,6 +389,7 @@ private fun GridRow(
     indexOffset: Int = 0,
     isFocusEnabled: () -> Boolean = { focusEnabled },
     visualMotion: Boolean = true,
+    addTile: (@Composable (Modifier) -> Unit)? = null,
 ) {
     Column {
         val rowEntry by remember(apps, entryApp) { derivedStateOf { entryApp()?.takeIf { entry -> apps.any { it.packageName == entry } } } }
@@ -399,7 +426,8 @@ private fun GridRow(
                     )
                 }
             }
-            repeat(Dimens.GridColumns - apps.size) {
+            addTile?.invoke(Modifier.weight(1f))
+            repeat(Dimens.GridColumns - apps.size - if (addTile == null) 0 else 1) {
                 Spacer(Modifier.weight(1f))
             }
         }

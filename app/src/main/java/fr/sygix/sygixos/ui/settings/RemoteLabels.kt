@@ -22,7 +22,7 @@ import fr.sygix.sygixos.domain.RemoteKey
 import fr.sygix.sygixos.domain.SygixScreen
 import fr.sygix.sygixos.domain.TvFunction
 import fr.sygix.sygixos.domain.TvSource
-import java.text.Collator
+import fr.sygix.sygixos.domain.alphabetical
 
 data class RemoteKeyName(val text: String, val numbered: Boolean = false)
 
@@ -35,10 +35,7 @@ class RemoteLabels(context: Context, private val knownKeys: Map<Int, KnownKey>) 
 
     fun port(source: TvSource): String? = source.port(context.resources)
 
-    val alphabetical: Comparator<String> get() {
-        val collator = Collator.getInstance(context.resources.configuration.locales[0])
-        return Comparator { first, second -> collator.compare(first, second) }
-    }
+    val alphabetical: Comparator<String> get() = alphabetical(context.resources.configuration.locales[0])
 
     fun name(key: RemoteKey): RemoteKeyName {
         val function = knownKeys[key.keyCode]?.takeUnless { it.ambiguous }?.function

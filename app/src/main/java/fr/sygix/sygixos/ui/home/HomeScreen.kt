@@ -124,6 +124,10 @@ import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.domain.SygixScreen
 import fr.sygix.sygixos.domain.UpNextContent
 import fr.sygix.sygixos.tracking.TrackingBubblePlacement
+import fr.sygix.sygixos.ui.apps.AddAppsActions
+import fr.sygix.sygixos.ui.apps.AddAppsPanel
+import fr.sygix.sygixos.ui.apps.AddAppsState
+import fr.sygix.sygixos.ui.apps.AddAppsViewModel
 import fr.sygix.sygixos.ui.hero.AmbientGradient
 import fr.sygix.sygixos.ui.hero.HeroStage
 import fr.sygix.sygixos.ui.settings.LocalAppIcons
@@ -155,6 +159,8 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
     val trackingViewModel = viewModel.tracking?.let { runtime ->
         sygixViewModel { fr.sygix.sygixos.tracking.TrackingViewModel(runtime, viewModel::removeUpNext) }
     }
+    val addAppsViewModel = sygixViewModel { AddAppsViewModel(it.appCatalogRepository::addToGrid) }
+    val addApps by addAppsViewModel.state.collectAsStateWithLifecycle()
     val trackingUi = trackingViewModel?.state?.collectAsStateWithLifecycle()?.value
     androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { trackingViewModel?.onForeground() }
     val visualMotion by viewModel.visualMotion.collectAsStateWithLifecycle()
@@ -231,6 +237,8 @@ fun HomeScreen(viewModel: HomeViewModel, glassBlur: Boolean = true, launcher: La
                 trackingViewModel = trackingViewModel,
                 trackingUi = trackingUi,
                 visualMotion = visualMotion,
+                addApps = addApps,
+                addAppsActions = addAppsViewModel.actions,
             )
         }
     }
@@ -422,6 +430,8 @@ internal fun LauncherHome(
     trackingViewModel: fr.sygix.sygixos.tracking.TrackingViewModel? = null,
     trackingUi: fr.sygix.sygixos.tracking.TrackingUiState? = null,
     visualMotion: Boolean = true,
+    addApps: AddAppsState = AddAppsState(),
+    addAppsActions: AddAppsActions = AddAppsActions(),
 ) {
     var zone by rememberSaveable { mutableStateOf(initialZone) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -440,9 +450,9 @@ internal fun LauncherHome(
     val gearFocus = remember { FocusRequester() }
     var gearFocused by remember { mutableStateOf(false) }
     val dockAvailable = catalog.dock.isNotEmpty()
-    val gridAvailable = GridSections.hasFocusTarget(catalog.grid.size, upNext)
+    val gridAvailable = GridSections.hasFocusTarget(catalog.grid.size + catalog.addable.size, upNext)
     var trackingReturnGear by remember { mutableStateOf(false) }
-    val menuOpen = menuApp != null || menuItem != null || trackingUi?.modal == true
+    val menuOpen = menuApp != null || menuItem != null || trackingUi?.modal == true || addApps.open
     LaunchedEffect(trackingUi?.modal) {
         if (trackingUi?.modal != true && trackingReturnGear) {
             trackingReturnGear = false; gearFocused = true; gearFocus.requestAfterFrames()
@@ -462,6 +472,7 @@ internal fun LauncherHome(
     var gridTarget by remember { mutableStateOf<String?>(null) }
     fun closeOverlays() {
         trackingViewModel?.close()
+        addAppsActions.onReset()
         settingsOpen = false
         menuApp = null
         menuItem = null
@@ -481,7 +492,7 @@ internal fun LauncherHome(
         closeOverlays()
         showHero()
     }
-    val currentApps by rememberUpdatedState(catalog.grid)
+    val currentCatalog by rememberUpdatedState(catalog)
     suspend fun showInGrid(target: String?) {
         if (target == null) return showHero()
         gridTarget = target
@@ -497,7 +508,7 @@ internal fun LauncherHome(
             is RemoteAction.OpenScreen -> when (action.screen) {
                 SygixScreen.HOME -> showHero()
                 SygixScreen.UP_NEXT -> firstUpNextCard().let { card -> if (pending()) showInGrid(card) }
-                SygixScreen.APPS -> showInGrid(currentApps.firstOrNull()?.packageName)
+                SygixScreen.APPS -> currentCatalog.run { showInGrid(grid.firstOrNull()?.packageName ?: GridSections.ADD_KEY.takeIf { addable.isNotEmpty() }) }
                 SygixScreen.SETTINGS -> {
                     gearFocused = false
                     zone = Zone.HERO
@@ -547,7 +558,8 @@ internal fun LauncherHome(
                 if (launcherOverlay) return@onPreviewKeyEvent false
                 if (!homeHandlesBack && e.key == Key.Back) return@onPreviewKeyEvent false
                 if (settingsOpen) return@onPreviewKeyEvent false
-                if (trackingUi?.modal == true) return@onPreviewKeyEvent false
+                if (trackingUi?.modal == true || addApps.open) return@onPreviewKeyEvent false
+                if (addApps.adding(catalog)) addAppsActions.onReset()
                 if (bubbleFocus.focused) return@onPreviewKeyEvent false
                 if (e.key == Key.DirectionRight && zone == Zone.HERO && gearFocused && trackingUi?.tracking?.failure != null) {
                     trackingReturnGear = true; trackingViewModel?.showStatus(); return@onPreviewKeyEvent true
@@ -697,8 +709,8 @@ internal fun LauncherHome(
                         onUpNextMenu = { if (trackingViewModel?.menu(it) != true) menuItem = it },
                         onRetryUpNext = onRetryUpNext,
                         onUpNextReturnHandled = onUpNextReturnHandled,
-                        target = gridTarget,
-                        onTargetFocused = { gridTarget = null },
+                        target = gridTarget ?: addApps.toFocus(catalog),
+                        onTargetFocused = { gridTarget = null; addAppsActions.onReset() },
                         trackingStatus = {
                             trackingUi?.tracking?.takeIf { it.actionRequired }?.failure?.let { failure -> Text(
                                 stringResource(fr.sygix.sygixos.ui.settings.trackingIndicatorLabel(failure)),
@@ -721,6 +733,7 @@ internal fun LauncherHome(
                             card != null && key == upNextCards.getOrNull(card.index)?.key && bubbleFocus.focusFirst()
                         },
                         visualMotion = visualMotion,
+                        onAddApp = addAppsActions.onOpen,
                         modifier = Modifier.testTag("home-grid"),
                     )
                 }
@@ -772,6 +785,14 @@ internal fun LauncherHome(
                     null
                 },
                 modifier = Modifier.zIndex(10f),
+            )
+        }
+        if (addApps.open) CompositionLocalProvider(LocalHazeState provides overlayHaze) {
+            AddAppsPanel(
+                catalog.addable,
+                addApps.failed,
+                onAdd = { if (!addApps.adding(catalog)) addAppsActions.onAdd(it) },
+                onClose = if (settingsOpen) addAppsActions.onReset else addAppsActions.onClose,
             )
         }
         if (trackingUi != null && trackingViewModel != null) CompositionLocalProvider(LocalHazeState provides overlayHaze) {

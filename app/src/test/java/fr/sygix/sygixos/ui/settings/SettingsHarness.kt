@@ -6,7 +6,7 @@
 package fr.sygix.sygixos.ui.settings
 
 import fr.sygix.sygixos.advanceUntil
-import fr.sygix.sygixos.installLeanbackActivity
+import fr.sygix.sygixos.installActivity
 
 import fr.sygix.sygixos.testDataStore
 import android.content.Context
@@ -101,10 +101,10 @@ internal class SettingsHarness(
 
     fun packageOf(label: String) = "com.${label.lowercase()}"
 
-    fun install(vararg labels: String) = runBlocking {
+    fun install(vararg labels: String, category: String = Intent.CATEGORY_LEANBACK_LAUNCHER) = runBlocking {
         labels.forEach { label ->
             val pkg = packageOf(label)
-            context.packageManager.installLeanbackActivity(
+            context.packageManager.installActivity(
                 ResolveInfo().apply {
                     nonLocalizedLabel = label
                     activityInfo = ActivityInfo().apply {
@@ -113,6 +113,7 @@ internal class SettingsHarness(
                         applicationInfo = ApplicationInfo().apply { packageName = pkg }
                     }
                 },
+                category,
             )
         }
         repo.refreshApps()

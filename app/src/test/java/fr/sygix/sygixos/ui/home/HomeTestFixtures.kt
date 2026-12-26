@@ -28,6 +28,8 @@ import fr.sygix.sygixos.model.HeroItem
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.domain.UpNextState
 import fr.sygix.sygixos.model.LauncherSystemState
+import fr.sygix.sygixos.ui.apps.AddAppsActions
+import fr.sygix.sygixos.ui.apps.AddAppsState
 import fr.sygix.sygixos.ui.settings.SettingsActions
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.SettingsState
@@ -99,6 +101,8 @@ internal fun TestHome(
     onUpNextReturnHandled: (Long) -> Unit = {},
     visualMotion: Boolean = true,
     firstUpNextCard: suspend () -> String? = { null },
+    addApps: AddAppsState = AddAppsState(),
+    addAppsActions: AddAppsActions = AddAppsActions(),
 ) {
     val packageManager = LocalContext.current.packageManager
     val artwork = remember(packageManager, artworkSource) { artworkSource ?: AppArtworkSource(packageManager, Dispatchers.Unconfined) }
@@ -141,6 +145,8 @@ internal fun TestHome(
                 trackingUi = trackingUi,
                 visualMotion = visualMotion,
                 firstUpNextCard = firstUpNextCard,
+                addApps = addApps,
+                addAppsActions = addAppsActions,
             )
         }
     }

@@ -72,6 +72,14 @@ class FocusFallbackTest {
     }
 
     @Test
+    fun `the last app gone hands over to the add tile and not to a card`() {
+        val grid = sections(listOf("c1", "c2"), emptyList()).copy(addTile = true)
+        assertEquals(GridSections.ADD_KEY, FocusFallback.gridEntry(grid, "a", 0, null))
+        assertEquals("c1", FocusFallback.gridEntry(grid, null, 0, null))
+        assertEquals("c2", FocusFallback.gridEntry(grid, "c3", 2, FocusFallback.CardVisit(2, afterApps = true)))
+    }
+
+    @Test
     fun `a card visit follows its card when the row is reordered`() {
         val visit = FocusFallback.CardVisit(2, afterApps = false)
         assertEquals(visit.copy(index = 0), FocusFallback.track(listOf("c3", "c1", "c2"), "c3", visit))

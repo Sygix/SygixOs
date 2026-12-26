@@ -22,7 +22,7 @@ Music: **“Electric Dreams” by Scott Buckley**, released under [CC BY 4.0](ht
 - **Full-screen hero**: a muted slideshow of the programs published by your installed apps (continue watching, new releases, recommendations), with preview video when available. Source app and label above the title, details and progress bar below, readable on any poster.
 - **À suivre**: a single row combining Watch Next from all your apps, deduplicated, with opened content first and removal per series or movie.
 - **Watch tracking (optional)**: choose BetaSeries or Trakt, connect from the TV with a code and QR, combine aired unwatched episodes and watchlist movies with local programs, choose a shared player and manage watched status from the content menu.
-- **Dock and app grid**: apps detected automatically, 16:9 banners, tvOS-style focus, up to 6 pinned apps, reorderable grid.
+- **Dock and app grid**: TV apps detected automatically, any other installed app added on request, 16:9 banners, tvOS-style focus, up to 6 pinned apps, reorderable grid.
 - **Dark frosted glass**: blurred, darkened glass with a light rim on the dock, capsule, hero button, menus and move-mode banner.
 - **Top Shelf preview**: artwork appears above an app tile after a short hover and pans once.
 - **Clock and settings capsule**: time and settings gear in a small glass capsule at the top right of the hero.
@@ -110,7 +110,8 @@ Remote control (D-pad) only, three tiers: hero → dock (pinned apps, at the bot
 - **Long press OK** on a tile opens a dark menu (Up / Down to choose, Back to close):
   - pin to or unpin from the dock;
   - "Move" to reorder the grid with the arrows (OK confirms, Back cancels);
-  - "Hide".
+  - "Hide", or "Remove from grid" for an app that is not made for TV.
+- **"Add an app"**, the tile after the last app, lists the installed apps missing from the grid: hidden ones and those not made for TV. OK adds one, Back closes the list. The tile is only there while an app can be added.
 
 ## Remote buttons
 

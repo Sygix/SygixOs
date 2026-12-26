@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_remove">"Remove from grid"</string>
+    <string name="add_app_title">"Add an app"</string>
+    <string name="add_app_description">"Installed apps that are not in the grid. Those not made for TV may need a mouse."</string>
+    <string name="add_app_not_for_tv">"Not made for TV"</string>
+    <string name="add_app_action">"Add"</string>
+    <string name="add_app_help">"OK: add · Back: close"</string>
+    <string name="add_app_error_detail">"Press OK to try again."</string>
+</resources>

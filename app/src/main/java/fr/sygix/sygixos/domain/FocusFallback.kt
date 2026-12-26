@@ -14,9 +14,11 @@ object FocusFallback {
             ?: packages.getOrNull(index.coerceAtMost(packages.lastIndex).coerceAtLeast(0))
 
     fun gridEntry(sections: GridSections, focused: String?, index: Int, card: CardVisit?): String? = when {
-        card == null || focused in sections.upNextKeys -> entry(sections.focusOrder, focused, index)
+        focused in sections.upNextKeys -> focused
+        card == null && focused != null && sections.apps.isEmpty() && sections.addTile -> GridSections.ADD_KEY
+        card == null -> entry(sections.focusOrder, focused, index)
         sections.upNextKeys.isNotEmpty() -> entry(sections.upNextKeys, null, card.index)
-        else -> entry(sections.apps, null, if (card.afterApps) sections.apps.lastIndex else 0)
+        else -> entry(sections.apps.ifEmpty { sections.tiles }, null, if (card.afterApps) sections.apps.lastIndex else 0)
     }
 
     fun track(cards: List<String>, focused: String?, card: CardVisit?): CardVisit? {

@@ -109,8 +109,19 @@ class GridRecompositionTest : RemoteKeys {
     fun `an updated app recomposes its own tile only`() {
         showGrid()
         compose.mainClock.advanceTimeBy(Motion.SHELF_PREPARE_DELAY_MS + 100)
-        val updated = recomposedTiles { catalog = catalogOf(emptyList(), catalog.grid.map { if (it.packageName == "com.g7") it.copy(label = "Nouveau") else it }) }
+        val updated = recomposedTiles { catalog = catalog.copy(grid = catalog.grid.map { if (it.packageName == "com.g7") it.copy(label = "Nouveau") else it }) }
         assertEquals(setOf("com.g7"), updated)
+        compose.onNodeWithTag("app-tile-com.g0").assertIsFocused()
+    }
+
+    @Test
+    fun `the add tile that appears or disappears recomposes no app`() {
+        showGrid()
+        compose.mainClock.advanceTimeBy(Motion.SHELF_PREPARE_DELAY_MS + 100)
+        assertEquals(emptySet<String>(), recomposedTiles { catalog = catalog.copy(addable = listOf(phoneApp("Phone"))) })
+        val updated = recomposedTiles { catalog = catalog.copy(grid = catalog.grid.map { if (it.packageName == "com.g2") it.copy(label = "Nouveau") else it }) }
+        assertEquals(setOf("com.g2"), updated)
+        assertEquals(emptySet<String>(), recomposedTiles { catalog = catalog.copy(addable = emptyList()) })
         compose.onNodeWithTag("app-tile-com.g0").assertIsFocused()
     }
 
