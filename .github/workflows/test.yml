@@ -35,7 +35,7 @@ jobs:
           case "$scope" in
             docs) parts='[]' ;;
             code) parts='["tests"]' ;;
-            full) parts='["tests","release"]' ;;
+            full) parts='["tests","measure-1","measure-2"]' ;;
             *) echo "::error::Unknown scope: $scope"; exit 1 ;;
           esac
           echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
@@ -78,6 +78,12 @@ jobs:
         if: matrix.part == 'tests'
         timeout-minutes: 8
         run: ./gradlew test --no-daemon
+      - name: Measure the tests
+        if: startsWith(matrix.part, 'measure')
+        timeout-minutes: 8
+        env:
+          PLAN: ${{ matrix.part == 'measure-1' && '1jvm,1jvm-light,2jvm-light' || '2jvm-light,1jvm-light,1jvm' }}
+        run: ./gradlew :app:measure --no-daemon --no-configuration-cache --continue --init-script scripts/measure.init.gradle.kts "-Dmeasure=$PLAN"
       - name: Build the release
         if: matrix.part == 'release'
         timeout-minutes: 8
