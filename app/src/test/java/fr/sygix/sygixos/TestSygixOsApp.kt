@@ -10,8 +10,10 @@ import fr.sygix.sygixos.data.ShizukuApi
 import fr.sygix.sygixos.domain.HomeStateReader
 import fr.sygix.sygixos.domain.LauncherSystemStore
 import fr.sygix.sygixos.model.HomeScreenSnapshot
+import kotlinx.coroutines.Dispatchers
 
 class TestSygixOsApp : SygixOsApp() {
+    val guard = StuckTestGuard()
     var boot: Int? = null
     var launcherSystemStore: LauncherSystemStore? = null
     var shizukuApi: ShizukuApi? = null
@@ -20,7 +22,19 @@ class TestSygixOsApp : SygixOsApp() {
     override fun getResources(): Resources = resourcesAtStart ?: super.getResources()
     override val prefetchesMascot: Boolean get() = false
     override val checksAccessibility: Boolean get() = false
-    override val applicationDispatcher get() = kotlinx.coroutines.Dispatchers.Unconfined
+    override val applicationDispatcher get() = Dispatchers.Unconfined
+
+    override fun onCreate() {
+        guard.watch()
+        super.onCreate()
+    }
+
+    override fun onTerminate() = try {
+        super.onTerminate()
+    } finally {
+        guard.release()
+    }
+
     override fun bootCount() = boot
     override fun createHomeStateReader(): HomeStateReader = HomeStateReader { Result.success(home) }
     override fun createShizukuApi() = shizukuApi ?: super.createShizukuApi()
