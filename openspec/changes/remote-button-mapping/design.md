@@ -147,7 +147,7 @@ Un fichier DataStore `remote_buttons`, une entrée par touche (`key:<code>[:<cod
 Alternatives écartées : le fichier `launcher` (tout le reste de l'accueil le relit à chaque écriture) et un document JSON unique (un choix illisible ferait perdre les autres).
 
 ### 8. Exécution des actions
-`RemoteActionRunner` (données) exécute hors du thread d'entrée, délai borné, échec signalé par le toast d'ouverture existant.
+`RemoteActionRunner` (données) exécute hors du thread d'entrée, délai borné, échec signalé par le texte d'ouverture existant, dans une petite fenêtre posée par le service (`TYPE_ACCESSIBILITY_OVERLAY`, ni focalisable ni touchable, 3,5 s). Android 14 supprime le toast d'une application sans autorisation de notification quand une autre est au premier plan ; le toast ne sert que si le service n'est pas connecté.
 
 Les écrans de SygixOs et la reprise de la lecture passent par `MainActivity`, qui peut ne pas exister encore. La demande est lue à la création comme à `onNewIntent`, gardée jusqu'à la fin de l'écran de démarrage, puis consommée une seule fois : une activité recréée (langue, processus restauré) ne la rejoue pas. La reprise attend la rangée À suivre 3 secondes au plus.
 
