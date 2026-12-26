@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import android.graphics.Bitmap
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.data.AppIconCache
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasTestTag
@@ -102,7 +103,7 @@ class SettingsNavigationTest : RemoteKeys {
 
     private fun openAboutAndWaitForLicenses() {
         repeat(6) { press(Key.DirectionDown) }
-        compose.waitUntil(10_000) { compose.onAllNodes(licenseRow).fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodes(licenseRow).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -202,7 +203,7 @@ class SettingsNavigationTest : RemoteKeys {
             Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
         }
         setState(sources = longSourceRows(), icons = icons)
-        compose.waitUntil(5_000) {
+        compose.advanceUntil {
             compose.onAllNodesWithTag("app-icon-com.s1", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("app-icon-com.s1", useUnmergedTree = true).assertExists()
@@ -337,14 +338,14 @@ class SettingsNavigationTest : RemoteKeys {
         assertEquals(listOf("com.a", "com.c", "com.b", "com.d"), sourceOrder())
 
         counts.tryEmit(mapOf("com.a" to 12, "com.c" to 20))
-        compose.waitUntil(5_000) {
+        compose.advanceUntil {
             compose.onAllNodes(hasText("20 programmes publiés"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("source-row-com.c").assertIsFocused()
         assertEquals(listOf("com.a", "com.c", "com.b", "com.d"), sourceOrder())
 
         counts.tryEmit(mapOf("com.a" to 12, "com.c" to 3, "com.d" to 40))
-        compose.waitUntil(5_000) {
+        compose.advanceUntil {
             compose.onAllNodes(hasText("40 programmes publiés"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("source-row-com.c").assertIsFocused()
@@ -369,7 +370,7 @@ class SettingsNavigationTest : RemoteKeys {
         compose.onNodeWithTag("source-row-com.zeta").assertIsFocused()
 
         counts.tryEmit(mapOf("com.zeta" to 9))
-        compose.waitUntil(5_000) { sourceOrder().first() == "com.zeta" }
+        compose.advanceUntil { sourceOrder().first() == "com.zeta" }
         compose.waitForIdle()
         compose.onNodeWithTag("source-row-com.zeta").assertIsFocused()
         assertEquals(listOf("com.zeta", "com.alpha", "com.beta"), sourceOrder())
@@ -389,13 +390,13 @@ class SettingsNavigationTest : RemoteKeys {
         compose.onNodeWithTag("source-row-com.app01").assertIsNotDisplayed()
 
         counts.tryEmit(mapOf("com.zeta" to 9))
-        compose.waitUntil(5_000) { sourceOrder().first() == "com.zeta" }
+        compose.advanceUntil { sourceOrder().first() == "com.zeta" }
         compose.waitForIdle()
         compose.onNodeWithTag("source-row-com.zeta").assertIsFocused().assertIsDisplayed()
         assertEquals("com.zeta", sourceOrder().first())
     }
 
-    private fun waitForTag(tag: String) = compose.waitUntil(5_000) {
+    private fun waitForTag(tag: String) = compose.advanceUntil {
         compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     }
 

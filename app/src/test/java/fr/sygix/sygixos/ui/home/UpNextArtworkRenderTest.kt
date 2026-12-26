@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import coil.ImageLoader
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.data.*
 import fr.sygix.sygixos.domain.ArtworkAge
 import fr.sygix.sygixos.model.UpNextContentType
@@ -60,18 +61,18 @@ class UpNextArtworkRenderTest {
 
     @Test fun landscapeAtDisplayedWidthReplacesPlaceholder() {
         render(ImageBytesReader { _, _ -> artworkBytes(396, 224) })
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag(placeholder()).fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag(placeholder()).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test fun portraitRetainsSufficientWidthAndReplacesPlaceholder() {
         render(ImageBytesReader { _, _ -> artworkBytes(792, 1600) })
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag(placeholder()).fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag(placeholder()).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test fun narrowImageDoesNotAffectOtherCards() {
         val second = item.copy(id = 2, imageUrl = "content://fixture/second", posterUrl = "content://fixture/second")
         render(ImageBytesReader { uri, _ -> if (uri.path == "/card") artworkBytes(395, 224) else artworkBytes() }, listOf(item, second))
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag(placeholder(second)).fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag(placeholder(second)).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag(placeholder()).assertExists()
     }
 
@@ -81,14 +82,14 @@ class UpNextArtworkRenderTest {
         val served = java.util.concurrent.atomic.AtomicReference(bytes)
         val rendered = java.util.concurrent.atomic.AtomicReference<String?>()
         val fixture = render(ImageBytesReader { _, _ -> reads.incrementAndGet(); served.get() }, onRendered = { rendered.set(it.memoryCacheKey?.key) })
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag(placeholder()).fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag(placeholder()).fetchSemanticsNodes().isEmpty() }
         val firstVersion = requireNotNull(rendered.get())
         fixture.now.addAndGet(ArtworkAge.FRESH_MS)
         served.set(artworkBytes(1280, 720))
         compose.onNodeWithTag(placeholder()).assertDoesNotExist()
         val expiry = kotlinx.coroutines.MainScope().launch { fixture.repository.checkExpiry() }
         cleanup += { expiry.cancel() }
-        compose.waitUntil(5_000) { compose.waitForIdle(); expiry.isCompleted && reads.get() >= 2 && rendered.get() != firstVersion }
+        compose.advanceUntil { expiry.isCompleted && reads.get() >= 2 && rendered.get() != firstVersion }
         compose.onNodeWithTag(placeholder()).assertDoesNotExist()
         fixture.repository.onForeground()
         compose.waitForIdle()
@@ -104,14 +105,14 @@ class UpNextArtworkRenderTest {
         val preview = watchNext.copy(id = "preview-2", internalProviderId = null, launchUri = "fixture://episode/2")
         val pixels = artworkBytes()
         val fixture = render(ImageBytesReader { _, _ -> pixels }, listOf(episode))
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag(placeholder(episode)).fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag(placeholder(episode)).fetchSemanticsNodes().isEmpty() }
         val prepared = kotlinx.coroutines.MainScope().async {
             assertNotNull(fixture.repository.resolve(watchNext.artwork, fr.sygix.sygixos.domain.ArtworkPolicy.Hero).first)
             assertNotNull(fixture.repository.resolve(preview.artwork, fr.sygix.sygixos.domain.ArtworkPolicy.Shelf(640)).first)
             fixture.repository.checkExpiry()
         }
         cleanup += { prepared.cancel() }
-        compose.waitUntil(5_000) { compose.waitForIdle(); prepared.isCompleted }
+        compose.advanceUntil { prepared.isCompleted }
         runBlocking { prepared.await() }
         compose.waitForIdle()
         compose.onNodeWithTag(placeholder(episode)).assertDoesNotExist()

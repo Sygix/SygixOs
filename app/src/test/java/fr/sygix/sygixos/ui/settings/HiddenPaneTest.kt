@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.advanceUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -55,7 +56,7 @@ class HiddenPaneTest : RemoteKeys {
         compose.showSettings(harness)
         press(Key.DirectionDown)
         compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
-        compose.waitUntil(5_000) {
+        compose.advanceUntil {
             compose.onAllNodes(hiddenRow).fetchSemanticsNodes().size == rows
         }
     }
@@ -187,7 +188,7 @@ class HiddenPaneTest : RemoteKeys {
         harness.hideInOrder(*labels.reversed().toTypedArray())
         compose.showSettings(harness)
         press(Key.DirectionDown)
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("hidden-row-com.app01").fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("hidden-row-com.app01").fetchSemanticsNodes().isNotEmpty() }
         press(Key.DirectionRight)
         compose.onNodeWithTag("hidden-row-com.app01").assertIsFocused().assertIsDisplayed()
         compose.onNodeWithTag("hidden-row-com.app04").assertDoesNotExist()
@@ -212,17 +213,17 @@ class HiddenPaneTest : RemoteKeys {
         compose.onNodeWithTag("hidden-row-com.beta").assertIsFocused()
 
         harness.uninstall("Beta")
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("hidden-row-com.beta").fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("hidden-row-com.beta").fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
         compose.onNodeWithTag("hidden-row-com.alpha").assertIsFocused()
 
         harness.uninstall("Alpha")
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("hidden-row-com.alpha").fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("hidden-row-com.alpha").fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
         compose.onNodeWithTag("hidden-row-com.gamma").assertIsFocused()
 
         harness.uninstall("Gamma")
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("hidden-empty").fetchSemanticsNodes().isNotEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("hidden-empty").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         compose.onNodeWithTag("settings-category-HIDDEN").assertIsFocused()
         press(Key.DirectionLeft)
@@ -242,7 +243,7 @@ class HiddenPaneTest : RemoteKeys {
         press(Key.DirectionUp)
         compose.onNodeWithTag("unhide-all").assertIsFocused()
         harness.uninstall("Beta")
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("hidden-row-com.beta").fetchSemanticsNodes().isEmpty() }
+        compose.advanceUntil { compose.onAllNodesWithTag("hidden-row-com.beta").fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
         compose.onNodeWithTag("unhide-all").assertIsFocused()
     }
@@ -293,7 +294,7 @@ class HiddenPaneTest : RemoteKeys {
         harness.install("Iconed", "Missing", "Keep")
         harness.hideInOrder("Iconed", "Missing")
         openHiddenPane(rows = 2)
-        compose.waitUntil(5_000) {
+        compose.advanceUntil {
             compose.onAllNodesWithTag("app-icon-com.iconed", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("app-icon-com.missing", useUnmergedTree = true).assertDoesNotExist()

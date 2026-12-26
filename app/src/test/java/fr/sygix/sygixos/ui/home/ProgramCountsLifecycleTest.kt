@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.ui.settings.SettingsHarness
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -73,16 +74,16 @@ class ProgramCountsLifecycleTest : RemoteKeys {
         press(Key.DirectionUp)
         press(Key.Enter)
         compose.onNodeWithTag("settings-screen").assertExists()
-        compose.waitUntil(5_000) { counts.value == mapOf("com.a" to 1) }
+        compose.advanceUntil { counts.value == mapOf("com.a" to 1) }
 
         compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
-        compose.waitUntil(5_000) { stops == 1 }
+        compose.advanceUntil { stops == 1 }
         compose.runOnIdle { owner.registry.currentState = Lifecycle.State.RESUMED }
-        compose.waitUntil(5_000) { counts.value == mapOf("com.a" to 2) }
+        compose.advanceUntil { counts.value == mapOf("com.a" to 2) }
 
         press(Key.Back)
         compose.onNodeWithTag("settings-screen").assertDoesNotExist()
-        compose.waitUntil(5_000) { stops == 2 }
+        compose.advanceUntil { stops == 2 }
         compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
         compose.runOnIdle { owner.registry.currentState = Lifecycle.State.RESUMED }
         compose.waitForIdle()

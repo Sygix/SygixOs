@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.core.designsystem.Motion
 import fr.sygix.sygixos.domain.UpNextContent
 import fr.sygix.sygixos.domain.UpNextState
@@ -156,7 +157,7 @@ class ForegroundHomeTest : RemoteKeys {
         content(onboarding = true)
         compose.onNodeWithTag("setup-choice").assertExists()
         home()
-        compose.waitUntil(5_000) { store.dismissed }
+        compose.advanceUntil { store.dismissed }
     }
 
     @Test

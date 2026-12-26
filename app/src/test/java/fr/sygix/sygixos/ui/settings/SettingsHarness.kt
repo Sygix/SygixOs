@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.ui.settings
 
+import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.installLeanbackActivity
 
 import fr.sygix.sygixos.testDataStore
@@ -85,6 +86,7 @@ internal class SettingsHarness(
                 updates = updates,
                 languages = languages,
                 io = io,
+                encoding = io,
             ),
         )
     }
@@ -200,7 +202,7 @@ internal fun ComposeContentTestRule.showSettings(harness: SettingsHarness) {
     waitForIdle()
 }
 
-internal fun ComposeContentTestRule.waitForToggle(tag: String, on: Boolean) = waitUntil(5_000) {
+internal fun ComposeContentTestRule.waitForToggle(tag: String, on: Boolean) = advanceUntil {
     onAllNodesWithTag(tag).fetchSemanticsNodes().singleOrNull()
         ?.config?.getOrNull(SemanticsProperties.ToggleableState) == ToggleableState(on)
 }
