@@ -248,30 +248,23 @@ class RemoteCategoryTest : RemoteKeys {
     }
 
     @Test
-    fun `a service enabled by hand after a failure is awaited, not failed`() {
+    fun `whatever keeps the service off, the same line activates it through Tsuyu`() {
         harness.choices.read()
-        harness.service(SystemControlState.INACTIVE)
-        open()
-        press(Key.Enter)
-        state("remote-enable").assertTextEquals("Échec")
-        change { harness.service(SystemControlState.PENDING) }
-        focused("remote-enable")
-        state("remote-enable").assertTextEquals("En attente…")
-    }
-
-    @Test
-    fun `a blocked service is bound again by Tsuyu`() {
-        harness.choices.read()
+        val off = SystemControlState.entries - SystemControlState.ACTIVE
         var activations = 0
-        harness.activation = { activations++; true }
-        harness.service(SystemControlState.PENDING)
+        harness.activation = { activations++; false }
+        harness.service(off.first())
         open()
-        state("remote-enable").assertTextEquals("En attente…")
-        change { harness.service(SystemControlState.BLOCKED) }
-        state("remote-enable").assertTextEquals("À faire")
-        focused("remote-enable").shows("OK : SygixOs s'en occupe avec Tsuyu")
-        press(Key.Enter)
-        assertEquals(1, activations)
+        off.forEach { service ->
+            change { harness.service(service) }
+            listOf(Key.DirectionLeft, Key.DirectionUp, Key.DirectionDown, Key.DirectionRight).forEach(::press)
+            focused("remote-enable").shows("OK : SygixOs s'en occupe avec Tsuyu")
+            state("remote-enable").assertTextEquals("À faire")
+            press(Key.Enter)
+            focused("remote-enable").shows("OK : réessayer")
+            state("remote-enable").assertTextEquals("Échec")
+        }
+        assertEquals(off.size, activations)
         assertEquals(emptyList<SetupAction>(), harness.setups)
     }
 

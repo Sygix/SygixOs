@@ -49,7 +49,7 @@ Les règles des touches SHALL être testées en JUnit sans Android réel, et la 
 - **THEN** écran, focus et surcouches fermées suivent « Actions proposées » de `remote-buttons`, et chaque demande s'exécute une seule fois
 
 #### Scenario: activation du service
-- **WHEN** le test désactive l'accueil d'origine, ouvre SygixOs après une mise à jour avec l'accueil déjà désactivé, active le service par Tsuyu avec succès et en échec, ouvre son activation à la main avec et sans Tsuyu, le désactive hors de SygixOs, puis rétablit l'accueil avec et sans touche réglée
+- **WHEN** le test désactive l'accueil d'origine, ouvre SygixOs après une mise à jour avec l'accueil déjà désactivé, active le service par Tsuyu avec succès, en échec, sans connexion et avec une connexion tardive, ouvre son activation à la main avec et sans Tsuyu, le désactive hors de SygixOs, puis rétablit l'accueil avec et sans touche réglée
 - **THEN** activations, retrait, « Détails des modifications », voie « Par autorisations » et états de « Télécommande » suivent `remote-buttons`, `launcher-shell` et `settings`, et le service désactivé par l'utilisateur n'est jamais réactivé
 
 #### Scenario: cible absente puis revenue

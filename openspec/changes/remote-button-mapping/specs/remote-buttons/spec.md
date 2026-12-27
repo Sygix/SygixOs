@@ -380,8 +380,8 @@ Le remappage SHALL demander Tsuyu « Actif », pour garder le volume intact, et 
 - **THEN** aucune touche n'est remappée ni signalée « Sans effet », le volume et Home restent comme sans ce change, et « Télécommande » suit « Tsuyu nécessaire » de `settings`
 
 #### Scenario: activation par Tsuyu en échec
-- **WHEN** l'activation par Tsuyu échoue ou dépasse son délai
-- **THEN** l'échec est affiché et OK réessaie par Tsuyu, sans ouvrir les réglages d'Android
+- **WHEN** l'activation par Tsuyu échoue, dépasse son délai, ou que le service activé ne se connecte pas dans un délai borné
+- **THEN** l'échec est affiché et OK réessaie par Tsuyu, sans ouvrir les réglages d'Android ; si le service se connecte ensuite, la liste des touches s'affiche
 
 #### Scenario: activation enregistrée
 - **WHEN** SygixOs a activé son service lui-même

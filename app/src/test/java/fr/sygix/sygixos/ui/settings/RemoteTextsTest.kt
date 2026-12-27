@@ -33,6 +33,7 @@ import fr.sygix.sygixos.domain.TvFunction
 import fr.sygix.sygixos.model.SystemControlState
 import fr.sygix.sygixos.textLayout
 import fr.sygix.sygixos.ui.home.WithTestArtwork
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -136,12 +137,13 @@ class RemoteTextsTest : RemoteKeys {
         change { harness.launcher { copy(tsuyu = tsuyu) }; harness.helper.value = RemoteKeysState.UNAVAILABLE }
         check("tv-unavailable")
         change { harness.helper.value = RemoteKeysState.CONNECTED }
-        listOf(SystemControlState.INACTIVE, SystemControlState.PENDING).forEach { state ->
-            change { harness.service(state) }
-            check("service-$state")
-        }
         change { harness.service(SystemControlState.INACTIVE) }
+        check("service-off")
+        val activation = CompletableDeferred<Boolean>()
+        harness.activation = { activation.await() }
         press(Key.Enter)
+        check("service-running")
+        change { activation.complete(false) }
         check("service-failed")
         change { harness.service(SystemControlState.ACTIVE) }
     }

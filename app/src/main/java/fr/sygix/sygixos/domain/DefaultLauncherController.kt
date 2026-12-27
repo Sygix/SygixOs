@@ -335,7 +335,7 @@ class DefaultLauncherController(
             return@runSequence
         }
         setStep(SetupStep.VERIFY, SetupStepState.RUNNING)
-        val verified = verifyHome()
+        val verified = verify { it.effective }
         setStep(SetupStep.VERIFY, if (verified.effective) SetupStepState.DONE else SetupStepState.FAILED)
         if (verified.effective) show(if (state.value.error) SetupScreen.FAILED else SetupScreen.DONE)
         else if (verified.canDisable) show(SetupScreen.MORE)
@@ -364,7 +364,7 @@ class DefaultLauncherController(
                 changed += packageName
                 if (operations.disable(packageName).isFailure) { succeeded = false; break }
             }
-            if (succeeded) succeeded = verifyHome().effective
+            if (succeeded) succeeded = verify { it.effective }.effective
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -516,11 +516,11 @@ class DefaultLauncherController(
         mutableState.update { it.copy(modifications = it.modifications + step) }
     }
 
-    private suspend fun verifyHome(): HomeScreenSnapshot {
+    private suspend fun verify(done: (HomeScreenSnapshot) -> Boolean): HomeScreenSnapshot {
         var waited = 0L
         while (true) {
             val snapshot = refreshSnapshot().getOrThrow()
-            if (snapshot.effective || waited >= verificationMs) return snapshot
+            if (done(snapshot) || waited >= verificationMs) return snapshot
             delay(100)
             waited += 100
         }
@@ -566,7 +566,7 @@ class DefaultLauncherController(
     private fun launchPrivileged(block: suspend () -> Unit): Job = scope.launch { privilegedAccess.withLock { block() } }
 
     suspend fun activateService(): Boolean = scope.async {
-        withTsuyu {
+        val activated = withTsuyu {
             val current = reader.read().getOrThrow()
             when {
                 current.accessibilityConnected -> true
@@ -574,14 +574,15 @@ class DefaultLauncherController(
                 else -> addService().also { if (it) store.recordServiceActivation(false) }
             }
         }
+        activated && attempt { verify { it.accessibilityConnected }.accessibilityConnected }.getOrDefault(false)
     }.await()
 
     suspend fun prepareManualService() {
         if (!tsuyuActive()) return
-        val preparation = scope.launch {
-            withTsuyu(needed = { reader.read().getOrNull()?.accessibilityEnabled == false }) { operations.allowRestrictedSettings().isSuccess }
+        val needed: suspend () -> Boolean = { reader.read().getOrNull()?.accessibilityEnabled == false }
+        withTimeoutOrNull(PREPARATION_MS) {
+            if (needed()) scope.launch { withTsuyu(needed) { operations.allowRestrictedSettings().isSuccess } }.join()
         }
-        withTimeoutOrNull(PREPARATION_MS) { preparation.join() }
     }
 
     private suspend fun followService(memory: DefaultLauncherMemory, snapshot: HomeScreenSnapshot) {

@@ -192,7 +192,7 @@ La catégorie est une section de réglages indépendante avec son propre ViewMod
 
 ### 12. Activation du service
 `DefaultLauncherController` gagne une opération « activer le service », sous le même verrou que les autres séquences : deux séquences partagent l'accès privilégié, que la première terminée referme. Elle enregistre `SetupStep.ACCESSIBILITY` si SygixOs a réellement modifié le réglage, et une étape à part, `SetupStep.SERVICE_REPAIR`, si c'est par Tsuyu : la réparation automatique couvre alors ce service, sans changer les lignes « avec Tsuyu » et « sans Tsuyu », et l'étape disparaît avec lui. Elle est appelée :
-- par « Télécommande », Tsuyu étant « Actif » ; en échec, OK réessaie par Tsuyu : cette page n'ouvre jamais les réglages d'Android ;
+- par « Télécommande », Tsuyu étant « Actif » ; en échec, OK réessaie par Tsuyu : cette page n'ouvre jamais les réglages d'Android. L'activation n'y réussit qu'une fois le service connecté, attendu quelques secondes sans garder ni le verrou ni l'accès à Tsuyu ;
 - par `disable()` après la vérification réussie, Tsuyu étant « Actif », sans passer par l'état d'erreur de la séquence ;
 - une fois au retour au premier plan, si SygixOs est l'écran d'accueil effectif, l'accueil d'origine désactivé, le service absent et Tsuyu « Actif » : avec un autre launcher choisi, Home doit continuer d'ouvrir celui-ci.
 
