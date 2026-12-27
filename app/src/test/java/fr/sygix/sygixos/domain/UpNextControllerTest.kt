@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.*
@@ -224,6 +225,65 @@ class UpNextControllerTest {
         controller.refresh()
         runCurrent()
         assertTrue(controller.state.value?.content is UpNextContent.Items)
+    }
+
+    private fun TestScope.controllerOf(source: Source) = UpNextController(
+        source, MutableStateFlow(true), MutableStateFlow(UpNextPosition.BEFORE_APPS), MutableStateFlow(emptySet()), backgroundScope,
+        clock = { testScheduler.currentTime },
+    )
+
+    @Test
+    fun `a first load that fails is tried again until the programs are there`() = runTest {
+        val source = Source(Result.failure(IllegalStateException()))
+        val controller = controllerOf(source)
+        controller.refresh()
+        advanceTimeBy(3_000)
+        runCurrent()
+        assertEquals(3, source.calls)
+        assertEquals(UpNextContent.Error, controller.state.value?.content)
+        source.result = Result.success(listOf(item))
+        advanceTimeBy(3_999)
+        runCurrent()
+        assertEquals(UpNextContent.Error, controller.state.value?.content)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(UpNextContent.Items(listOf(item)), controller.state.value?.content)
+        advanceTimeBy(600_000)
+        runCurrent()
+        assertEquals(4, source.calls)
+    }
+
+    @Test
+    fun `the tries stop after a minute and start again on request`() = runTest {
+        val source = Source(Result.failure(IllegalStateException()))
+        val controller = controllerOf(source)
+        for (request in 1..2) {
+            controller.refresh()
+            advanceTimeBy(63_000)
+            runCurrent()
+            assertEquals(7 * request, source.calls)
+            advanceTimeBy(600_000)
+            runCurrent()
+            assertEquals(7 * request, source.calls)
+        }
+        assertEquals(UpNextContent.Error, controller.state.value?.content)
+    }
+
+    @Test
+    fun `a refused access and a failure behind displayed programs are not tried again`() = runTest {
+        val refused = Source(Result.failure(SecurityException()))
+        controllerOf(refused).refresh()
+        val displayed = Source(Result.success(listOf(item)))
+        val controller = controllerOf(displayed)
+        controller.refresh()
+        runCurrent()
+        displayed.result = Result.failure(IllegalStateException())
+        controller.refresh()
+        advanceTimeBy(600_000)
+        runCurrent()
+        assertEquals(1, refused.calls)
+        assertEquals(2, displayed.calls)
+        assertEquals(UpNextContent.Items(listOf(item)), controller.state.value?.content)
     }
 
     @Test

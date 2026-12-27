@@ -63,6 +63,8 @@ class UpNextController(
 
     private val raw = MutableStateFlow(Loaded(UpNextContent.Pending))
     private var reload: Job? = null
+    private var retry: Job? = null
+    private var retries = 0
     private var expiry: Job? = null
     private var confirmedAt: Long? = null
     private var pendingReturn: Pair<UpNextContentKey, Long>? = null
@@ -122,7 +124,13 @@ class UpNextController(
     }
 
     fun refresh() {
+        retries = 0
+        read()
+    }
+
+    private fun read() {
         expireIfNeeded()
+        retry?.cancel()
         reload?.cancel()
         reload = scope.launch {
             (raw.value.content as? UpNextContent.Items)?.let { previous ->
@@ -142,10 +150,23 @@ class UpNextController(
                             confirmedAt = null
                             expiry?.cancel()
                             publish(UpNextContent.Items(emptyList()))
-                        } else publish(raw.value.content.takeIf { it is UpNextContent.Items } ?: UpNextContent.Error)
+                        } else {
+                            val kept = raw.value.content as? UpNextContent.Items
+                            publish(kept ?: UpNextContent.Error)
+                            if (kept == null) retryLater()
+                        }
                     },
                 )
             } finally { skeleton?.cancel() }
+        }
+    }
+
+    private fun retryLater() {
+        if (retries == RETRIES) return
+        val wait = FIRST_RETRY_MS shl retries++
+        retry = scope.launch {
+            delay(wait)
+            read()
         }
     }
 
@@ -230,6 +251,8 @@ class UpNextController(
 
     private companion object {
         const val SKELETON_DELAY_MS = 300L
+        const val FIRST_RETRY_MS = 1_000L
+        const val RETRIES = 6
     }
 }
 
