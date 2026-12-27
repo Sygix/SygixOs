@@ -105,6 +105,13 @@ private fun stepRow(step: SetupStep, state: DefaultLauncherState): SetupRow {
     return SetupRow(tag, title, if (status == SetupStepState.CANCELLED) R.string.setup_not_done else detail, status.label())
 }
 
+private fun LauncherSystemState.homeKeyDetail(): Int = when (accessibility) {
+    SystemControlState.BLOCKED -> R.string.setup_manual_home_blocked
+    SystemControlState.UNAVAILABLE -> R.string.setup_manual_home_unavailable
+    SystemControlState.INACTIVE if accessibilityTried -> R.string.setup_manual_home_unchecked
+    else -> R.string.setup_manual_home_detail
+}
+
 fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
     val state = system.defaultLauncher
     val automatic = state.automatic
@@ -222,7 +229,7 @@ fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
             errorDetail = when { state.replacing -> R.string.setup_replace_error_detail; state.steps[SetupStep.HOME] == SetupStepState.FAILED -> R.string.setup_home_error_detail; state.steps[SetupStep.VENDOR_BOOT] == SetupStepState.FAILED -> R.string.setup_vendor_boot_error_detail; else -> R.string.setup_generic_error_detail })
         SetupScreen.MANUAL -> {
             val rows = buildList {
-                add(SetupRow("setup-manual-home", R.string.setup_manual_home, when (system.accessibility) { SystemControlState.BLOCKED -> R.string.setup_manual_home_blocked; SystemControlState.UNAVAILABLE -> R.string.setup_manual_home_unavailable; else -> R.string.setup_manual_home_detail }, system.accessibility.setupLabel(), if (system.accessibility == SystemControlState.UNAVAILABLE) SetupAction.NONE else SetupAction.HOME_KEY))
+                add(SetupRow("setup-manual-home", R.string.setup_manual_home, system.homeKeyDetail(), system.accessibility.setupLabel(), if (system.accessibility == SystemControlState.UNAVAILABLE) SetupAction.NONE else SetupAction.HOME_KEY))
                 add(SetupRow("setup-manual-boot", R.string.setup_manual_boot, when { system.bootBlocked -> R.string.setup_manual_boot_unavailable; system.bootNotObserved -> R.string.setup_manual_boot_not_observed; else -> R.string.setup_boot_detail }, when { system.bootBlocked -> R.string.setup_state_unavailable; system.bootEnabled && system.overlay == SystemControlState.ACTIVE -> R.string.setup_state_done; else -> R.string.setup_state_todo }, if (system.bootBlocked) SetupAction.NONE else SetupAction.BOOT))
                 if (system.bootEnabled && system.overlay in setOf(SystemControlState.INACTIVE, SystemControlState.PENDING)) add(SetupRow("setup-manual-overlay", R.string.setup_manual_overlay, R.string.setup_manual_overlay_detail, system.overlay.setupLabel(), SetupAction.OVERLAY))
                 if (state.snapshot?.vendorManager == true) add(SetupRow("setup-manual-vendor-boot", R.string.setup_manual_vendor, R.string.setup_manual_vendor_detail, R.string.setup_state_unavailable, SetupAction.NONE))

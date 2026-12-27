@@ -85,7 +85,8 @@
     <string name="setup_manual_description">"Per ogni riga, OK apre l'impostazione di Android da cambiare. Attiva SygixOs, poi torna qui: lo stato si aggiorna da solo."</string>
     <string name="setup_manual_home">"Apri SygixOs con il tasto Home"</string>
     <string name="setup_manual_home_detail">"OK: apre l'impostazione di Android corrispondente"</string>
-    <string name="setup_manual_home_blocked">"La TV ha bloccato questo servizio all'avvio. Disattivalo e riattivalo in Accessibilità, oppure usa la configurazione automatica."</string>
+    <string name="setup_manual_home_unchecked">"Se SygixOs si disattiva da solo, usa la configurazione automatica."</string>
+    <string name="setup_manual_home_blocked">"Questa TV blocca questa impostazione. Usa la configurazione automatica."</string>
     <string name="setup_manual_home_unavailable">"Impossibile aprire le impostazioni di accessibilità su questa TV"</string>
     <string name="setup_manual_boot">"Apri SygixOs all'accensione"</string>
     <string name="setup_manual_boot_unavailable">"Questa TV non consente di autorizzare l'apertura all'avvio"</string>

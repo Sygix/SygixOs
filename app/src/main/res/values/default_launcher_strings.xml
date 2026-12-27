@@ -85,7 +85,8 @@
     <string name="setup_manual_description">"For each row, press OK to open the Android setting to change. Turn on SygixOs, then come back here. The status updates automatically."</string>
     <string name="setup_manual_home">"Open SygixOs with the Home button"</string>
     <string name="setup_manual_home_detail">"OK: open the matching Android setting"</string>
-    <string name="setup_manual_home_blocked">"The TV blocked this service at startup. Turn it off and on again in Accessibility, or use automatic setup."</string>
+    <string name="setup_manual_home_unchecked">"If SygixOs turns off by itself, use automatic setup."</string>
+    <string name="setup_manual_home_blocked">"This TV blocks this setting. Use automatic setup."</string>
     <string name="setup_manual_home_unavailable">"Accessibility settings can't be opened on this TV"</string>
     <string name="setup_manual_boot">"Open SygixOs at startup"</string>
     <string name="setup_manual_boot_unavailable">"This TV doesn't allow apps to open at startup"</string>

@@ -85,7 +85,8 @@
     <string name="setup_manual_description">"En cada fila, OK abre el ajuste de Android que hay que cambiar. Activa SygixOs y vuelve aquí: el estado se actualiza solo."</string>
     <string name="setup_manual_home">"Abrir SygixOs con el botón de inicio"</string>
     <string name="setup_manual_home_detail">"OK: abre el ajuste de Android correspondiente"</string>
-    <string name="setup_manual_home_blocked">"La TV ha bloqueado este servicio al iniciarse. Desactívalo y vuelve a activarlo en Accesibilidad, o usa la configuración automática."</string>
+    <string name="setup_manual_home_unchecked">"Si SygixOs se desactiva solo, usa la configuración automática."</string>
+    <string name="setup_manual_home_blocked">"Esta TV bloquea este ajuste. Usa la configuración automática."</string>
     <string name="setup_manual_home_unavailable">"Los ajustes de accesibilidad no se pueden abrir en esta TV"</string>
     <string name="setup_manual_boot">"Abrir SygixOs al encender"</string>
     <string name="setup_manual_boot_unavailable">"Esta TV no permite autorizar la apertura al encender"</string>

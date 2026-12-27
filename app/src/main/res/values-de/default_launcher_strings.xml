@@ -85,7 +85,8 @@
     <string name="setup_manual_description">"In jeder Zeile öffnet OK die passende Android-Einstellung. Aktiviere dort SygixOs und komm dann hierher zurück: Der Status aktualisiert sich von selbst."</string>
     <string name="setup_manual_home">"SygixOs mit der Home-Taste öffnen"</string>
     <string name="setup_manual_home_detail">"OK: öffnet die passende Android-Einstellung"</string>
-    <string name="setup_manual_home_blocked">"Der Fernseher hat diesen Dienst beim Start blockiert. Deaktiviere ihn unter „Bedienungshilfen“ und aktiviere ihn wieder oder nutze die automatische Einrichtung."</string>
+    <string name="setup_manual_home_unchecked">"Wenn sich SygixOs von selbst deaktiviert, nutze die automatische Einrichtung."</string>
+    <string name="setup_manual_home_blocked">"Dieser Fernseher blockiert diese Einstellung. Nutze die automatische Einrichtung."</string>
     <string name="setup_manual_home_unavailable">"Die Bedienungshilfen lassen sich auf diesem Fernseher nicht öffnen"</string>
     <string name="setup_manual_boot">"SygixOs beim Einschalten öffnen"</string>
     <string name="setup_manual_boot_unavailable">"Dieser Fernseher erlaubt das Öffnen beim Start nicht"</string>

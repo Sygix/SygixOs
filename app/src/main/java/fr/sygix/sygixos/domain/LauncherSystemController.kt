@@ -84,7 +84,7 @@ class LauncherSystemController(
         scope.launch(dispatcher) {
             try {
                 gateway.accessibilityChanges().collect {
-                    if (!accessibilityScreenOpen) publish { it.copy(accessibility = read(Screen.ACCESSIBILITY)) }
+                    if (!accessibilityScreenOpen) publish { it.readAccessibility(it.accessibilityTried) }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -93,11 +93,12 @@ class LauncherSystemController(
     }
 
     fun onResume() {
+        val returned = accessibilityScreenOpen
         accessibilityScreenOpen = false
         currentBoot = gateway.bootCount()
         runCatching(gateway::verifyAccessibility)
         publish {
-            it.copy(accessibility = read(Screen.ACCESSIBILITY), overlay = read(Screen.OVERLAY))
+            it.readAccessibility(tried = returned || it.accessibilityTried).copy(overlay = read(Screen.OVERLAY))
         }
         publishPreferences()
     }
@@ -253,18 +254,25 @@ class LauncherSystemController(
         if (bootWrites == 0 && bootTarget == stored) bootTarget = null
         val target = bootTarget
         val automatic = startupFinished && permissionFinished && !prefs.guideSeen && !seenRequested
+        val guide = when {
+            openedFromSettings -> GuideOrigin.SETTINGS
+            automatic -> GuideOrigin.AUTOMATIC
+            else -> null
+        }
         publish {
             it.copy(
                 bootEnabled = target ?: stored,
                 bootNotObserved = target == null && prefs.bootStart.notObserved(currentBoot),
-                guide = when {
-                    openedFromSettings -> GuideOrigin.SETTINGS
-                    automatic -> GuideOrigin.AUTOMATIC
-                    else -> null
-                },
+                guide = guide,
+                accessibilityTried = it.accessibilityTried && guide != null,
                 preferencesLoaded = true,
             )
         }
+    }
+
+    private fun LauncherSystemState.readAccessibility(tried: Boolean): LauncherSystemState {
+        val current = read(Screen.ACCESSIBILITY)
+        return copy(accessibility = current, accessibilityTried = tried && current != SystemControlState.ACTIVE)
     }
 
     private fun read(screen: Screen): SystemControlState {

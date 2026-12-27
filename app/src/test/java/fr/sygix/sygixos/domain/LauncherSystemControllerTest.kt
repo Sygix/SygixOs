@@ -156,6 +156,47 @@ class LauncherSystemControllerTest {
     }
 
     @Test
+    fun `a service still off after its Android screen is remembered until it is on`() = runTest {
+        val platform = Platform()
+        val controller = controller(platform = platform)
+        controller.onStartupFinished()
+        controller.onPermissionFinished()
+        controller.onResume()
+        controller.activate(GuideStep.ACCESSIBILITY)
+        assertFalse(controller.state.value.accessibilityTried)
+        repeat(2) {
+            controller.onResume()
+            assertEquals(SystemControlState.INACTIVE, controller.state.value.accessibility)
+            assertTrue(controller.state.value.accessibilityTried)
+        }
+        platform.accessibility = SystemControlState.ACTIVE
+        platform.changes.emit(Unit)
+        assertFalse(controller.state.value.accessibilityTried)
+        platform.accessibility = SystemControlState.INACTIVE
+        controller.onResume()
+        assertFalse(controller.state.value.accessibilityTried)
+    }
+
+    @Test
+    fun `leaving the guide forgets the try, even from the Android screen`() = runTest {
+        for (leave in listOf(LauncherSystemController::closeGuide, LauncherSystemController::onHome)) {
+            for (returned in listOf(true, false)) {
+                val controller = controller()
+                controller.onStartupFinished()
+                controller.onPermissionFinished()
+                controller.activate(GuideStep.ACCESSIBILITY)
+                if (returned) controller.onResume()
+                assertEquals(returned, controller.state.value.accessibilityTried)
+                leave(controller)
+                controller.onResume()
+                controller.openGuide()
+                assertTrue(controller.state.value.guideShown)
+                assertFalse(controller.state.value.accessibilityTried)
+            }
+        }
+    }
+
+    @Test
     fun `focus return is one shot`() = runTest {
         val controller = controller()
         controller.activate(GuideStep.ACCESSIBILITY)

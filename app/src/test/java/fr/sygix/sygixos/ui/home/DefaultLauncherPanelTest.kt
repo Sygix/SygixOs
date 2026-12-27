@@ -21,6 +21,7 @@ import fr.sygix.sygixos.model.*
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.LauncherSystemControls
 import fr.sygix.sygixos.ui.settings.launcherSummaryLabel
+import fr.sygix.sygixos.ui.settings.shows
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -103,6 +104,21 @@ class DefaultLauncherPanelTest : RemoteKeys {
         send(Key.DirectionDown); compose.onNodeWithTag("setup-manual-vendor-boot").assertIsFocused()
         send(Key.DirectionCenter); assertEquals(listOf(SetupAction.NONE), actions)
         send(Key.DirectionDown); compose.onNodeWithTag("setup-manual-finish").assertIsFocused()
+    }
+
+    @Test fun theHomeRowPointsToTheAutomaticSetupOnlyAfterATry() {
+        show(SetupScreen.MANUAL)
+        val open = "OK : ouvre le réglage Android correspondant"
+        listOf(
+            Triple(SystemControlState.INACTIVE, false, "À faire" to open),
+            Triple(SystemControlState.PENDING, true, "En attente…" to open),
+            Triple(SystemControlState.INACTIVE, true, "À faire" to "Si SygixOs se décoche tout seul, utilisez la configuration automatique."),
+            Triple(SystemControlState.BLOCKED, false, "Bloqué" to "Cette TV bloque ce réglage. Utilisez la configuration automatique."),
+        ).forEach { (accessibility, tried, shown) ->
+            compose.runOnIdle { state.value = state.value.copy(accessibility = accessibility, accessibilityTried = tried) }
+            compose.onNodeWithTag("setup-manual-home-state", useUnmergedTree = true).assertTextEquals(shown.first)
+            compose.onNodeWithTag("setup-manual-home").assertIsFocused().shows(shown.second)
+        }
     }
 
     @Test fun removedOverlayReturnsFocusToBootRow() {

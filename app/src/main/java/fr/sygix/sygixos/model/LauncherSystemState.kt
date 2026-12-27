@@ -17,6 +17,7 @@ data class LauncherRequest(val id: Long, val action: RemoteAction)
 
 data class LauncherSystemState(
     val accessibility: SystemControlState = SystemControlState.UNAVAILABLE,
+    val accessibilityTried: Boolean = false,
     val overlay: SystemControlState = SystemControlState.UNAVAILABLE,
     val bootEnabled: Boolean = false,
     val bootNotObserved: Boolean = false,
