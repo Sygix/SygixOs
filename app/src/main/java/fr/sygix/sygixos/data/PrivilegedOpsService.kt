@@ -36,11 +36,11 @@ object PrivilegedReply {
 class ProcessCommandRunner(
     private val timeoutMs: Long = 10_000,
     private val outputMs: Long = 1_000,
-    private val start: (String) -> Process = { ProcessBuilder("sh", "-c", it).redirectErrorStream(true).start() },
+    private val start: (ProcessBuilder) -> Process = ProcessBuilder::start,
 ) : CommandRunner {
     override fun run(command: String): CommandOutcome {
         val process = try {
-            start(command)
+            start(ProcessBuilder("sh", "-c", command).redirectErrorStream(true))
         } catch (failure: Exception) {
             return CommandOutcome(127, failure.message.orEmpty())
         }

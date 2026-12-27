@@ -9,6 +9,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,31 +38,35 @@ class PrivilegedOpsServiceTest {
         assertNull(PrivilegedReply.decode(null))
     }
 
-    @Test fun processRunnerReturnsExitCodeAndCombinedOutput() {
-        val outcome = ProcessCommandRunner(timeoutMs = Long.MAX_VALUE, outputMs = 0).run("echo out; echo err >&2; exit 3")
-        assertEquals(3, outcome.code)
-        assertTrue(outcome.output.contains("out") && outcome.output.contains("err"))
+    @Test fun processRunnerSendsTheCommandToAShellAndReturnsExitCodeAndCombinedOutput() {
+        val started = mutableListOf<ProcessBuilder>()
+        val process = FakeProcess("out\nerr\n", exitCode = 3)
+        val outcome = ProcessCommandRunner(timeoutMs = 200, outputMs = 0) { started += it; process }.run("cmd appops write-settings")
+        assertEquals(listOf("sh", "-c", "cmd appops write-settings"), started.single().command())
+        assertTrue(started.single().redirectErrorStream())
+        assertEquals(CommandOutcome(3, "out\nerr\n"), outcome)
+        assertFalse(process.killed)
     }
 
     @Test fun processRunnerKillsCommandsPastTheDeadline() {
-        val process = EndlessProcess()
+        val process = FakeProcess("begun", exitCode = null)
         val outcome = ProcessCommandRunner(timeoutMs = 200, outputMs = 0) { process }.run("cmd appops write-settings")
         assertEquals(CommandOutcome(PrivilegedReply.Timeout, "begun"), outcome)
         assertEquals(200L, process.waitedMs)
         assertTrue(process.killed)
     }
 
-    private class EndlessProcess : Process() {
+    private class FakeProcess(output: String, private val exitCode: Int?) : Process() {
         var waitedMs = 0L
         var killed = false
-        private val output = "begun".byteInputStream()
-        override fun waitFor(timeout: Long, unit: TimeUnit): Boolean = false.also { waitedMs = unit.toMillis(timeout) }
+        private val output = output.byteInputStream()
+        override fun waitFor(timeout: Long, unit: TimeUnit): Boolean = (exitCode != null).also { waitedMs = unit.toMillis(timeout) }
         override fun destroyForcibly(): Process = apply { killed = true }
         override fun getInputStream(): InputStream = output
         override fun getErrorStream(): InputStream = InputStream.nullInputStream()
         override fun getOutputStream(): OutputStream = OutputStream.nullOutputStream()
         override fun waitFor(): Int = error("Endless")
-        override fun exitValue(): Int = throw IllegalThreadStateException()
+        override fun exitValue(): Int = exitCode ?: throw IllegalThreadStateException()
         override fun destroy() = error("Not forcible")
     }
 }
