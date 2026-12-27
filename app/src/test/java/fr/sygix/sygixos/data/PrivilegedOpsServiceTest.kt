@@ -65,7 +65,7 @@ class PrivilegedOpsServiceTest {
         override fun getInputStream(): InputStream = output
         override fun getErrorStream(): InputStream = InputStream.nullInputStream()
         override fun getOutputStream(): OutputStream = OutputStream.nullOutputStream()
-        override fun waitFor(): Int = error("Endless")
+        override fun waitFor(): Int = error("Waits without a deadline")
         override fun exitValue(): Int = exitCode ?: throw IllegalThreadStateException()
         override fun destroy() = error("Not forcible")
     }

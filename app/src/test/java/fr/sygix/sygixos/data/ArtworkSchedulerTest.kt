@@ -57,18 +57,20 @@ class ArtworkSchedulerTest {
             val entered = CountDownLatch(1)
             val release = CountDownLatch(1)
             val order = java.util.concurrent.CopyOnWriteArrayList<String>()
-            val first = async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("app", 5_000) { entered.countDown(); release.await() } }
-            entered.await()
-            val ahead = async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("app", 1_000, priority = false) { order += "prevalidation" } }
-            val cancelled = async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("app", 1_000) { error("Abandoned work started") } }
-            val visible = async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("app", 1_000) { order += "visible" } }
-            cancelled.cancel()
-            cancelled.join()
-            release.countDown()
-            first.await()
-            ahead.await().getOrThrow()
-            visible.await().getOrThrow()
-            assertEquals(listOf("visible", "prevalidation"), order)
+            try {
+                val first = async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("app", 5_000) { entered.countDown(); release.await() } }
+                entered.await()
+                val ahead = async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("app", 1_000, priority = false) { order += "prevalidation" } }
+                val cancelled = async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("app", 1_000) { error("Abandoned work started") } }
+                val visible = async(start = CoroutineStart.UNDISPATCHED) { scheduler.run("app", 1_000) { order += "visible" } }
+                cancelled.cancel()
+                cancelled.join()
+                release.countDown()
+                first.await()
+                ahead.await().getOrThrow()
+                visible.await().getOrThrow()
+                assertEquals(listOf("visible", "prevalidation"), order)
+            } finally { release.countDown() }
         }
     }
 

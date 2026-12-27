@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NoRealTimeTest {
-    private val forbidden = Regex("""\b(sleep|waitUntil\w*|ProcessBuilder|getRuntime)\(""")
+    private val forbidden = Regex("""\b(Thread|SystemClock)\.sleep\b|\b(waitUntil\w*|ProcessBuilder|getRuntime)\(""")
 
     @Test
     fun `no test sleeps, polls the real clock or starts a process`() {

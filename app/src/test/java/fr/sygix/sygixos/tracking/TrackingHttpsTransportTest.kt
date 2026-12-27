@@ -166,7 +166,7 @@ class TrackingHttpsTransportTest {
         assertEquals(listOf("GET"), calls)
     }
 
-    @Test fun aSilentAddressIsRacedByTheNextOne() = assertTrue(trackingHttpClient().fastFallback)
+    @Test fun trackingClientKeepsFastFallback() = assertTrue(trackingHttpClient().fastFallback)
 
     private fun TestScope.interruptedOnce(calls: MutableList<String>, onInterrupted: () -> Unit = {}): TrackingTransport = BoundedTrackingTransport({ testScheduler.currentTime },
         TrackingHttpsTransport(Call.Factory { request ->
