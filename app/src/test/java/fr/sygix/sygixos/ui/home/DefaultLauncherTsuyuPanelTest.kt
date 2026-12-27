@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.RowStateKind
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
@@ -23,6 +24,7 @@ import fr.sygix.sygixos.domain.TsuyuRelease
 import fr.sygix.sygixos.model.*
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -198,6 +200,23 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
         compose.onNodeWithTag("launcher-panel-relaunch").assertIsFocused()
         send(Key.DirectionDown); send(Key.DirectionCenter)
         assertEquals(listOf(SetupAction.REPLACE_CONFIRM), actions)
+    }
+
+    @Test fun anInterruptedConfigurationIsReportedWhereItStarted() {
+        val stock = mapOf("com.google.android.apps.tv.launcherx" to StockHomeState.ACTIVE)
+        val snapshot = HomeScreenSnapshot(provisioned = true, ownHomeEnabled = true, roleHolder = "fr.sygix.sygixos", accessibilityConnected = true, overlay = true, stock = stock)
+        val launcher = mutableStateOf(base(SetupScreen.CHOICE).copy(tsuyu = active, bootEnabled = true, snapshot = snapshot))
+        compose.setContent { SygixOsTheme { Box(Modifier.fillMaxSize()) { DefaultLauncherPanel(LauncherSystemState(defaultLauncher = launcher.value), LauncherSystemActions()) } } }
+        for ((screen, focused) in listOf(SetupScreen.CHOICE to "setup-choice-tsuyu", SetupScreen.PANEL to "launcher-panel-relaunch")) {
+            compose.runOnIdle { launcher.value = launcher.value.copy(screen = screen, error = false) }
+            compose.onNodeWithTag("setup-error").assertDoesNotExist()
+            compose.runOnIdle { launcher.value = launcher.value.copy(error = true) }
+            compose.onNodeWithTag("setup-error-title").assertTextEquals("Configuration interrompue")
+            compose.onNodeWithTag(focused).assertIsFocused()
+            val root = compose.onRoot().getUnclippedBoundsInRoot()
+            val panel = compose.onNodeWithTag(if (screen == SetupScreen.PANEL) "launcher-panel" else "setup-choice").getUnclippedBoundsInRoot()
+            assertTrue("$panel", panel.top >= root.top && panel.bottom <= root.bottom)
+        }
     }
 
     @Test fun panelTsuyuStates() {

@@ -54,7 +54,11 @@ L'état de Tsuyu SHALL être relu à chaque retour au premier plan et à l'ouver
 
 #### Scenario: Tsuyu arrêté pendant une opération
 - **WHEN** Tsuyu s'arrête pendant que SygixOs s'y connecte, que le port ADB réseau soit joignable ou non
-- **THEN** l'opération échoue, puis Tsuyu est « Arrêté » partout, jamais « Indisponible sur cette TV » ; « Démarrer Tsuyu » guide l'utilisateur vers l'application Tsuyu, que SygixOs ne lance pas de lui-même
+- **THEN** l'opération échoue, puis la ligne « Tsuyu » est « Arrêté » et « Télécommande » propose « Démarrer Tsuyu », jamais « Indisponible sur cette TV » ; cette ligne guide l'utilisateur vers l'application Tsuyu, que SygixOs ne lance pas de lui-même
+
+#### Scenario: Tsuyu actif qui ne répond pas
+- **WHEN** Tsuyu est « Actif » mais que la connexion n'aboutit pas dans le délai, pendant une configuration
+- **THEN** rien n'est modifié ; la première page ou le panneau d'où elle est partie affiche « Configuration interrompue », jusqu'à l'essai suivant ou la réouverture
 
 #### Scenario: autorisation retirée dans Tsuyu
 - **WHEN** l'utilisateur retire l'accès de SygixOs dans Tsuyu

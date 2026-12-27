@@ -123,6 +123,8 @@ fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
     val withTsuyu = state.tsuyuAvailable && automatic != AutomaticHomeState.UNAVAILABLE
     val viaTsuyu = state.tsuyuState == TsuyuState.ACTIVE && SetupStep.REPAIR in state.modifications
     val optionsDone = state.devOptions || state.debugEnabled
+    val interruptedTitle = if (state.error) R.string.setup_failed_title else 0
+    val interruptedDetail = if (state.error) R.string.setup_failed_description else 0
     fun done(flag: Boolean) = if (flag) R.string.setup_state_done else R.string.setup_state_todo
     val view = when (state.screen) {
         SetupScreen.CHOICE -> {
@@ -139,7 +141,8 @@ fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
             }
             SetupPanelView("setup-choice", R.string.setup_choice_title, R.string.setup_choice_description, rows,
                 listOf(button("setup-later", R.string.setup_later, SetupAction.CLOSE)),
-                rows.first { it.action != SetupAction.NONE }.tag, R.string.setup_hint_later, verticalNavigation = true)
+                rows.first { it.action != SetupAction.NONE }.tag, R.string.setup_hint_later, verticalNavigation = true,
+                errorTitle = interruptedTitle, errorDetail = interruptedDetail)
         }
         SetupScreen.DEBUG -> SetupPanelView(
             "setup-debug", R.string.setup_debug_title, R.string.setup_debug_description,
@@ -247,7 +250,8 @@ fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
                 if (automatic == AutomaticHomeState.ACTIVE && state.snapshot?.canDisable == true && state.snapshot.canRestore == false) add(SetupRow("launcher-panel-replace", R.string.launcher_panel_replace, R.string.launcher_panel_replace_detail, action = SetupAction.REPLACE_CONFIRM))
                 if (state.snapshot?.canRestore == true) add(SetupRow("launcher-panel-restore", R.string.launcher_panel_restore, R.string.launcher_panel_restore_detail, action = SetupAction.RESTORE_CONFIRM))
             }
-            SetupPanelView("launcher-panel", R.string.launcher_panel_title, if (automatic == AutomaticHomeState.ACTIVE || manual == ManualHomeState.ACTIVE) R.string.launcher_panel_active_description else R.string.launcher_panel_inactive_description, rows, emptyList(), "launcher-panel-relaunch", verticalNavigation = true)
+            SetupPanelView("launcher-panel", R.string.launcher_panel_title, if (automatic == AutomaticHomeState.ACTIVE || manual == ManualHomeState.ACTIVE) R.string.launcher_panel_active_description else R.string.launcher_panel_inactive_description, rows, emptyList(), "launcher-panel-relaunch", verticalNavigation = true,
+                errorTitle = interruptedTitle, errorDetail = interruptedDetail)
         }
         SetupScreen.DETAILS -> {
             val rows = buildList<SetupRow> {

@@ -146,13 +146,13 @@ class DefaultLauncherController(
     fun openPanel() {
         refreshTsuyu()
         if (resultPending) { resultPending = false; return }
-        mutableState.update { it.copy(fromPanel = true, tsuyuOnly = false) }
+        mutableState.update { it.copy(fromPanel = true, tsuyuOnly = false, error = it.error && it.busy) }
         if (!state.value.busy) show(SetupScreen.PANEL)
     }
 
     fun openChoice() {
         refreshTsuyu()
-        mutableState.update { it.copy(fromPanel = false, tsuyuOnly = false, restoring = false, replacing = false) }
+        mutableState.update { it.copy(fromPanel = false, tsuyuOnly = false, restoring = false, replacing = false, error = it.error && it.busy) }
         if (!state.value.busy) show(SetupScreen.CHOICE)
     }
     fun onPanelClosed() { if (state.value.busy) resultPending = true }
@@ -490,7 +490,7 @@ class DefaultLauncherController(
         if (access.connect().isSuccess) return true
         when (access.state.value) {
             AdbAccessState.UNREACHABLE, AdbAccessState.LOST -> {
-                mutableState.update { it.copy(tsuyu = probeTsuyu() ?: it.tsuyu) }
+                if (tsuyuActive()) mutableState.update { it.copy(error = true) }
                 show(if (state.value.fromPanel) SetupScreen.PANEL else SetupScreen.CHOICE)
             }
             AdbAccessState.DISABLED -> show(SetupScreen.DEBUG)

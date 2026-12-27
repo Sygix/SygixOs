@@ -856,6 +856,28 @@ class DefaultLauncherTsuyuTest {
         assertEquals(TsuyuState.STOPPED, state.tsuyuState)
         assertEquals(AutomaticHomeState.TODO, state.automatic)
         assertFalse(state.busy)
+        assertFalse(state.error)
+    }
+
+    @Test fun anActiveTsuyuThatDoesNotAnswerIsReported() = runTest {
+        val f = Fixture(backgroundScope).apply { probe = active }
+        val s = { f.controller.state.value }
+        runCurrent()
+        val openings = listOf(f.controller::openChoice to SetupScreen.CHOICE, f.controller::openPanel to SetupScreen.PANEL)
+        for ((open, screen) in openings) {
+            open(); runCurrent()
+            assertFalse(s().error)
+            f.connection = CompletableDeferred(AdbAccessState.LOST)
+            f.controller.automaticWithTsuyu(); runCurrent()
+            assertEquals(screen, s().screen)
+            assertEquals(TsuyuState.ACTIVE, s().tsuyuState)
+            assertTrue(s().error)
+            assertFalse(s().busy)
+            f.connection = CompletableDeferred()
+            f.controller.automaticWithTsuyu(); runCurrent()
+            assertFalse(s().error)
+            f.connection!!.complete(AdbAccessState.LOST); runCurrent()
+        }
     }
 
     @Test fun aPortFoundClosedEarlierDoesNotCloseTheGuideOfAStoppedTsuyu() = runTest {
