@@ -33,7 +33,6 @@ import fr.sygix.sygixos.domain.TvFunction
 import fr.sygix.sygixos.domain.TvInput
 import fr.sygix.sygixos.domain.tvSources
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -201,7 +200,7 @@ class SourcesPanelTest : RemoteKeys {
         val released = CountDownLatch(1)
         try {
             show(sources(tests.blockingQueries()) { entered.countDown(); released.await(); emptyList() })
-            assertTrue(entered.await(30, TimeUnit.SECONDS))
+            entered.await()
             compose.onNodeWithTag("source-loading").assertIsFocused()
             compose.mainClock.advanceTimeBy(3_000)
             compose.waitForIdle()

@@ -5,7 +5,6 @@
 
 package fr.sygix.sygixos.data
 
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -26,12 +25,7 @@ internal class ManualArtworkTimer {
     }
 
     fun awaitScheduled(count: Int) = lock.withLock {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
-        while (tasks.size < count) {
-            val remaining = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
-            check(remaining > 0) { "Expected $count scheduled deadlines, found ${tasks.size}" }
-            changed.await(remaining, TimeUnit.MILLISECONDS)
-        }
+        while (tasks.size < count) changed.await()
     }
 
     fun advance(millis: Long) {

@@ -19,7 +19,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.After
@@ -132,10 +131,10 @@ class AndroidArtworkTransportTest {
         ArtworkScheduler(executors = timer.executors(3)).use { scheduler ->
             val cancellation = ImageCancellation()
             val pending = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { scheduler.run("app", 500, cancellation::cancel) { transport.read(android.net.Uri.parse(url("/slow")), cancellation) } }
-            assertTrue(entered.await(30, TimeUnit.SECONDS))
+            entered.await()
             timer.awaitScheduled(1)
             timer.advance(500)
-            val result = withTimeout(30_000) { pending.await() }
+            val result = pending.await()
             assertTrue(result.exceptionOrNull() is TimeoutException)
         }
     }

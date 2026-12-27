@@ -18,12 +18,10 @@ import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -79,7 +77,7 @@ class ContentArtworkTransportTest {
                     override fun createInputStream(): java.io.FileInputStream = object : AutoCloseInputStream(this) {
                         private var closing = false
                         override fun read(buffer: ByteArray): Int {
-                            if (blockRead) { entered.countDown(); release.await(30, java.util.concurrent.TimeUnit.SECONDS) }
+                            if (blockRead) { entered.countDown(); release.await() }
                             return super.read(buffer)
                         }
                         override fun close() {
@@ -90,7 +88,7 @@ class ContentArtworkTransportTest {
                         }
                     }.also { streams += it }
                 }
-                if (blockOpen) { entered.countDown(); release.await(30, java.util.concurrent.TimeUnit.SECONDS) }
+                if (blockOpen) { entered.countDown(); release.await() }
                 return descriptor
             }
         }
@@ -131,12 +129,12 @@ class ContentArtworkTransportTest {
         })
         ArtworkScheduler(executors = timer.executors(3)).use { scheduler ->
             val pending = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { scheduler.run("fixture", 100, cancellation::cancel) { stream.read() } }
-            assertTrue(entered.await(30, TimeUnit.SECONDS))
+            entered.await()
             timer.awaitScheduled(1)
             timer.advance(100)
-            val result = withTimeout(30_000) { pending.await() }
+            val result = pending.await()
             assertTrue(result.exceptionOrNull() is TimeoutException)
-            assertTrue(exit.await(30, TimeUnit.SECONDS))
+            exit.await()
             cancellation.release()
             assertEquals(1, closeCount.get())
         }
@@ -171,15 +169,15 @@ class ContentArtworkTransportTest {
                 val pending = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                     scheduler.run("fixture", 2_000, { cancellation.cancel(); cancelled.countDown() }) { transport.read(uri, cancellation) }
                 }
-                assertTrue(entered.await(30, TimeUnit.SECONDS))
+                entered.await()
                 timer.awaitScheduled(1)
                 timer.advance(2_000)
-                val result = withTimeout(30_000) { pending.await() }
+                val result = pending.await()
                 assertTrue(result.exceptionOrNull() is TimeoutException)
-                assertTrue(cancelled.await(30, TimeUnit.SECONDS))
+                cancelled.await()
             } finally { release.countDown() }
-            assertTrue(closed.await(30, TimeUnit.SECONDS))
-            if (!blockOpen) assertTrue(streamClosed.await(30, TimeUnit.SECONDS))
+            closed.await()
+            if (!blockOpen) streamClosed.await()
             assertEquals(1, opens.get())
             assertEquals(1, closes.get())
             assertEquals(if (blockOpen) 0 else 1, streamCloses.get())

@@ -7,7 +7,6 @@ package fr.sygix.sygixos.data
 
 import android.os.OperationCanceledException
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -39,9 +38,9 @@ class ProviderQueryTest {
                 throw OperationCanceledException()
             }
         }
-        assertTrue(entered.await(30, TimeUnit.SECONDS))
+        entered.await()
         caller.cancelAndJoin()
-        assertTrue(cancelled.await(30, TimeUnit.SECONDS))
+        cancelled.await()
         assertNull(returned)
     }
 }

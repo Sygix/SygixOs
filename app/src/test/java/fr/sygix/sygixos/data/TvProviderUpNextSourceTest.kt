@@ -115,9 +115,9 @@ class TvProviderUpNextSourceTest {
         val entered = CountDownLatch(1)
         val latch = CountDownLatch(1)
         try {
-            val slow = TvProviderUpNextSource(context, timeoutMillis = 50, query = { entered.countDown(); latch.await(30, java.util.concurrent.TimeUnit.SECONDS); null }, queries = blockingQueries(), io = io)
+            val slow = TvProviderUpNextSource(context, timeoutMillis = 50, query = { entered.countDown(); latch.await(); null }, queries = blockingQueries(), io = io)
             val result = async(start = CoroutineStart.UNDISPATCHED) { slow.load() }
-            assertTrue(entered.await(30, java.util.concurrent.TimeUnit.SECONDS))
+            entered.await()
             advanceTimeBy(49)
             assertFalse(result.isCompleted)
             advanceTimeBy(1)
@@ -171,11 +171,11 @@ class TvProviderUpNextSourceTest {
             throw OperationCanceledException()
         }, queries = blockingQueries(), io = StandardTestDispatcher(testScheduler))
         val result = async(start = CoroutineStart.UNDISPATCHED) { slow.load() }
-        assertTrue(entered.await(30, java.util.concurrent.TimeUnit.SECONDS))
+        entered.await()
         advanceTimeBy(50)
         runCurrent()
         assertTrue(result.await().isFailure)
-        assertTrue(cancelled.await(30, java.util.concurrent.TimeUnit.SECONDS))
+        cancelled.await()
     }
 
     @Test

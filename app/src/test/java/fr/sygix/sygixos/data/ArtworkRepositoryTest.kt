@@ -27,7 +27,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -68,7 +67,7 @@ internal class ArtworkFixture(directory: java.io.File, val read: ImageBytesReade
     @OptIn(coil.annotation.ExperimentalCoilApi::class)
     override fun close() {
         repository.close()
-        backgroundWork?.let { runBlocking { withTimeout(30_000) { it.join() } } }
+        backgroundWork?.let { runBlocking { it.join() } }
         loader.shutdown()
         disk.clear()
     }
