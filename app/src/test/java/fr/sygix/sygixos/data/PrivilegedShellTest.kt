@@ -7,7 +7,9 @@ package fr.sygix.sygixos.data
 
 import fr.sygix.sygixos.domain.*
 import fr.sygix.sygixos.model.*
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -58,8 +60,64 @@ class PrivilegedShellTest {
             Result.success("")
         }
         assertTrue(shell().enableAccessibility().isSuccess)
-        assertEquals(listOf("settings --user 12 put secure enabled_accessibility_services 'another.accessibility/.Service:$SygixHomeService'", "settings --user 12 put secure accessibility_enabled 1"), access.commands)
+        assertEquals(listOf(READ_BLOCK, "settings --user 12 put secure enabled_accessibility_services 'another.accessibility/.Service:$SygixHomeService'", "settings --user 12 put secure accessibility_enabled 1"), access.commands)
         assertTrue(services!!.startsWith("another.accessibility/.Service:"))
+    }
+
+    private inner class BlockingTv(var mode: String, val lifts: Boolean = true) {
+        fun answer(command: String): Result<String> {
+            when {
+                command == READ_BLOCK -> return Result.success(mode)
+                command == LIFT_BLOCK && lifts -> mode = "ACCESS_RESTRICTED_SETTINGS: allow"
+                command.contains("enabled_accessibility_services") -> services = command.substringAfter("'").substringBefore("'").takeIf { "deny" !in mode }.orEmpty()
+                command.endsWith("accessibility_enabled 1") -> enabled = !services.isNullOrEmpty()
+            }
+            snapshot = snapshot.copy(accessibilityEnabled = services.orEmpty().contains(SygixHomeService))
+            return Result.success("")
+        }
+    }
+
+    @Test fun aTvThatBlocksTheAppIsUnblockedBeforeTheServiceIsAdded() = runTest {
+        access.response = BlockingTv("ACCESS_RESTRICTED_SETTINGS: deny; rejectTime=+2m3s ago")::answer
+        assertTrue(shell().enableAccessibility().isSuccess)
+        assertEquals(listOf(READ_BLOCK, LIFT_BLOCK, "cmd appops write-settings"), access.commands.take(3))
+        assertEquals(SygixHomeService, services)
+    }
+
+    @Test fun aBlockedServiceIsLinkedAgainOnlyOnceUnblocked() = runTest {
+        services = SygixHomeService
+        access.response = BlockingTv("Uid mode: ACCESS_RESTRICTED_SETTINGS: ignore")::answer
+        assertTrue(shell().rebindAccessibility().isSuccess)
+        assertEquals(listOf(READ_BLOCK, LIFT_BLOCK, "cmd appops write-settings"), access.commands.take(3))
+        assertEquals(SygixHomeService, services)
+    }
+
+    @Test fun aTvThatKeepsItsBlockIsAFailure() = runTest {
+        access.response = BlockingTv("ACCESS_RESTRICTED_SETTINGS: deny", lifts = false)::answer
+        assertTrue(shell().enableAccessibility().isFailure)
+    }
+
+    @Test fun aServiceRemovedJustAfterItsActivationIsAFailure() = runTest {
+        val tv = BlockingTv("ACCESS_RESTRICTED_SETTINGS: allow")
+        access.response = tv::answer
+        backgroundScope.launch { delay(PrivilegedShell.SETTLE_MS / 2); services = ""; enabled = false }
+        assertTrue(shell().enableAccessibility().isFailure)
+    }
+
+    @Test fun nothingIsUnblockedWithoutABlockOrWithoutTheSetting() = runTest {
+        for (mode in listOf("ACCESS_RESTRICTED_SETTINGS: allow; time=+1s ago", "No operations.\nDefault mode: allow", "")) {
+            services = null
+            enabled = false
+            access.commands.clear()
+            access.response = BlockingTv(mode)::answer
+            assertTrue(mode, shell().enableAccessibility().isSuccess)
+            assertFalse(mode, LIFT_BLOCK in access.commands)
+        }
+        services = null
+        enabled = false
+        val tv = BlockingTv("")
+        access.response = { command -> if (command == READ_BLOCK) Result.failure(ShellOperationFailure("Unknown operation")) else tv.answer(command) }
+        assertTrue(shell().enableAccessibility().isSuccess)
     }
 
     @Test fun malformedAccessibilityListCannotInjectCommands() = runTest {
@@ -111,5 +169,10 @@ class PrivilegedShellTest {
         assertFalse(isEffectiveHome(SygixHomeComponent, listOf(own to 0, "stock.home" to 2), own))
         assertFalse(isEffectiveHome("android/.ResolverActivity", listOf(own to 0), own))
         assertTrue(isEffectiveHome(SygixHomeComponent, listOf(own to 0, "settings.home" to -1000), own))
+    }
+
+    private companion object {
+        const val READ_BLOCK = "appops get --user 12 fr.sygix.sygixos ACCESS_RESTRICTED_SETTINGS"
+        const val LIFT_BLOCK = "appops set --user 12 fr.sygix.sygixos ACCESS_RESTRICTED_SETTINGS allow"
     }
 }

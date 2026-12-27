@@ -71,7 +71,7 @@ Une seconde application qui filtre donne les mêmes résultats qu'une seule, et 
 - Aucune règle qui suppose une seule marque.
 
 **Non-Goals:**
-- Élargir la liste des commandes privilégiées : aucune action de touche ne passe par le shell.
+- Faire passer une action de touche par le shell. Un seul ajout aux commandes privilégiées : lire et lever les paramètres restreints (`ACCESS_RESTRICTED_SETTINGS`) pour SygixOs. Sans cela, Android retire le service d'une application installée hors du Play Store dès qu'il est activé, par Tsuyu comme à la main.
 - Lire les fenêtres pour connaître l'application au premier plan.
 
 ## Decisions

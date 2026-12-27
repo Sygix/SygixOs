@@ -33,6 +33,8 @@ class PrivilegedCommandsTest {
             "appops set --user 0 fr.sygix.sygixos AUTO_START allow",
             "appops set --user 0 fr.sygix.sygixos APP_AUTO_START allow",
             "appops set --user 0 fr.sygix.sygixos SYSTEM_ALERT_WINDOW allow",
+            "appops get --user 0 fr.sygix.sygixos ACCESS_RESTRICTED_SETTINGS",
+            "appops set --user 0 fr.sygix.sygixos ACCESS_RESTRICTED_SETTINGS allow",
             "cmd appops write-settings",
             "cmd role get-role-holders --user 0 android.app.role.HOME",
             "cmd package set-home-activity --user 0 $SygixHomeComponent",
@@ -52,6 +54,7 @@ class PrivilegedCommandsTest {
             "appops set --user 0 fr.sygix.sygixos.perf AUTO_START allow",
             "appops set --user 0 fr.sygix.sygixos AUTO_START deny",
             "appops set --user 0 fr.sygix.sygixos CAMERA allow",
+            "appops set --user 0 another.app ACCESS_RESTRICTED_SETTINGS allow",
             "appops set fr.sygix.sygixos AUTO_START allow",
             "cmd role get-role-holders --user 0 android.app.role.SMS",
             "cmd package set-home-activity --user 0 not-a-component",
@@ -115,18 +118,19 @@ class PrivilegedCommandsTest {
         assertTrue(shell.grantOverlay().isSuccess)
         assertTrue(shell.enableAccessibility().isSuccess)
         assertTrue(shell.rebindAccessibility().isSuccess)
-        assertEquals(18, access.commands.size)
+        assertEquals(20, access.commands.size)
         access.commands.forEach { assertTrue(it, PrivilegedCommands.allowed(it)) }
     }
 
     @Test fun rebindRemovesThenRestoresTheServiceKeepingOthersInOrder() = runTest {
         val access = RecordingAccess()
         var services = "first.app/.One:$SygixHomeService:second.app/.Two"
-        access.response = { command -> services = command.substringAfter('\'').removeSuffix("'"); Result.success("") }
+        access.response = { command -> if (command.startsWith("settings")) services = command.substringAfter('\'').removeSuffix("'"); Result.success("") }
         val shell = PrivilegedShell(access, HomeStateReader { Result.success(HomeScreenSnapshot()) }, 3, { services }, { true })
         assertTrue(shell.rebindAccessibility().isSuccess)
         assertEquals(
             listOf(
+                "appops get --user 3 fr.sygix.sygixos ACCESS_RESTRICTED_SETTINGS",
                 "settings --user 3 put secure enabled_accessibility_services 'first.app/.One:second.app/.Two'",
                 "settings --user 3 put secure enabled_accessibility_services 'first.app/.One:$SygixHomeService:second.app/.Two'",
             ),
@@ -138,10 +142,10 @@ class PrivilegedCommandsTest {
     @Test fun rebindWithOnlyOwnServiceWritesAnEmptyListFirst() = runTest {
         val access = RecordingAccess()
         var services = SygixHomeService
-        access.response = { command -> services = command.substringAfter('\'').removeSuffix("'"); Result.success("") }
+        access.response = { command -> if (command.startsWith("settings")) services = command.substringAfter('\'').removeSuffix("'"); Result.success("") }
         val shell = PrivilegedShell(access, HomeStateReader { Result.success(HomeScreenSnapshot()) }, 0, { services }, { true })
         assertTrue(shell.rebindAccessibility().isSuccess)
-        assertEquals("settings --user 0 put secure enabled_accessibility_services ''", access.commands.first())
+        assertEquals("settings --user 0 put secure enabled_accessibility_services ''", access.commands.first { it.startsWith("settings") })
     }
 
     @Test fun rebindIsRefusedWhenTheServiceIsNotListed() = runTest {
@@ -163,7 +167,7 @@ class PrivilegedCommandsTest {
         for ((before, after) in listOf("first.app/.One:$SygixHomeService:second.app/.Two" to "first.app/.One:second.app/.Two", SygixHomeService to "")) {
             val access = RecordingAccess()
             var services = before
-            access.response = { command -> services = command.substringAfter('\'').removeSuffix("'"); Result.success("") }
+            access.response = { command -> if (command.startsWith("settings")) services = command.substringAfter('\'').removeSuffix("'"); Result.success("") }
             val shell = PrivilegedShell(access, HomeStateReader { Result.success(HomeScreenSnapshot()) }, 0, { services }, { true })
             assertTrue(shell.removeAccessibility().isSuccess)
             assertEquals(after, services)

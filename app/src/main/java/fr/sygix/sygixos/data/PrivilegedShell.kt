@@ -14,6 +14,7 @@ import fr.sygix.sygixos.domain.SygixHomeService
 import fr.sygix.sygixos.domain.VendorBootOutcome
 import fr.sygix.sygixos.domain.attempt
 import fr.sygix.sygixos.model.StockHomeState
+import kotlinx.coroutines.delay
 
 class PrivilegedShell(
     private val access: AdbAccess,
@@ -94,8 +95,10 @@ class PrivilegedShell(
         require(before.all(::validComponent))
         val ownPresent = before.any(::ownService)
         val next = if (ownPresent) before else before + SygixHomeService
+        allowRestrictedSettings()
         if (!ownPresent) command(PrivilegedCommands.accessibilityServices(user, next))
         if (!accessibilityEnabled()) command(PrivilegedCommands.accessibilityOn(user))
+        delay(SETTLE_MS)
         val after = readServices().orEmpty().split(':')
         check(after.containsAll(before) && snapshot().accessibilityEnabled && accessibilityEnabled())
     }
@@ -103,9 +106,18 @@ class PrivilegedShell(
     override suspend fun rebindAccessibility(): Result<Unit> = attempt {
         val before = services()
         require(before.all(::validComponent) && before.any(::ownService))
+        allowRestrictedSettings()
         command(PrivilegedCommands.accessibilityServices(user, before.filterNot(::ownService)))
         command(PrivilegedCommands.accessibilityServices(user, before))
+        delay(SETTLE_MS)
         check(services().containsAll(before))
+    }
+
+    private suspend fun allowRestrictedSettings() {
+        val op = PrivilegedCommands.RestrictedSettingsOp
+        val mode = send(PrivilegedCommands.appopsGet(user, op)).getOrNull() ?: return
+        if (!Regex("\\b(?:$op|Default mode): (?!allow\\b)\\w").containsMatchIn(mode)) return
+        if (send(PrivilegedCommands.appopsAllow(user, op)).isSuccess) send(PrivilegedCommands.WriteSettings)
     }
 
     override suspend fun removeAccessibility(): Result<Unit> = attempt {
@@ -116,6 +128,7 @@ class PrivilegedShell(
     }
 
     companion object {
+        const val SETTLE_MS = 1_000L
         private val component = Regex(PrivilegedCommands.ComponentPattern)
         fun validComponent(value: String): Boolean = component.matches(value)
         fun ownService(value: String): Boolean = value == SygixHomeService || value == "fr.sygix.sygixos/fr.sygix.sygixos.data.HomeAccessibilityService"

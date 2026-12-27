@@ -160,7 +160,7 @@ OK sur « Rétablir l'accueil Google TV », accès prêt, SHALL ouvrir le dialog
 **Détails.** — Confirmation du rétablissement : Le dialogue 8.17 SHALL demander « Rétablir l'accueil Google TV ? », proposer « Annuler » et « Rétablir » focalisé, aide « Retour : annuler », avec navigation de 8.8. Son texte SHALL expliquer la portée exacte du rétablissement. Cas « texte du dialogue » : quand le dialogue de rétablissement est affiché, il dit « L'accueil Google TV sera réactivé et redeviendra l'écran d'accueil. Les autres réglages faits par SygixOs restent en place : si son service reste activé, la touche Home ouvrira encore SygixOs. » ; « rétablissement annulé » de « Rétablissement de l'accueil d'origine » préserve la TV. — Opération de rétablissement : Confirmé, le rétablissement SHALL remettre par défaut les composants désactivés par l'utilisateur dans l'ordre inverse de l'ensemble ; si l'accueil précédent relevé est présent et activé, le redéfinir. Tout SHALL être relu avant le résultat, sans toucher les autres réglages, hors « service activé pour les touches ». Cas « avec ou sans accueil précédent » : quand l'utilisateur confirme le rétablissement, « rétablissement réussi », « rétablissement par Tsuyu », « sans écran d'accueil précédent relevé » et « échec du rétablissement » de « Rétablissement de l'accueil d'origine » s'appliquent.
 
 ### Requirement: Opérations privilégiées limitées
-ADB intégré et Tsuyu SHALL n'exécuter que les opérations/arguments fixes de p7-default-launcher D2 vers SygixOs, son service ou l'ensemble fermé de l'accueil d'origine ; toute autre cible est refusée avant envoi. Aucune commande externe ni révocation d'autorisation ne SHALL être exécutée. Les autres services d'accessibilité SHALL être conservés ; celui de SygixOs n'est retiré que selon les scénarios ci-dessous. Hors séquence, seule l'aide des touches (`tsuyu-access`) SHALL rester ouverte.
+ADB intégré et Tsuyu SHALL n'exécuter que les opérations/arguments fixes de p7-default-launcher D2 et la levée des paramètres restreints vers SygixOs, son service ou l'ensemble fermé de l'accueil d'origine ; toute autre cible est refusée. Aucune commande externe ni révocation d'autorisation ne SHALL être exécutée. Les autres services SHALL être conservés ; celui de SygixOs n'est retiré que selon les scénarios. Hors séquence, seule l'aide des touches (`tsuyu-access`) SHALL rester ouverte.
 
 #### Scenario: cible refusée
 - **WHEN** une opération est demandée avec un paquet ou un composant hors du paquet SygixOs et de l'ensemble fermé
@@ -169,6 +169,10 @@ ADB intégré et Tsuyu SHALL n'exécuter que les opérations/arguments fixes de 
 #### Scenario: service d'accessibilité ajouté
 - **WHEN** la configuration active le service d'accessibilité de SygixOs alors que d'autres services sont activés
 - **THEN** la liste relue contient les autres services inchangés et celui de SygixOs
+
+#### Scenario: service refusé par les paramètres restreints
+- **WHEN** Android bloque les paramètres restreints pour SygixOs, installé hors du Play Store, et retire donc son service dès qu'il est activé
+- **THEN** l'activation et la réparation lèvent d'abord ce blocage pour SygixOs seul, puis activent le service ; elles ne réussissent que si le service est encore dans la liste une seconde après ; sans blocage lu, rien n'est modifié
 
 #### Scenario: service relié par la réparation
 - **WHEN** la réparation automatique retire puis remet le service de SygixOs

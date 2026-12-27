@@ -12,10 +12,11 @@ object PrivilegedCommands {
     const val ComponentPattern = "[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+/\\.?[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*"
     const val WriteSettings = "cmd appops write-settings"
     val VendorBootOps = listOf("AUTO_START", "APP_AUTO_START")
+    const val RestrictedSettingsOp = "ACCESS_RESTRICTED_SETTINGS"
     private const val OverlayOp = "SYSTEM_ALERT_WINDOW"
     private const val User = "--user [0-9]{1,6}"
     private val own = Regex.escape(OwnPackage)
-    private val ops = (VendorBootOps + OverlayOp).joinToString("|")
+    private val ops = (VendorBootOps + OverlayOp + RestrictedSettingsOp).joinToString("|")
     private val stock = StockHomePackages.joinToString("|") { Regex.escape(it) }
     private val shapes = listOf(
         "appops get $User $own (?:$ops)",
