@@ -55,6 +55,8 @@ class RemoteCategoryTest : RemoteKeys {
         press(Key.DirectionRight)
     }
 
+    private fun leaveAndReturn() = listOf(Key.DirectionLeft, Key.DirectionUp, Key.DirectionDown, Key.DirectionRight).forEach(::press)
+
     private fun change(action: suspend () -> Unit) {
         compose.runOnIdle { runBlocking { action() } }
         compose.waitForIdle()
@@ -248,6 +250,28 @@ class RemoteCategoryTest : RemoteKeys {
     }
 
     @Test
+    fun `a new visit keeps the activation in progress and clears a finished failure`() {
+        harness.choices.read()
+        harness.service(SystemControlState.INACTIVE)
+        val result = CompletableDeferred<Boolean>()
+        var tries = 0
+        harness.activation = { tries++; result.await() }
+        open()
+        press(Key.Enter)
+        leaveAndReturn()
+        focused("remote-enable")
+        state("remote-enable").assertTextEquals("En attente…")
+        press(Key.Enter)
+        assertEquals(1, tries)
+        change { result.complete(false) }
+        state("remote-enable").assertTextEquals("Échec")
+        leaveAndReturn()
+        focused("remote-enable")
+        state("remote-enable").assertTextEquals("À faire")
+        assertEquals(1, tries)
+    }
+
+    @Test
     fun `whatever keeps the service off, the same line activates it through Tsuyu`() {
         harness.choices.read()
         val off = SystemControlState.entries - SystemControlState.ACTIVE
@@ -257,7 +281,7 @@ class RemoteCategoryTest : RemoteKeys {
         open()
         off.forEach { service ->
             change { harness.service(service) }
-            listOf(Key.DirectionLeft, Key.DirectionUp, Key.DirectionDown, Key.DirectionRight).forEach(::press)
+            leaveAndReturn()
             focused("remote-enable").shows("OK : SygixOs s'en occupe avec Tsuyu")
             state("remote-enable").assertTextEquals("À faire")
             press(Key.Enter)

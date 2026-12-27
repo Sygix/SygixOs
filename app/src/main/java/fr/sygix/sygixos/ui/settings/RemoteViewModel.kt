@@ -135,7 +135,7 @@ class RemoteViewModel(
 
     private fun enter() {
         focus.clear()
-        activation.value = ServiceActivation.IDLE
+        activation.compareAndSet(ServiceActivation.FAILED, ServiceActivation.IDLE)
         failedWrite.value = null
         visit.update { it + 1 }
     }

@@ -35,7 +35,7 @@ La catégorie « Télécommande » SHALL afficher l'en-tête des autres catégor
 
 #### Scenario: touches à activer
 - **WHEN** Tsuyu est « Actif » et que les touches ne sont pas actives : jamais activées, désactivées, ou service arrêté par la TV
-- **THEN** le volet ne montre que la ligne « Activer les touches de la télécommande » et le texte « SygixOs reconnaît les touches avec Tsuyu et son service d'accessibilité. La touche Home ouvrira aussi SygixOs. Il ne lit jamais l'écran et n'enregistre aucun appui. » ; la ligne affiche « À faire », « En attente… » jusqu'à la connexion du service, dans un délai borné, ou « Échec » avec « OK : réessayer » après un essai manqué, en gardant le focus ; OK active ou relie toujours le service par Tsuyu, sans ouvrir de réglage Android ; les choix existants sont conservés
+- **THEN** le volet ne montre que la ligne « Activer les touches de la télécommande » et le texte « SygixOs reconnaît les touches avec Tsuyu et son service d'accessibilité. La touche Home ouvrira aussi SygixOs. Il ne lit jamais l'écran et n'enregistre aucun appui. » ; la ligne affiche « À faire », « En attente… » jusqu'à la connexion du service, dans un délai borné, ou « Échec » avec « OK : réessayer » après un essai manqué, en gardant le focus ; quitter la page n'arrête pas l'essai en cours, et un échec est oublié à la visite suivante ; OK active ou relie toujours le service par Tsuyu, sans ouvrir de réglage Android ; les choix existants sont conservés
 
 #### Scenario: TV non compatible
 - **WHEN** Tsuyu est « Indisponible sur cette TV » et ne répond pas, ou que cette TV refuse l'aide des touches
