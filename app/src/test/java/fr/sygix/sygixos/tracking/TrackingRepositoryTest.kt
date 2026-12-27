@@ -5,6 +5,7 @@
 
 package fr.sygix.sygixos.tracking
 
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -191,7 +192,7 @@ class TrackingRepositoryTest {
         repository.record(account.incarnation, episode(1), TrackingAction.SEEN)
         db.openHelper.writableDatabase.version = 99
         db.close()
-        db = trackingDatabase(name)
+        db = trackingDatabase(name, AndroidSQLiteDriver())
         try { db.tracking().account(); fail() } catch (_: IllegalStateException) { }
         db.close()
         val raw = android.database.sqlite.SQLiteDatabase.openDatabase(context.noBackupFilesDir.resolve(name).absolutePath, null,

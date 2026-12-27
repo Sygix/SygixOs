@@ -194,7 +194,9 @@ abstract class TrackingDatabase : RoomDatabase() {
             }
         }
 
-        fun open(context: Context): TrackingDatabase = Room.databaseBuilder(context.applicationContext,
-            TrackingDatabase::class.java, context.noBackupFilesDir.resolve("tracking.db").absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        fun open(context: Context): TrackingDatabase = builder(context, "tracking.db").build()
+
+        internal fun builder(context: Context, name: String): RoomDatabase.Builder<TrackingDatabase> = Room.databaseBuilder(context.applicationContext,
+            TrackingDatabase::class.java, context.noBackupFilesDir.resolve(name).absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }

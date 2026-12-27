@@ -5,8 +5,7 @@
 
 package fr.sygix.sygixos.tracking
 
-import android.content.Context
-import androidx.room.Room
+import androidx.sqlite.SQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -15,11 +14,9 @@ import java.util.UUID
 
 internal fun TestScope.testIo(): CoroutineDispatcher = StandardTestDispatcher(testScheduler)
 
-internal fun TestScope.trackingDatabase(name: String = "${UUID.randomUUID()}.db"): TrackingDatabase {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    return Room.databaseBuilder(context, TrackingDatabase::class.java, context.noBackupFilesDir.resolve(name).absolutePath)
-        .addMigrations(TrackingDatabase.MIGRATION_1_2, TrackingDatabase.MIGRATION_2_3, TrackingDatabase.MIGRATION_3_4)
+internal fun TestScope.trackingDatabase(name: String = "${UUID.randomUUID()}.db", driver: SQLiteDriver? = null): TrackingDatabase =
+    TrackingDatabase.builder(ApplicationProvider.getApplicationContext(), name)
         .setQueryCoroutineContext(testIo())
         .allowMainThreadQueries()
+        .apply { driver?.let(::setDriver) }
         .build()
-}
