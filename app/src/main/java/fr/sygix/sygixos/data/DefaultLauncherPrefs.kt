@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import fr.sygix.sygixos.domain.DefaultLauncherMemory
 import fr.sygix.sygixos.domain.DefaultLauncherStore
+import fr.sygix.sygixos.domain.RepairAttempt
 import fr.sygix.sygixos.model.RepairRecord
 import fr.sygix.sygixos.model.SetupStep
 import kotlinx.coroutines.flow.first
@@ -24,7 +25,9 @@ class DefaultLauncherPrefs(private val context: Context) : DefaultLauncherStore 
     private val repairStep = stringPreferencesKey("default_launcher_last_repair_step")
     private val repairTime = longPreferencesKey("default_launcher_last_repair_time")
     private val serviceActivated = booleanPreferencesKey("default_launcher_service_activated")
+    private val serviceSeen = longPreferencesKey("default_launcher_service_seen")
     private fun repairBoot(step: SetupStep) = intPreferencesKey("default_launcher_repair_boot_${step.name}")
+    private fun repairInstallation(step: SetupStep) = longPreferencesKey("default_launcher_repair_installation_${step.name}")
 
     override suspend fun loadMemory(): DefaultLauncherMemory {
         val prefs = context.dataStore.data.first()
@@ -33,13 +36,17 @@ class DefaultLauncherPrefs(private val context: Context) : DefaultLauncherStore 
             prefs[previous],
             prefs[changes].orEmpty().mapNotNull { name -> SetupStep.entries.firstOrNull { it.name == name } }.toSet(),
             last,
-            SetupStep.entries.mapNotNull { step -> prefs[repairBoot(step)]?.let { step to it } }.toMap(),
+            SetupStep.entries.mapNotNull { step -> prefs[repairBoot(step)]?.let { boot -> prefs[repairInstallation(step)]?.let { step to RepairAttempt(boot, it) } } }.toMap(),
             prefs[serviceActivated],
+            prefs[serviceSeen],
         )
     }
 
-    override suspend fun markRepairAttempt(step: SetupStep, boot: Int) {
-        context.dataStore.edit { it[repairBoot(step)] = boot }
+    override suspend fun markRepairAttempt(step: SetupStep, attempt: RepairAttempt) {
+        context.dataStore.edit {
+            it[repairBoot(step)] = attempt.boot
+            it[repairInstallation(step)] = attempt.installation
+        }
     }
 
     override suspend fun recordRepair(record: RepairRecord) {
@@ -64,5 +71,9 @@ class DefaultLauncherPrefs(private val context: Context) : DefaultLauncherStore 
 
     override suspend fun recordServiceActivation(active: Boolean) {
         context.dataStore.edit { it[serviceActivated] = active }
+    }
+
+    override suspend fun recordServiceSeen(installation: Long?) {
+        context.dataStore.edit { if (installation == null) it -= serviceSeen else it[serviceSeen] = installation }
     }
 }

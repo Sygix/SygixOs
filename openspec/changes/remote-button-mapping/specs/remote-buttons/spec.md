@@ -389,7 +389,11 @@ Le remappage SHALL demander Tsuyu « Actif », pour garder le volume intact, et 
 
 #### Scenario: service désactivé plus tard
 - **WHEN** l'utilisateur désactive le service dans Android
-- **THEN** SygixOs ne le réactive pas de lui-même, même après une mise à jour, conserve les choix et propose de nouveau l'activation dans « Télécommande »
+- **THEN** SygixOs ne le réactive jamais de lui-même, même après une mise à jour, conserve les choix et propose de nouveau l'activation dans « Télécommande »
+
+#### Scenario: service retiré par Android
+- **WHEN** Android retire le service pendant une mise à jour de SygixOs
+- **THEN** « Réparation automatique » de `tsuyu-access` le remet et les choix sont conservés ; sans Tsuyu, « Télécommande » propose de nouveau l'activation
 
 #### Scenario: texte du service dans Android
 - **WHEN** l'utilisateur ouvre le service dans les réglages d'accessibilité

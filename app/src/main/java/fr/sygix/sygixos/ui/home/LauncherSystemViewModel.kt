@@ -70,6 +70,7 @@ class LauncherSystemViewModel(
     private fun symptoms(state: LauncherSystemState) = RepairSymptoms(
         homeKeyBlocked = state.accessibility == SystemControlState.BLOCKED,
         bootMissed = state.bootEnabled && state.bootNotObserved,
+        serviceMissing = state.accessibility in setOf(SystemControlState.INACTIVE, SystemControlState.UNAVAILABLE),
     )
 
     private fun setup(action: SetupAction) {
@@ -112,7 +113,7 @@ class LauncherSystemViewModel(
 
     private fun closeGuide() { defaultLauncher.onPanelClosed(); controller.closeGuide() }
 
-    fun onResume() { controller.onResume(); defaultLauncher.onResume(); defaultLauncher.repair(symptoms(state.value)) }
+    fun onResume() { controller.onResume(); defaultLauncher.onResume(); defaultLauncher.repair(symptoms(controller.state.value)) }
 
     fun onStartupFinished() = controller.onStartupFinished()
 

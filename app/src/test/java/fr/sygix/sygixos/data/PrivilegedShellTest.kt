@@ -132,6 +132,22 @@ class PrivilegedShellTest {
         }
     }
 
+    @Test fun theBlockIsReadWithoutChangingAnything() = runTest {
+        val answers = mapOf(
+            "ACCESS_RESTRICTED_SETTINGS: deny; time=+1s ago" to true,
+            "ACCESS_RESTRICTED_SETTINGS: allow; time=+1s ago" to false,
+            "No operations.\nDefault mode: deny" to true,
+            "No operations.\nDefault mode: allow" to false,
+        )
+        for ((mode, restricted) in answers) {
+            access.response = Tv(mode)::answer
+            assertEquals(mode, restricted, shell().settingsRestricted().getOrThrow())
+        }
+        assertEquals(List(answers.size) { READ_BLOCK }, access.commands)
+        access.response = { Result.failure(IllegalStateException()) }
+        assertTrue(shell().settingsRestricted().isFailure)
+    }
+
     @Test fun theLiftAloneLeavesTheServicesAsTheyAre() = runTest {
         services = OTHER
         access.response = Tv("ACCESS_RESTRICTED_SETTINGS: deny")::answer

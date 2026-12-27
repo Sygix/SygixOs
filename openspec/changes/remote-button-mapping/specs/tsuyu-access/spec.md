@@ -36,3 +36,51 @@ Tsuyu étant « Actif », tant qu'une touche a une action ou est « Sans effet �
 #### Scenario: erreur passagère de l'aide
 - **WHEN** l'aide s'arrête sur une erreur alors qu'elle fonctionnait
 - **THEN** elle est relancée une fois ; une seconde erreur la déclare indisponible jusqu'à son prochain démarrage
+
+## MODIFIED Requirements
+
+### Requirement: Réparation automatique
+Avec Tsuyu « Actif », SygixOs SHALL, au retour au premier plan et sans rien afficher, réparer ce que la TV a défait : le service « Bloqué » (activé mais non connecté), retiré puis remis ; le service qu'Android a retiré, remis après la levée des paramètres restreints ; l'autorisation de démarrage du constructeur, relue et réaccordée quand le service est « Bloqué » ou que l'ouverture à l'allumage n'a pas été observée à ce démarrage. Les autres services SHALL être gardés.
+
+#### Scenario: service bloqué après un redémarrage
+- **WHEN** après un redémarrage, le service de la touche Home posé par SygixOs est activé mais non connecté au terme de l'attente bornée, et que Tsuyu est actif
+- **THEN** SygixOs relit et réaccorde au besoin l'autorisation de démarrage du constructeur, retire puis remet son service sans retirer les autres, relit la connexion, et la ligne « Touche Home » affiche « Fait » si le service est connecté
+
+#### Scenario: service retiré par une mise à jour
+- **WHEN** SygixOs, mis à jour depuis un fichier, revient au premier plan, que le service qu'il avait vu activé n'est plus dans la liste et que les paramètres restreints, relus par Tsuyu, lui sont de nouveau refusés
+- **THEN** c'est Android qui a retiré le service : SygixOs lève les paramètres restreints, remet son service sans retirer les autres et enregistre la réparation ; les touches réglées remarchent sans action de l'utilisateur, et leurs choix n'ont pas changé
+
+#### Scenario: service retiré sans Tsuyu
+- **WHEN** Android a retiré le service pendant une mise à jour et que Tsuyu n'est pas « Actif »
+- **THEN** rien n'est changé ni affiché ; la réparation a lieu au premier retour au premier plan avec Tsuyu « Actif »
+
+#### Scenario: ouverture à l'allumage non observée
+- **WHEN** l'option d'ouverture à l'allumage posée par SygixOs est activée, que l'ouverture n'a pas été observée à ce démarrage et que l'autorisation du constructeur relue n'est plus accordée
+- **THEN** SygixOs la réaccorde, la relit et enregistre la réparation ; le démarrage suivant est évalué normalement
+
+#### Scenario: rien à réparer
+- **WHEN** aucun de ces symptômes n'est présent au retour au premier plan
+- **THEN** aucune opération privilégiée n'est envoyée et le service de SygixOs n'est pas lancé par Tsuyu
+
+### Requirement: Limites de la réparation automatique
+La réparation SHALL ne viser que les réglages faits par SygixOs (« Détails des modifications », `launcher-shell`) et son service s'il l'a déjà vu activé. Elle SHALL ne jamais réactiver un service désactivé par l'utilisateur, ne jamais reposer la superposition ou l'option d'allumage, et ne jamais désactiver l'accueil d'origine. Chaque réglage SHALL être tenté au plus une fois par démarrage de la TV et par version installée. Chaque réparation, réussie ou non, SHALL être enregistrée avec sa date.
+
+#### Scenario: service désactivé par l'utilisateur
+- **WHEN** le service n'est plus dans la liste au retour au premier plan et que les paramètres restreints sont toujours permis à SygixOs
+- **THEN** c'est l'utilisateur qui l'a désactivé : SygixOs le retient et ne le réactive jamais de lui-même, même après une mise à jour qui remet les paramètres restreints ; la ligne affiche « À faire »
+
+#### Scenario: service désactivé sans Tsuyu pour le vérifier
+- **WHEN** le service n'est plus dans la liste, que Tsuyu ne peut pas répondre et que SygixOs n'a pas été mis à jour depuis qu'il a vu le service activé
+- **THEN** le service compte comme désactivé par l'utilisateur et n'est jamais réactivé
+
+#### Scenario: service jamais vu activé
+- **WHEN** SygixOs n'a gardé aucune trace de son service activé
+- **THEN** il ne le remet pas ; seul celui qu'il a activé par Tsuyu au remplacement de l'accueil d'origine, et qu'il n'a pas vu retiré depuis, compte comme vu activé
+
+#### Scenario: une tentative par démarrage
+- **WHEN** une réparation du service a eu lieu et que le service reste « Bloqué » ou absent au retour au premier plan suivant, dans le même démarrage et la même version
+- **THEN** aucune nouvelle tentative n'a lieu avant le prochain démarrage de la TV ou la prochaine mise à jour, et « Télécommande » affiche son état habituel
+
+#### Scenario: accueil Google TV réactivé
+- **WHEN** l'accueil d'origine désactivé à la demande de l'utilisateur est de nouveau actif
+- **THEN** aucune réparation n'a lieu ; l'état relu est affiché par le panneau « Launcher principal »

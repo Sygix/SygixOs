@@ -196,7 +196,18 @@ La catégorie est une section de réglages indépendante avec son propre ViewMod
 - par `disable()` après la vérification réussie, Tsuyu étant « Actif », sans passer par l'état d'erreur de la séquence ;
 - une fois au retour au premier plan, si SygixOs est l'écran d'accueil effectif, l'accueil d'origine désactivé, le service absent et Tsuyu « Actif » : avec un autre launcher choisi, Home doit continuer d'ouvrir celui-ci.
 
-Une valeur du fichier `launcher` retient que cette activation automatique a été tentée, et si elle a réussi. Elle empêche de réactiver un service que l'utilisateur a retiré, et dit à `restore()` de le retirer si aucune touche n'est réglée. Un service absent au retour au premier plan efface cette réussite : s'il est remis ensuite à la main, il appartient à l'utilisateur. Un service déjà posé par une version précédente puis retiré n'est pas réactivé. Le retrait est la première moitié de `rebindAccessibility()`, déjà admise par la liste fermée des commandes.
+Une valeur du fichier `launcher` retient que cette activation automatique a été tentée, et si elle a réussi. Elle empêche de réactiver un service que l'utilisateur a retiré, et dit à `restore()` de le retirer si aucune touche n'est réglée. Un service absent au retour au premier plan efface cette réussite, sauf si une mise à jour a pu le retirer : s'il est remis ensuite à la main, il appartient à l'utilisateur. Un service déjà posé par une version précédente puis retiré n'est pas réactivé. Le retrait est la première moitié de `rebindAccessibility()`, déjà admise par la liste fermée des commandes.
+
+Un service retiré par Android n'est pas un service désactivé par l'utilisateur. Mettre SygixOs à jour depuis un fichier remet les paramètres restreints, et Android retire aussitôt le service ; une mise à jour par SygixOs lui-même ou un redémarrage gardent tout. SygixOs retient donc l'installation (date de mise à jour du paquet) dans laquelle il a vu son service activé pour la dernière fois. Le service manquant au retour au premier plan, `repair()` demande à Tsuyu l'état des paramètres restreints :
+- refusés : Android a retiré le service ; SygixOs lève le blocage et le remet, avec les mêmes limites et la même trace que les autres réparations ;
+- permis : l'utilisateur l'a désactivé ; la trace est effacée et SygixOs ne le réactive jamais ;
+- pas de réponse : un service vu activé dans l'installation en cours compte comme désactivé par l'utilisateur ; sinon SygixOs attend que Tsuyu soit « Actif ».
+
+L'essai est noté avant la lecture, avec le démarrage de la TV et l'installation : un essai manqué n'est repris qu'après l'un ou l'autre.
+
+Limite : si l'utilisateur désactive le service puis met SygixOs à jour depuis un fichier sans repasser par SygixOs entre les deux, rien ne distingue ce cas d'un retrait par Android. SygixOs remet alors le service une fois ; désactivé de nouveau, il le reste.
+
+Les versions candidates 0.7.0 ne gardaient pas cette trace. `SetupStep.SERVICE_REPAIR` seul ne suffit pas à la remplacer : il reste quand l'utilisateur désactive le service. Seul compte comme vu activé le service activé au remplacement de l'accueil d'origine et jamais vu absent depuis.
 
 Dans `PrivilegedShell`, activer et relier le service passent par la même écriture : lever les paramètres restreints, écrire la liste, puis la relire une seconde après. « Par autorisations » laisse l'utilisateur activer le service dans Android : Tsuyu étant « Actif », le même blocage est levé juste avant d'ouvrir Accessibilité, avec une attente bornée pour que la fenêtre s'ouvre toujours.
 

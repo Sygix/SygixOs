@@ -90,6 +90,10 @@ class PrivilegedShell(
         }
     }
 
+    override suspend fun settingsRestricted(): Result<Boolean> = attempt {
+        restriction.containsMatchIn(command(PrivilegedCommands.appopsGet(user, PrivilegedCommands.RestrictedSettingsOp)))
+    }
+
     override suspend fun allowRestrictedSettings(): Result<Unit> = attempt {
         allow(PrivilegedCommands.RestrictedSettingsOp) { restriction.containsMatchIn(it) }
     }

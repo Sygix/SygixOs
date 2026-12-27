@@ -24,18 +24,29 @@ data class DefaultLauncherMemory(
     val previousHome: String? = null,
     val modifications: Set<SetupStep> = emptySet(),
     val lastRepair: RepairRecord? = null,
-    val repairBoots: Map<SetupStep, Int> = emptyMap(),
+    val repairAttempts: Map<SetupStep, RepairAttempt> = emptyMap(),
     val serviceActivated: Boolean? = null,
-)
+    val serviceSeen: Long? = null,
+) {
+    val serviceSeenIn: Long?
+        get() = serviceSeen ?: UNKNOWN_INSTALLATION.takeIf { serviceActivated == true && SetupStep.SERVICE_REPAIR in modifications }
+
+    private companion object {
+        const val UNKNOWN_INSTALLATION = -1L
+    }
+}
+
+data class RepairAttempt(val boot: Int, val installation: Long)
 
 interface DefaultLauncherStore {
     suspend fun loadMemory(): DefaultLauncherMemory
     suspend fun rememberPrevious(component: String)
     suspend fun record(step: SetupStep)
-    suspend fun markRepairAttempt(step: SetupStep, boot: Int) {}
+    suspend fun markRepairAttempt(step: SetupStep, attempt: RepairAttempt) {}
     suspend fun recordRepair(record: RepairRecord) {}
     suspend fun forget(step: SetupStep) {}
     suspend fun recordServiceActivation(active: Boolean) {}
+    suspend fun recordServiceSeen(installation: Long?) {}
 }
 
 class TsuyuSupport(
@@ -50,7 +61,7 @@ class TsuyuSupport(
     val canInstallPackages: () -> Boolean = { true },
 )
 
-data class RepairSymptoms(val homeKeyBlocked: Boolean, val bootMissed: Boolean)
+data class RepairSymptoms(val homeKeyBlocked: Boolean, val bootMissed: Boolean, val serviceMissing: Boolean = false)
 
 class DefaultLauncherController(
     private val access: AdbAccess,
@@ -65,6 +76,7 @@ class DefaultLauncherController(
     private val devOptions: () -> Boolean = { false },
     private val tsuyu: TsuyuSupport? = null,
     private val bootCount: () -> Int? = { null },
+    private val installation: () -> Long = { 0L },
     private val clock: () -> Long = System::currentTimeMillis,
     private val buttonsNeedService: suspend () -> Boolean = { true },
 ) {
@@ -528,31 +540,36 @@ class DefaultLauncherController(
 
     fun repair(symptoms: RepairSymptoms) {
         if (tsuyu == null || state.value.busy || job?.isActive == true || repairJob?.isActive == true) return
-        if (!symptoms.homeKeyBlocked && !symptoms.bootMissed) return
+        if (!symptoms.homeKeyBlocked && !symptoms.bootMissed && !symptoms.serviceMissing) return
+        val current = RepairAttempt(bootCount() ?: return, installation())
+        repairJob = scope.launch {
+            if (symptoms.serviceMissing) attempt { followMissingService(current) }
+            if (symptoms.homeKeyBlocked || symptoms.bootMissed) repairSettings(symptoms, current)
+        }
+    }
+
+    private suspend fun repairSettings(symptoms: RepairSymptoms, current: RepairAttempt) {
         probeTsuyu()?.let { probe -> mutableState.update { it.copy(tsuyu = probe) } }
         if (state.value.tsuyuState != TsuyuState.ACTIVE) return
-        val boot = bootCount() ?: return
-        repairJob = launchPrivileged {
+        privilegedAccess.withLock {
             try {
                 val memory = store.loadMemory()
                 val configured = SetupStep.REPAIR in memory.modifications
-                if (!configured && SetupStep.SERVICE_REPAIR !in memory.modifications) return@launchPrivileged
-                val snapshot = reader.read().getOrNull() ?: return@launchPrivileged
-                val vendor = configured && SetupStep.VENDOR_BOOT in memory.modifications && memory.repairBoots[SetupStep.VENDOR_BOOT] != boot
-                val home = symptoms.homeKeyBlocked && snapshot.accessibilityEnabled && SetupStep.ACCESSIBILITY in memory.modifications && memory.repairBoots[SetupStep.ACCESSIBILITY] != boot
-                if (!vendor && !home) return@launchPrivileged
-                if (access.connect().isFailure) return@launchPrivileged
+                if (!configured && SetupStep.SERVICE_REPAIR !in memory.modifications) return
+                val snapshot = reader.read().getOrNull() ?: return
+                val vendor = configured && SetupStep.VENDOR_BOOT in memory.modifications && memory.repairAttempts[SetupStep.VENDOR_BOOT] != current
+                val home = symptoms.homeKeyBlocked && snapshot.accessibilityEnabled && SetupStep.ACCESSIBILITY in memory.modifications && memory.repairAttempts[SetupStep.ACCESSIBILITY] != current
+                if (!vendor && !home) return
+                if (access.connect().isFailure) return
                 if (vendor) {
-                    store.markRepairAttempt(SetupStep.VENDOR_BOOT, boot)
+                    store.markRepairAttempt(SetupStep.VENDOR_BOOT, current)
                     val outcome = operations.grantVendorBoot()
-                    if (outcome.getOrNull()?.modified == true) store.recordRepair(RepairRecord(SetupStep.VENDOR_BOOT, clock()))
+                    if (outcome.getOrNull()?.modified == true) recordRepair(SetupStep.VENDOR_BOOT)
                 }
                 if (home) {
-                    store.markRepairAttempt(SetupStep.ACCESSIBILITY, boot)
-                    if (operations.rebindAccessibility().isSuccess) store.recordRepair(RepairRecord(SetupStep.ACCESSIBILITY, clock()))
+                    store.markRepairAttempt(SetupStep.ACCESSIBILITY, current)
+                    if (operations.rebindAccessibility().isSuccess) recordRepair(SetupStep.ACCESSIBILITY)
                 }
-                val updated = store.loadMemory()
-                mutableState.update { it.copy(lastRepair = updated.lastRepair) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -561,6 +578,35 @@ class DefaultLauncherController(
                 refreshSnapshot()
             }
         }
+    }
+
+    private suspend fun followMissingService(current: RepairAttempt) {
+        val support = tsuyu ?: return
+        if (store.loadMemory().serviceSeenIn == null) return
+        if (probeTsuyu()?.installed == true) support.link.awaitBinder(support.binderWaitMs)
+        privilegedAccess.withLock {
+            val memory = store.loadMemory()
+            val seenIn = memory.serviceSeenIn ?: return
+            if (reader.read().getOrThrow().accessibilityEnabled) return
+            var restricted: Boolean? = null
+            if (memory.repairAttempts[SetupStep.ACCESSIBILITY] != current && tsuyuActive()) withAccess {
+                store.markRepairAttempt(SetupStep.ACCESSIBILITY, current)
+                restricted = operations.settingsRestricted().getOrThrow()
+                restricted == true && turnServiceOn().also { if (it) recordRepair(SetupStep.ACCESSIBILITY) }
+            }
+            if (restricted == false || restricted == null && seenIn == current.installation) forgetService()
+        }
+    }
+
+    private suspend fun recordRepair(step: SetupStep) {
+        val record = RepairRecord(step, clock())
+        store.recordRepair(record)
+        mutableState.update { it.copy(lastRepair = record) }
+    }
+
+    private suspend fun forgetService() {
+        store.recordServiceSeen(null)
+        store.recordServiceActivation(false)
     }
 
     private fun launchPrivileged(block: suspend () -> Unit): Job = scope.launch { privilegedAccess.withLock { block() } }
@@ -586,8 +632,12 @@ class DefaultLauncherController(
     }
 
     private suspend fun followService(memory: DefaultLauncherMemory, snapshot: HomeScreenSnapshot) {
+        val installed = installation()
+        if (snapshot.accessibilityEnabled && memory.serviceSeen != installed) privilegedAccess.withLock {
+            if (reader.read().getOrThrow().accessibilityEnabled) store.recordServiceSeen(installed)
+        }
         when {
-            memory.serviceActivated == true && !snapshot.accessibilityEnabled -> privilegedAccess.withLock {
+            memory.serviceActivated == true && !snapshot.accessibilityEnabled && memory.serviceSeenIn in listOf(null, installed) -> privilegedAccess.withLock {
                 if (!reader.read().getOrThrow().accessibilityEnabled) store.recordServiceActivation(false)
             }
             memory.serviceActivated == null && snapshot.replacesStockHome ->
@@ -615,29 +665,36 @@ class DefaultLauncherController(
     }
 
     private suspend fun addService(): Boolean {
-        if (operations.enableAccessibility().isFailure) return false
+        if (!turnServiceOn()) return false
         record(SetupStep.ACCESSIBILITY)
         if (tsuyu?.usingTsuyu?.invoke() == true) record(SetupStep.SERVICE_REPAIR)
+        return true
+    }
+
+    private suspend fun turnServiceOn(): Boolean {
+        if (operations.enableAccessibility().isFailure) return false
+        store.recordServiceSeen(installation())
         return true
     }
 
     private suspend fun removeServiceForStockHome() {
         if (store.loadMemory().serviceActivated != true || buttonsNeedService()) return
         if (operations.removeAccessibility().isFailure) return
-        store.recordServiceActivation(false)
+        forgetService()
         val forgotten = setOf(SetupStep.ACCESSIBILITY, SetupStep.SERVICE_REPAIR)
         forgotten.forEach { store.forget(it) }
         mutableState.update { it.copy(modifications = it.modifications - forgotten) }
     }
 
     private suspend fun withTsuyu(needed: suspend () -> Boolean = { true }, block: suspend () -> Boolean): Boolean = privilegedAccess.withLock {
-        if (!tsuyuActive() || !needed()) return@withLock false
-        try {
-            attempt { access.connect().isSuccess && block() }.getOrDefault(false)
-        } finally {
-            access.close()
-            refreshSnapshot()
-        }
+        tsuyuActive() && needed() && withAccess(block)
+    }
+
+    private suspend fun withAccess(block: suspend () -> Boolean): Boolean = try {
+        attempt { access.connect().isSuccess && block() }.getOrDefault(false)
+    } finally {
+        access.close()
+        refreshSnapshot()
     }
 
     private fun tsuyuActive(): Boolean {

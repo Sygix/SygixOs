@@ -8,6 +8,7 @@ package fr.sygix.sygixos.data
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
+import fr.sygix.sygixos.domain.RepairAttempt
 import fr.sygix.sygixos.model.SetupStep
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -35,6 +36,18 @@ class DefaultLauncherPrefsTest {
         assertEquals(setOf(SetupStep.HOME), DefaultLauncherPrefs(context).loadMemory().modifications)
         assertTrue(legacy.launcherSystem.first().guideSeen)
         assertTrue(legacy.launcherSystem.first().bootStart.enabled)
+    }
+
+    @Test fun theServiceSeenOnAndTheRepairAttemptsAreRemembered() = runBlocking {
+        val store = DefaultLauncherPrefs(context)
+        assertEquals(null, store.loadMemory().serviceSeen)
+        store.recordServiceSeen(12L)
+        store.markRepairAttempt(SetupStep.ACCESSIBILITY, RepairAttempt(boot = 4, installation = 12L))
+        val memory = DefaultLauncherPrefs(context).loadMemory()
+        assertEquals(12L, memory.serviceSeen)
+        assertEquals(mapOf(SetupStep.ACCESSIBILITY to RepairAttempt(4, 12L)), memory.repairAttempts)
+        store.recordServiceSeen(null)
+        assertEquals(null, DefaultLauncherPrefs(context).loadMemory().serviceSeen)
     }
 
     @Test fun theServiceActivationIsRememberedAndAStepCanBeForgotten() = runBlocking {

@@ -49,6 +49,8 @@ La TV et sa télécommande ne sont pas disponibles pendant le développement : l
 - [x] 7.1 Opération « activer le service » et ses trois appels selon la décision 12, retrait au rétablissement, voie « Par autorisations » et textes du dialogue et de « Détails » ; vérifié par « activation du service » (`ui-testing`) et les tests existants du contrôleur aux assertions inchangées
 - [x] 7.2 Une seule écriture du service, après la levée des paramètres restreints, levés aussi avant l'activation à la main ; « Télécommande » en quatre situations, activation réussie seulement une fois le service connecté, nouvel essai par Tsuyu ; vérifié par « activation du service » et « états et navigation de la catégorie » (`ui-testing`)
 - [x] 7.3 « Par autorisations » : ligne Home qui renvoie vers la configuration automatique après un essai sans effet ou quand la TV bloque le service, en cinq langues ; vérifié par « activation du service » (`ui-testing`)
+- [x] 7.4 Service retiré par Android pendant une mise à jour depuis un fichier : remis par la réparation automatique, jamais s'il a été désactivé par l'utilisateur ; vérifié par « service retiré par Android ou par l'utilisateur » (`ui-testing`)
+- [ ] 7.5 Sur l'émulateur : mise à jour depuis un fichier avec le service activé puis désactivé, Tsuyu « Actif » ; vérifié par la liste des services relue après l'ouverture de SygixOs
 
 ## 8. Documentation, version candidate et validation
 

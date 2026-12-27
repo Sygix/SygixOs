@@ -52,6 +52,10 @@ Les règles des touches SHALL être testées en JUnit sans Android réel, et la 
 - **WHEN** le test désactive l'accueil d'origine, ouvre SygixOs après une mise à jour avec l'accueil déjà désactivé, active le service par Tsuyu avec succès, en échec, sans connexion et avec une connexion tardive, ouvre son activation à la main avec et sans Tsuyu, en revient sans l'avoir activé, le désactive hors de SygixOs, puis rétablit l'accueil avec et sans touche réglée
 - **THEN** activations, retrait, « Détails des modifications », voie « Par autorisations » et états de « Télécommande » suivent `remote-buttons`, `launcher-shell` et `settings`, et le service désactivé par l'utilisateur n'est jamais réactivé
 
+#### Scenario: service retiré par Android ou par l'utilisateur
+- **WHEN** le double retire le service pendant une mise à jour depuis un fichier, avec et sans Tsuyu, avec succès et en échec, puis le désactive comme l'utilisateur, avec et sans Tsuyu, avant et après une mise à jour
+- **THEN** le service retiré par Android est remis au plus une fois par démarrage et par version installée, celui que l'utilisateur a désactivé n'est jamais réactivé, et un service présent ne coûte aucune opération privilégiée, selon « Réparation automatique » et « Limites de la réparation automatique » (`tsuyu-access`)
+
 #### Scenario: cible absente puis revenue
 - **WHEN** l'application choisie disparaît puis revient
 - **THEN** la touche suit sa fonction d'origine, la ligne affiche « Application absente », puis le choix s'applique de nouveau sans nouvelle écriture

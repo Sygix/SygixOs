@@ -35,6 +35,7 @@ interface HomeOperations {
     suspend fun disable(packageName: String): Result<Unit>
     suspend fun restore(packageName: String): Result<Unit>
     suspend fun grantOverlay(): Result<Unit>
+    suspend fun settingsRestricted(): Result<Boolean> = Result.failure(UnsupportedOperationException("Restricted settings unavailable"))
     suspend fun allowRestrictedSettings(): Result<Unit> = Result.failure(UnsupportedOperationException("Restricted settings unavailable"))
     suspend fun enableAccessibility(): Result<Unit>
     suspend fun rebindAccessibility(): Result<Unit> = Result.failure(UnsupportedOperationException("Rebind unavailable"))

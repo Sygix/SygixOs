@@ -279,6 +279,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     }
 
     private val homeStateReader by lazy { app.createHomeStateReader() }
+    private val installedAt by lazy { app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime }
     val defaultLauncherController by lazy {
         val reader = homeStateReader
         val access = privilegedAccess
@@ -309,6 +310,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
                 canInstallPackages = { app.packageManager.canRequestPackageInstalls() },
             ),
             bootCount = ::bootCount,
+            installation = { installedAt },
             buttonsNeedService = { remoteButtonStore.needsService() },
         )
     }
