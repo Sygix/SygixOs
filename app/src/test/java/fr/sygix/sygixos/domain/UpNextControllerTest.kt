@@ -232,7 +232,8 @@ class UpNextControllerTest {
         clock = { testScheduler.currentTime },
     )
 
-    private fun TestScope.display(controller: UpNextController) = backgroundScope.launch { controller.updates.collect() }
+    private fun TestScope.display(controller: UpNextController) =
+        backgroundScope.launch { controller.updates.collect() }.also { runCurrent() }
 
     private fun TestScope.pass(milliseconds: Long) {
         advanceTimeBy(milliseconds)
@@ -294,7 +295,7 @@ class UpNextControllerTest {
     }
 
     @Test
-    fun `no try runs while the home screen is hidden and the tries go on when it is back`() = runTest {
+    fun `no try runs while the home screen is hidden and one runs as soon as it is back`() = runTest {
         val source = Source(Result.failure(IllegalStateException()))
         val controller = controllerOf(source)
         val home = display(controller)
@@ -305,10 +306,26 @@ class UpNextControllerTest {
         pass(600_000)
         assertEquals(2, source.calls)
         display(controller)
-        pass(1_999)
-        assertEquals(2, source.calls)
-        pass(1)
+        runCurrent()
         assertEquals(3, source.calls)
+        pass(1_000)
+        assertEquals(4, source.calls)
+    }
+
+    @Test
+    fun `coming back after the last try reads the programs at once`() = runTest {
+        val source = Source(Result.failure(IllegalStateException()))
+        val controller = controllerOf(source)
+        val home = display(controller)
+        controller.refresh()
+        pass(600_000)
+        assertEquals(7, source.calls)
+        home.cancel()
+        source.result = Result.success(listOf(item))
+        display(controller)
+        runCurrent()
+        assertEquals(8, source.calls)
+        assertEquals(UpNextContent.Items(listOf(item)), controller.state.value?.content)
     }
 
     @Test

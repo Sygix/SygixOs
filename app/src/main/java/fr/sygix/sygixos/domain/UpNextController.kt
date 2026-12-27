@@ -116,7 +116,7 @@ class UpNextController(
     }
 
     val updates: Flow<Unit> = merge(
-        changes.changes.onStart { if (pendingReturn != null) changes.mark() }.onEach { refresh() },
+        changes.changes.onStart { if (pendingReturn != null || raw.value.content == UpNextContent.Error) changes.mark() }.onEach { refresh() },
         retries.onEach { read() },
     )
 

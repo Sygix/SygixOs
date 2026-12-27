@@ -15,7 +15,7 @@ La rangée SHALL distinguer chargement, vide, erreur et accès refusé par sourc
 
 #### Scenario: nouvelle lecture après un échec
 - **WHEN** l'accueil est au premier plan et qu'une lecture locale échoue sans refus d'accès alors qu'aucun programme local n'est affiché, par exemple parce qu'Android n'a pas fini de démarrer
-- **THEN** elle est relancée seule après 1, 2, 4, 8, 16 puis 32 secondes ; la carte d'erreur laisse la place aux programmes dès qu'une lecture réussit ; après le dernier essai, OK, un changement de programmes ou la lecture périodique en relancent une série ; un échec derrière des programmes locaux affichés n'en lance aucune ; rien n'est relu quand l'accueil est masqué, et la série reprend à son retour
+- **THEN** elle est relancée seule après 1, 2, 4, 8, 16 puis 32 secondes ; la carte d'erreur laisse la place aux programmes dès qu'une lecture réussit ; après le dernier essai, OK, un changement de programmes ou la lecture périodique en relancent une série ; un échec derrière des programmes locaux affichés n'en lance aucune ; rien n'est relu quand l'accueil est masqué, et une nouvelle série commence tout de suite à son retour si la carte d'erreur est encore là
 
 #### Scenario: carte d'erreur
 - **WHEN** la carte d'erreur locale prend le focus
