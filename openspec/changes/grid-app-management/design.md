@@ -191,6 +191,13 @@ Sans app installée, le volet n'a aucun élément focusable et le focus reste su
 ### 14. Les contenus retirés dans « Écran d'accueil »
 Le groupe vient après « Mouvement des visuels » : placé avant, son intertitre engloberait ce réglage, qui ne concerne pas À suivre. Le volet passe à la liste paresseuse des autres catégories, car un groupe déplié peut dépasser l'écran. Le groupe garde ses données, ses libellés, son repli à trois lignes et ses testTags.
 
+### 15. L'état d'une ligne
+`RowState` vit dans `core/designsystem` et reçoit un texte, un type (`RowStateKind` : terminé, en cours, problème, neutre) et la couleur du texte de la ligne. L'écran ne choisit ni icône ni couleur. `rowStateKind`, hors des composables, donne le type de chaque état : un état absent de sa liste est neutre, donc sans icône.
+
+L'arc ne tourne pas : le design system n'a aucun indicateur tournant, et une animation sans fin coûterait des images sur une TV lente pour un état que le texte dit déjà.
+
+La coche des listes de choix garde son propre dessin, plus épais : elle marque une sélection, pas un état.
+
 ## À prouver sur l'appareil
 
 ### Désinstallation

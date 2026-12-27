@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.core.designsystem.FocusTargets
 import fr.sygix.sygixos.core.designsystem.PanelMessage
+import fr.sygix.sygixos.core.designsystem.RowState
 import fr.sygix.sygixos.core.designsystem.SygixColors
 import fr.sygix.sygixos.core.designsystem.TextStyles
 
@@ -125,7 +126,7 @@ private fun SetupLine(setup: RemoteSetup, enabled: Boolean, requester: FocusRequ
         modifier = Modifier.testTag("remote-enable"),
     ) { colors ->
         Spacer(Modifier.width(RowGap))
-        StateLabel(stringResource(setup.state), null, colors.tertiary, "remote-enable")
+        RowState(stringResource(setup.state), rowStateKind(setup.state), colors.tertiary, "remote-enable")
     }
     Spacer(Modifier.height(RowSpacing))
 }

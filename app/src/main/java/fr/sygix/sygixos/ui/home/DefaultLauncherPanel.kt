@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -24,7 +25,7 @@ import fr.sygix.sygixos.core.designsystem.*
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.PreferenceRow
-import fr.sygix.sygixos.ui.settings.StateLabel
+import fr.sygix.sygixos.ui.settings.rowStateKind
 
 internal const val LauncherPanelZ = 30f
 
@@ -95,7 +96,7 @@ internal fun DefaultLauncherPanel(state: LauncherSystemState, actions: LauncherS
                             focusRequester = requester(row.tag), enabled = true, onClick = { if (!p7.busy) actions.setup(row.action) },
                             onFocused = { if (it) focused = row.tag }, modifier = Modifier.testTag(row.tag),
                             dimmed = row.action == SetupAction.NONE,
-                        ) { colors -> if (row.status != 0) SetupStateLabel(row, colors.tertiary) }
+                        ) { colors -> SetupRowState(row, colors.tertiary) }
                         else SetupStaticRow(row)
                     }
                 }
@@ -120,7 +121,7 @@ private fun SetupStaticRow(row: SetupRow) {
             Text(stringResource(row.label), style = TextStyles.Row, color = SygixColors.OnDark)
             rowDetail(row)?.let { Text(it, style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary, modifier = Modifier.testTag("${row.tag}-detail")) }
         }
-        if (row.status != 0) SetupStateLabel(row, StaticState)
+        SetupRowState(row, StaticState)
     }
 }
 
@@ -135,14 +136,8 @@ private fun rowDetail(row: SetupRow): String? {
 }
 
 @Composable
-private fun SetupStateLabel(row: SetupRow, color: androidx.compose.ui.graphics.ColorProducer) {
-    val dot = when (row.status) {
-        R.string.setup_state_done, R.string.setup_state_active, R.string.setup_state_active_summary, R.string.tsuyu_state_active, R.string.tsuyu_state_installed -> SygixColors.SwitchOn
-        R.string.setup_state_pending, R.string.setup_state_running, R.string.tsuyu_state_downloading, R.string.tsuyu_state_verifying, R.string.tsuyu_state_installing -> SygixColors.Badge
-        else -> null
-    }
-    StateLabel(stringResource(row.status, *row.statusArgs.toTypedArray()), dot, if (row.status == R.string.setup_state_failed) FailedState else color, row.tag)
+private fun SetupRowState(row: SetupRow, color: ColorProducer) {
+    if (row.status != 0) RowState(stringResource(row.status, *row.statusArgs.toTypedArray()), rowStateKind(row.status), color, row.tag)
 }
 
-private val FailedState = androidx.compose.ui.graphics.ColorProducer { SygixColors.Error }
-private val StaticState = androidx.compose.ui.graphics.ColorProducer { SygixColors.OnDarkSecondary }
+private val StaticState = ColorProducer { SygixColors.OnDarkSecondary }

@@ -8,7 +8,6 @@ package fr.sygix.sygixos.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import fr.sygix.sygixos.R
-import fr.sygix.sygixos.core.designsystem.SygixColors
 import fr.sygix.sygixos.model.*
 
 fun launcherSummaryLabel(state: DefaultLauncherState, system: LauncherSystemState): Int = when {
@@ -17,9 +16,6 @@ fun launcherSummaryLabel(state: DefaultLauncherState, system: LauncherSystemStat
     state.manual(system) == ManualHomeState.PARTIAL -> R.string.setup_state_partial
     else -> R.string.setup_state_configure
 }
-
-fun launcherSummaryDot(state: DefaultLauncherState, system: LauncherSystemState) =
-    if (launcherSummaryLabel(state, system) == R.string.setup_state_active_summary) SygixColors.SwitchOn else null
 
 @Composable
 internal fun launcherSummaryDetail(state: DefaultLauncherState, system: LauncherSystemState): String = stringResource(

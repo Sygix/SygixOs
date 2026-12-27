@@ -1,6 +1,6 @@
 # Tasks
 
-Sept PR, qui compilent chacune seules. Le groupe 1 ne fusionne aucun code. Le groupe 2 passe en premier ; les groupes 3 et 4 peuvent ensuite avancer en parallèle, le second fusionné reprenant le menu et les textes du premier. Le groupe 5 suit le 4 ; les groupes 6 et 7 peuvent ensuite avancer en parallèle. Si le micro ne marche pas sur la TV, le reste est livré sans la dictée.
+Huit PR, qui compilent chacune seules. Le groupe 1 ne fusionne aucun code. Le groupe 2 passe en premier ; les groupes 3 et 4 peuvent ensuite avancer en parallèle, le second fusionné reprenant le menu et les textes du premier. Le groupe 5 suit le 4 ; les groupes 6 et 7 peuvent ensuite avancer en parallèle. Si le micro ne marche pas sur la TV, le reste est livré sans la dictée.
 
 | PR | Groupe | Attend |
 |---|---|---|
@@ -10,6 +10,7 @@ Sept PR, qui compilent chacune seules. Le groupe 1 ne fusionne aucun code. Le gr
 | Rechercher | 5 | 4 |
 | Dicter | 6 | 1.5 et 5 |
 | Réglages | 7 | 3 et 5 |
+| État de ligne | 9 | rien |
 | Validation | 8 | toutes |
 
 Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce qu'elle rend visible et passe `./gradlew test`.
@@ -82,6 +83,13 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 - [x] 8.3 Refaire sur l'émulateur, en `assembleRelease` et par-dessus la v0.7.0-rc.1, les essais 3.6, 4.6, 5.5 et 7.8, plus une grille sans app, une app ajoutée qui reçoit une icône TV, des apps cachées et des contenus retirés avant la mise à jour, et la fluidité d'une grille et d'une catégorie « Applications » de plus de vingt apps ; vérifié par un résultat par point dans la PR
 - [x] 8.4 Publier la v0.7.0-rc.2 après accord du propriétaire, qui considère la v0.7.0-rc.1 comme bonne ; vérifié par la page de la version
 - [ ] 8.5 Sur la TV de référence, avec la v0.7.0-rc.2 : désinstaller une app en acceptant puis en annulant, voir une app du système grisée, ajouter une app non prévue pour la TV, l'épingler, la déplacer, la retirer, chercher une app au clavier, avec le micro de la télécommande maintenu clavier ouvert, puis avec le bouton micro à l'écran, dans le panneau et dans les réglages, gérer les applications depuis les réglages, réafficher un contenu, puis redémarrer la TV ; vérifié par le retour du propriétaire
+
+## 9. État de ligne (indépendant des autres groupes)
+
+- [x] 9.1 Ajouter « État de ligne » aux composants de la maquette, puis l'utiliser dans « Ligne de réglage avec statut » et les écrans concernés ; vérifié par un export du composant et des écrans
+- [x] 9.2 Écrire `RowState` et ses mesures dans le design system, et le type de chaque état à un seul endroit ; vérifié par « états affichés » (`ui-testing`), par la liste des états de chaque type et par une image inchangée après 5 s d'horloge de test
+- [x] 9.3 L'utiliser dans le parcours et le panneau du launcher principal, « Écran d'accueil » et « Télécommande », et supprimer les anciens points et couleurs ; vérifié par « états affichés », « synthèse de la ligne des réglages » et « états de Tsuyu dans le panneau » (`ui-testing`)
+- [ ] 9.4 Comparer à la maquette, sur l'émulateur en `assembleRelease`, une ligne de chaque type avec et sans le focus ; vérifié par un résultat par type dans la PR
 
 ## Workflow follow-up
 

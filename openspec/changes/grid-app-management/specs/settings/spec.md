@@ -159,25 +159,25 @@ Après les réglages de l'accueil et les contenus retirés, « Launcher système
 
 #### Scenario: synthèse partielle
 - **WHEN** la voie automatique est à configurer et qu'une partie seulement des lignes de la voie par autorisations est faite
-- **THEN** la ligne affiche l'état « En partie », sans pastille, et le détail « Automatique : à configurer · Par autorisations : en partie » (maquette 8.18)
+- **THEN** la ligne affiche l'état « En partie », sans icône, et le détail « Automatique : à configurer · Par autorisations : en partie » (maquette 8.18)
 
 #### Scenario: synthèse terminée
 - **WHEN** la voie automatique est active et que la voie par autorisations n'est pas utilisée
-- **THEN** la ligne affiche l'état « Actif » précédé d'une pastille verte et le détail « Automatique : actif · Par autorisations : non utilisée » (maquette 8.15)
+- **THEN** la ligne affiche l'état « Actif » précédé de la coche d'« État de ligne » (`launcher-shell`) et le détail « Automatique : actif · Par autorisations : non utilisée » (maquette 8.15)
 
 #### Scenario: touche Home bloquée
 - **WHEN** la voie par autorisations est bloquée et que la voie automatique est à configurer
-- **THEN** la ligne affiche l'état « Bloqué », sans pastille, et le détail « Automatique : à configurer · Par autorisations : bloquée » (maquette 8.19)
+- **THEN** la ligne affiche l'état « Bloqué » précédé du triangle d'alerte d'« État de ligne » et le détail « Automatique : à configurer · Par autorisations : bloquée » (maquette 8.19)
 
 #### Scenario: rien de fait
 - **WHEN** aucune voie n'est utilisée
-- **THEN** la ligne affiche l'état « À configurer », sans pastille, et le détail « Automatique : à configurer · Par autorisations : à faire » (maquette 8.20)
+- **THEN** la ligne affiche l'état « À configurer », sans icône, et le détail « Automatique : à configurer · Par autorisations : à faire » (maquette 8.20)
 
 #### Scenario: état relu au retour
 - **WHEN** SygixOs revient au premier plan après un écran système ouvert depuis le parcours, après tout passage en arrière-plan, ou à la fin d'une séquence de la configuration automatique
 - **THEN** l'écran d'accueil effectif, l'accueil d'origine, le service d'accessibilité, la permission et le rôle HOME sont relus auprès du système et l'état et le détail de la ligne sont recalculés, sans valeur périmée
 
-**Détails.** — État de la ligne launcher : État/détail SHALL être recalculés au retour au premier plan, à la fermeture du panneau et en fin de séquence. Le détail SHALL être « Automatique : <état> · Par autorisations : <état> », états en minuscules. À droite : « Actif » avec point vert si une voie active, sinon « Bloqué » si voie bloquée, sinon « En partie » si partielle, sinon « À configurer ». Cas « libellés des états des voies » : quand la ligne est relue, la voie automatique donne « actif », « à configurer » ou « indisponible sur cette TV », la voie par autorisations « active », « en partie », « bloquée », « non utilisée » ou « à faire », selon launcher-shell ; le premier contrôle reste « Afficher À suivre », et aucune autre ligne rôle HOME, allumage, accessibilité, débogage ou accueil d'origine n'est ajoutée.
+**Détails.** — État de la ligne launcher : État/détail SHALL être recalculés au retour au premier plan, à la fermeture du panneau et en fin de séquence. Le détail SHALL être « Automatique : <état> · Par autorisations : <état> », états en minuscules. À droite, selon « État de ligne » (`launcher-shell`) : « Actif » si une voie active, sinon « Bloqué » si voie bloquée, sinon « En partie » si partielle, sinon « À configurer ». Cas « libellés des états des voies » : quand la ligne est relue, la voie automatique donne « actif », « à configurer » ou « indisponible sur cette TV », la voie par autorisations « active », « en partie », « bloquée », « non utilisée » ou « à faire », selon launcher-shell ; le premier contrôle reste « Afficher À suivre », et aucune autre ligne rôle HOME, allumage, accessibilité, débogage ou accueil d'origine n'est ajoutée.
 
 ## REMOVED Requirements
 

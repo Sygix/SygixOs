@@ -13,7 +13,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.core.designsystem.RowStateKind
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
+import fr.sygix.sygixos.core.designsystem.assertStateIcon
 import fr.sygix.sygixos.domain.TsuyuInstallError
 import fr.sygix.sygixos.domain.TsuyuInstallStep
 import fr.sygix.sygixos.domain.TsuyuProbe
@@ -93,7 +95,8 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
     @Test fun debugGuideAfterOptionsAreShown() {
         show(base(SetupScreen.DEBUG).copy(devOptions = true))
         state("setup-debug-step-1").assertTextEquals("Fait")
-        compose.onNodeWithTag("setup-debug-step-1-dot", useUnmergedTree = true).assertExists()
+        compose.assertStateIcon("setup-debug-step-1", RowStateKind.DONE)
+        compose.assertStateIcon("setup-debug-step-2", RowStateKind.NEUTRAL)
         compose.onNodeWithText("Ouvrir les options pour les développeurs", useUnmergedTree = true).assertExists()
     }
 
@@ -112,7 +115,7 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
     @Test fun downloadShowsProgressWithoutButtons() {
         show(base(SetupScreen.TSUYU_INSTALL).copy(tsuyuInstall = TsuyuInstallStep.Downloading(42)))
         state("tsuyu-install-status").assertTextEquals("Téléchargement… 42 %")
-        compose.onNodeWithTag("tsuyu-install-status-dot", useUnmergedTree = true).assertExists()
+        compose.assertStateIcon("tsuyu-install-status", RowStateKind.RUNNING)
         compose.onNodeWithTag("tsuyu-install-accept").assertDoesNotExist()
         compose.onNodeWithTag("setup-hint").assertTextEquals("Retour : annuler")
     }
@@ -188,6 +191,7 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
         val order = listOf("launcher-panel-auto", "launcher-panel-tsuyu", "launcher-panel-manual", "launcher-panel-relaunch", "launcher-panel-replace").map { compose.onNodeWithTag(it).getUnclippedBoundsInRoot().top }
         assertEquals(order.sorted(), order)
         state("launcher-panel-tsuyu").assertTextEquals("Actif")
+        compose.assertStateIcon("launcher-panel-tsuyu", RowStateKind.DONE)
         compose.onNodeWithText("Refait les réglages automatiques", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("launcher-panel-restore").assertDoesNotExist()
         compose.onNodeWithTag("setup-step-counter").assertDoesNotExist()
@@ -208,6 +212,7 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
         labels.forEach { (probe, label) ->
             compose.runOnIdle { state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(tsuyu = probe)) }
             state("launcher-panel-tsuyu").assertTextEquals(label)
+            compose.assertStateIcon("launcher-panel-tsuyu", RowStateKind.NEUTRAL)
         }
         compose.runOnIdle { state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(tsuyu = TsuyuProbe(), tsuyuRelease = null)) }
         compose.onNodeWithTag("launcher-panel-tsuyu").assertDoesNotExist()

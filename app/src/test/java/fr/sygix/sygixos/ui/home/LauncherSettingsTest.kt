@@ -25,6 +25,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.core.designsystem.GlassActive
+import fr.sygix.sygixos.core.designsystem.RowStateKind
+import fr.sygix.sygixos.core.designsystem.assertStateIcon
 import fr.sygix.sygixos.model.BootStartState
 import fr.sygix.sygixos.model.SystemControlState
 import fr.sygix.sygixos.ui.settings.SettingsCategory
@@ -188,13 +190,13 @@ class LauncherSettingsTest : RemoteKeys {
         open(store, gateway)
         state(row).assertTextEquals("En partie")
         detail(row).assertTextEquals("Automatique : à configurer · Par autorisations : en partie")
-        compose.onNodeWithTag("$row-dot", useUnmergedTree = true).assertDoesNotExist()
+        compose.assertStateIcon(row, RowStateKind.NEUTRAL)
         gateway.overlay = SystemControlState.ACTIVE
         compose.runOnIdle { store.launcherSystem.value = store.launcherSystem.value.copy(bootStart = BootStartState(enabled = true)) }
         resume()
         state(row).assertTextEquals("Actif")
         detail(row).assertTextEquals("Automatique : à configurer · Par autorisations : active")
-        compose.onNodeWithTag("$row-dot", useUnmergedTree = true).assertExists()
+        compose.assertStateIcon(row, RowStateKind.DONE)
         gateway.accessibility = SystemControlState.BLOCKED
         resume()
         state(row).assertTextEquals("Bloqué")

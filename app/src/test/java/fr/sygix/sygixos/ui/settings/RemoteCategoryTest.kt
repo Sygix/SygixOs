@@ -16,6 +16,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.core.designsystem.RowStateKind
+import fr.sygix.sygixos.core.designsystem.assertStateIcon
 import fr.sygix.sygixos.data.KeyApp
 import fr.sygix.sygixos.domain.KeyCodes
 import fr.sygix.sygixos.domain.PackageState
@@ -234,13 +236,16 @@ class RemoteCategoryTest : RemoteKeys {
         open()
         focused("remote-enable").shows("Activer les touches de la télécommande", "OK : SygixOs s'en occupe avec Tsuyu")
         state("remote-enable").assertTextEquals("À faire")
+        compose.assertStateIcon("remote-enable", RowStateKind.NEUTRAL)
         absent("remote-add", "remote-key-176", "remote-reset")
         results.forEach { result ->
             press(Key.Enter)
             state("remote-enable").assertTextEquals("En attente…")
+            compose.assertStateIcon("remote-enable", RowStateKind.RUNNING)
             change { result.complete(false) }
             focused("remote-enable").shows("OK : réessayer")
             state("remote-enable").assertTextEquals("Échec")
+            compose.assertStateIcon("remote-enable", RowStateKind.PROBLEM)
         }
         assertEquals(results.size, tries)
         assertEquals(emptyList<SetupAction>(), harness.setups)

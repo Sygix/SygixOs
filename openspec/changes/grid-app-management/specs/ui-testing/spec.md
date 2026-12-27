@@ -170,6 +170,82 @@ Le style tvOS accueil/menu/réglages SHALL être testé à taille TV (`@Config(q
 
 **Détails.** — Sélecteurs du style du héro : Les tags SHALL être « hero-capsule », « hero-clock », « settings-gear », « dock-glass », « hero-open », « hero-metadata », « hero-progress », « hero-poster », « hero-header », « hero-header-label », « hero-source-icon », « hero-details », « hero-progress-bar », « hero-remaining ». Cas « assertions de style du héro » : quand « Couverture du style tvOS » vérifie le héro, ces sélecteurs identifient les surfaces et métadonnées sans capture d'image. — Sélecteurs du style des apps et menus : Les tags SHALL être « app-menu », « menu-glass », « menu-thumbnail », « menu-dock-full », « move-banner », préfixes « app-banner-<package> », « app-icon-<package> », « app-tile-<package> », « app-tile-art-<package> » (visuel transformé au focus), « app-thumbnail-<package> », « menu-action-<action> », « settings-category-<CATEGORY> », « source-row-<package> », « apps-row-<package> », « apps-add », « apps-unhide-all ». Cas « assertions du menu et des apps » : quand « Couverture du style tvOS » vise une app, un menu ou réglage, ces sélecteurs identifient les éléments et le visuel des tuiles avec ses transformations de focus.
 
+### Requirement: Sélecteurs de l'écran d'accueil
+Les écrans 8.2/8.4/8.8/8.10–8.15/8.17–8.21 et 9.1–9.16 et la ligne des réglages SHALL exposer des testTags stables, utilisés par les tests Compose TV à la place du texte ou de la position, pour vérifier ordre, focus, D-pad, états, fermeture définitive et synthèse settings. Les écrans Tsuyu SHALL suivre leurs sélecteurs.
+
+#### Scenario: ordre et focus initial
+- **WHEN** le test compose l'accueil avec le parcours à afficher, rien n'étant fait, sans Tsuyu disponible, puis avec Tsuyu disponible
+- **THEN** « setup-panel » est affiché par-dessus « zone-hero » ; « setup-mascot » est à gauche de « setup-title » ; sans Tsuyu, « setup-choice-auto » puis « setup-choice-manual » sont affichés de haut en bas avec les états « À configurer » et « À faire » et « setup-choice-auto » a le focus ; avec Tsuyu, « setup-choice-tsuyu », « setup-choice-auto » puis « setup-choice-manual » sont affichés et « setup-choice-tsuyu » a le focus ; « setup-hint » est à gauche de « setup-later »
+
+#### Scenario: navigation
+- **WHEN** le test presse bas quatre fois, haut quatre fois, puis gauche et droite sur 9.1, puis gauche et droite sur 8.4, 8.8, 8.11 et 8.17, puis haut et bas sur 9.11
+- **THEN** sur 9.1 le focus suit « setup-choice-tsuyu », « setup-choice-auto », « setup-choice-manual », « setup-later » sans boucle et gauche et droite ne changent rien ; sur les écrans à deux boutons, gauche et droite passent d'un bouton à l'autre sans boucle ; sur 9.11, haut et bas passent de « setup-more-keep » à « setup-more-disable » sans boucle ; « zone-hero », « zone-dock », « hero-capsule » et « settings-gear » ne prennent jamais le focus tant que « setup-panel » est affiché
+
+#### Scenario: guide du débogage en deux temps
+- **WHEN** le double déclare les options pour les développeurs masquées, puis affichées, puis le débogage activé
+- **THEN** « setup-debug-step-1-state » et « setup-debug-step-2-state » affichent « À faire » et « setup-debug-open » ouvre « À propos » ; puis « setup-debug-step-1-state » affiche « Fait » et « setup-debug-open » ouvre les options pour les développeurs ; puis l'écran suivant de la façon choisie s'affiche sans touche pressée
+
+#### Scenario: mascotte
+- **WHEN** le test affiche chacun des écrans 8.2, 8.4, 8.8, 8.10 à 8.17 et 9.1 à 9.16
+- **THEN** « setup-mascot » existe sur les panneaux du parcours et n'existe pas dans « confirm-disable », « confirm-restore » ni « setup-details » ; « setup-step-counter » existe sur les écrans d'étape de la configuration automatique ouverts depuis la première page et n'existe pas ailleurs
+
+#### Scenario: page Par autorisations
+- **WHEN** le test ouvre « setup-manual » sur un appareil avec gestionnaire d'auto-démarrage du constructeur sans écran retenu, l'option de démarrage activée et la superposition manquante
+- **THEN** « setup-manual-home », « setup-manual-boot », « setup-manual-overlay », « setup-manual-vendor-boot » puis « setup-manual-tip » et « setup-manual-finish » sont affichés de haut en bas ; « setup-manual-vendor-boot-state » affiche « Indisponible » ; « setup-manual-tip » n'est pas focalisable ; la première ligne qui n'est pas « Fait » a le focus
+
+#### Scenario: états affichés
+- **WHEN** le test compose une ligne dans chacun des états qui la concernent, avec et sans le focus
+- **THEN** « <ligne>-state » affiche le libellé ; « <ligne>-icon-done », « <ligne>-icon-running » ou « <ligne>-icon-problem » existe selon le type d'« État de ligne » (`launcher-shell`), et aucun pour un état neutre ; l'icône a la couleur du texte, qui finit au même bord droit avec ou sans elle ; en « Indisponible » et « Indisponible sur cette TV », la ligne prend le focus et OK n'ouvre rien
+
+#### Scenario: ordre des contrôles de la catégorie
+- **WHEN** le test ouvre la catégorie « Écran d'accueil » des réglages
+- **THEN** « setting-upnext-visible », « setting-upnext-position », « setting-launcher-group » et « setting-launcher-guide » sont affichés de haut en bas ; « setting-upnext-visible » a le focus ; « setting-launcher-group » n'est pas focalisable ; aucun des anciens testTags n'existe
+
+#### Scenario: panneau depuis les réglages
+- **WHEN** le test presse OK sur « setting-launcher-guide », puis Retour
+- **THEN** « launcher-panel » s'affiche par-dessus « settings-home-screen » avec « launcher-panel-relaunch » focalisé ; après Retour, il n'existe plus, les réglages sont toujours affichés, « setting-launcher-guide » a le focus et le drapeau du parcours automatique n'est pas modifié
+
+#### Scenario: synthèse de la ligne des réglages
+- **WHEN** le test affiche « Écran d'accueil » avec rien de fait, puis la voie automatique active, puis la voie par autorisations en partie, puis bloquée
+- **THEN** « setting-launcher-guide-state » et « setting-launcher-guide-detail » affichent « À configurer » et « Automatique : à configurer · Par autorisations : à faire », « Actif » (avec « setting-launcher-guide-icon-done ») et « Automatique : actif · Par autorisations : non utilisée », « En partie » et « Automatique : à configurer · Par autorisations : en partie », « Bloqué » (avec « setting-launcher-guide-icon-problem ») et « Automatique : à configurer · Par autorisations : bloquée »
+
+**Détails.** — Cadre du parcours testé : Les tags communs SHALL être « setup-panel » (voile/panneau), « setup-mascot », « setup-step-counter » (Étape X sur N), « setup-title », « setup-description », « setup-hint ». La mascotte SHALL être absente des dialogues/détails ; le compteur absent de la première page, « setup-manual », détails, dialogues, panneau et écrans ouverts depuis lui. Cas « éléments présents selon l'écran » : quand un écran de parcours est testé, les scénarios de mascotte et de repère de « Sélecteurs de l'écran d'accueil » suivent launcher-shell ; « setup-details » et « setup-manual » n'ont pas de compteur ; la synthèse suit « Réglages du launcher système » de settings. — Sélecteurs des étapes : Les choix, le guide et l'autorisation ADB SHALL exposer les tags par écran ci-dessous. Les erreurs SHALL exposer « setup-error », « setup-error-title » et « setup-error-detail ». Les tags de la séquence SHALL inclure « setup-progress », « setup-step-boot », « setup-step-home », « setup-step-verify » et « setup-step-stock ». Cas « choix et guide » : quand les écrans 8.2/9.1 et 9.2/9.3/8.10 sont testés, les choix exposent « setup-choice-tsuyu », « setup-choice-auto », « setup-choice-manual », « setup-later » ; le guide « setup-debug », « setup-debug-step-1 », « setup-debug-step-2 », « setup-debug-open », « setup-debug-back ». Cas « autorisation ADB » : quand 8.4/8.11 est testé, les tags sont « setup-authorize », « setup-authorize-step-1 », « setup-authorize-step-2 », « setup-authorize-status », « setup-authorize-continue », « setup-authorize-retry », « setup-authorize-back ». — Sélecteurs des résultats : Les résultats effectif, secours, dernier choix et échec SHALL exposer les tags ci-dessous, en conservant leurs scénarios d'ordre, focus et fermeture de « Sélecteurs de l'écran d'accueil ». Cas « succès et dernier choix » : quand 9.13 ou 9.11 est testé, 9.13 expose « setup-done », « setup-done-tip », « setup-done-repair », « setup-done-details », « setup-done-finish » ; 9.11 expose « setup-more », « setup-more-keep », « setup-more-disable ». Cas « secours et échec » : quand 9.12 ou 8.12 est testé, 9.12 expose « setup-fallback », « setup-fallback-home », « setup-fallback-overlay », « setup-fallback-boot », « setup-fallback-repair », « setup-fallback-tip », « setup-fallback-details », « setup-fallback-finish » ; 8.12 expose « setup-failed », « setup-failed-close », « setup-failed-retry ». — Sélecteurs des panneaux et dialogues : Autorisations, détails, panneau Launcher et confirmations SHALL exposer les tags ci-dessous. Les réglages SHALL exposer « setting-launcher-group » et « setting-launcher-guide ». Chaque ligne SHALL ajouter « <ligne>-title », « <ligne>-detail » et « <ligne>-state », et une seule icône, « <ligne>-icon-done », « <ligne>-icon-running » ou « <ligne>-icon-problem », si son état n'est pas neutre. Cas « autorisations et détails » : quand 8.13 ou 8.14/9.16 est testé, 8.13 expose « setup-manual », « setup-manual-home », « setup-manual-boot », « setup-manual-overlay », « setup-manual-vendor-boot », « setup-manual-tip », « setup-manual-finish » ; les détails exposent « setup-details », « setup-details-item-<réglage> », « setup-details-close ». Cas « panneau et confirmations » : quand 9.14/9.15/8.21 ou les dialogues 8.8/8.17 sont testés, le panneau expose « launcher-panel », « launcher-panel-auto », « launcher-panel-tsuyu », « launcher-panel-manual », « launcher-panel-relaunch », « launcher-panel-replace », « launcher-panel-restore » ; les dialogues exposent « confirm-disable » / « confirm-restore » et chacun « <dialogue>-title », « <dialogue>-text », « <dialogue>-accept », « <dialogue>-cancel ». — Sélecteurs retirés du parcours : Les anciens tags « onboarding-* », « setting-home-role », « setting-boot-start », « setting-accessibility-home », « launcher-overlay-* », « setup-debug-status » et « setup-more-home » ne SHALL plus exister. Cas « absence des anciens sélecteurs » : quand les tests du parcours recherchent les anciens tags, ils ne correspondent à aucun élément, les sélecteurs des écrans actuels servant aux assertions.
+
+### Requirement: Couverture du parcours avec Tsuyu
+Le parcours avec Tsuyu et la réparation automatique (`tsuyu-access`, `launcher-shell`) SHALL être couverts en JUnit et en tests Compose à la taille d'une TV (`w960dp-h540dp-xhdpi`), sans réseau, sans Tsuyu réel ni connexion ADB réelle. Des doubles contrôlés SHALL fournir la source des releases de Tsuyu, le téléchargement, l'installateur du système, la présence et la version de Tsuyu, l'API Shizuku, le service lancé par Tsuyu, le numéro de démarrage et le test du port.
+
+#### Scenario: installation vérifiée
+- **WHEN** le double de téléchargement rend successivement un fichier de mauvaise taille, de mauvaise empreinte, d'un autre paquet, signé par un autre certificat, puis un fichier conforme
+- **THEN** les quatre premiers sont supprimés sans appel à l'installateur et affichent « tsuyu-install-error » avec la cause attendue ; seul le dernier est transmis à l'installateur
+
+#### Scenario: parcours complet avec Tsuyu
+- **WHEN** le test choisit « setup-choice-tsuyu », débogage désactivé et Tsuyu absent, puis simule le retour avec le débogage activé, l'installation réussie, Tsuyu démarré et l'autorisation accordée
+- **THEN** « setup-debug », « tsuyu-install », « tsuyu-start », « tsuyu-authorize » puis « setup-progress » s'affichent dans cet ordre avec « setup-step-counter » de « Étape 1 sur 5 » à « Étape 5 sur 5 », et aucune connexion ADB de SygixOs n'est ouverte
+
+#### Scenario: port injoignable avant le téléchargement
+- **WHEN** le double du port déclare le port injoignable au retour du guide du débogage, sur le parcours avec Tsuyu
+- **THEN** aucun téléchargement n'est demandé et la première page 8.2 s'affiche
+
+#### Scenario: tout par OK
+- **WHEN** le test, avec des doubles qui reproduisent la TV de référence (vérification négative de l'écran d'accueil), ne presse que OK sur chaque écran de SygixOs et simule l'acceptation des écrans d'Android et de Tsuyu
+- **THEN** le dernier écran est « setup-fallback » avec « setup-fallback-repair », aucune désactivation n'a été envoyée et « confirm-disable » ne s'est jamais affiché
+
+#### Scenario: autorisation refusée puis plus demandée
+- **WHEN** le double de l'API Shizuku refuse l'autorisation, puis indique que Tsuyu ne présentera plus de demande
+- **THEN** « tsuyu-authorize-retry » est focalisé après le premier refus, puis « tsuyu-authorize-skip » remplace « tsuyu-authorize-retry » ; aucune opération n'est envoyée
+
+#### Scenario: réparation automatique
+- **WHEN** le double déclare Tsuyu « Actif », le service de la touche Home posé par SygixOs activé mais non connecté au terme de l'attente, puis le simule de nouveau au retour au premier plan suivant du même démarrage, puis après un nouveau démarrage
+- **THEN** une seule réparation est envoyée par démarrage, dans l'ordre autorisation du constructeur puis retrait et remise du service, les autres services conservés, et elle est enregistrée pour « setup-details »
+
+#### Scenario: réparation interdite
+- **WHEN** le double déclare le service désactivé par l'utilisateur, ou l'accueil d'origine réactivé, ou Tsuyu « Arrêté »
+- **THEN** aucune opération privilégiée n'est envoyée
+
+#### Scenario: états de Tsuyu dans le panneau
+- **WHEN** le test affiche « launcher-panel » avec Tsuyu absent et une release connue, puis absent sans release, puis installé arrêté, non autorisé, en version d'API 12, actif, puis le port injoignable
+- **THEN** « launcher-panel-tsuyu-state » affiche « À installer », la ligne n'existe pas, puis « Arrêté », « À autoriser », « À mettre à jour », « Actif » avec « launcher-panel-tsuyu-icon-done », puis « Indisponible sur cette TV »
+
 ## REMOVED Requirements
 
 ### Requirement: Couverture du volet Applications cachées

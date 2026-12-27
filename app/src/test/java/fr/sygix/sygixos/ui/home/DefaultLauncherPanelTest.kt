@@ -15,7 +15,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.core.designsystem.RowStateKind
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
+import fr.sygix.sygixos.core.designsystem.assertStateIcon
 import fr.sygix.sygixos.domain.TsuyuProbe
 import fr.sygix.sygixos.model.*
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
@@ -162,7 +164,9 @@ class DefaultLauncherPanelTest : RemoteKeys {
         show(SetupScreen.FAILED)
         compose.onNodeWithTag("setup-failed-retry").assertIsFocused()
         compose.onNodeWithTag("setup-step-home-state").assertTextEquals("Échec")
+        compose.assertStateIcon("setup-step-home", RowStateKind.PROBLEM)
         compose.onNodeWithTag("setup-step-verify-state").assertTextEquals("Annulée")
+        compose.assertStateIcon("setup-step-verify", RowStateKind.NEUTRAL)
     }
 
     @Test fun vendorFailureAfterFallbackIsExplainedAndControlsFitTvViewport() {
@@ -209,22 +213,24 @@ class DefaultLauncherPanelTest : RemoteKeys {
         assertEquals(rows(configured.copy(screen = SetupScreen.DETAILS)).map { it.tag } + "setup-details-item-repairs", details)
     }
 
-    @Test fun settingsRowRendersBothRouteStatesAndOnlyActiveHasDot() {
+    @Test fun settingsRowRendersBothRouteStatesWithTheIconOfEach() {
         compose.setContent { SygixOsTheme { Column { LauncherSystemControls(state.value, LauncherSystemActions(), true) } } }
         val detail = compose.onNode(hasAnyAncestor(hasTestTag("setting-launcher-guide")) and hasText("Automatique", substring = true), useUnmergedTree = true)
         val label = compose.onNodeWithTag("setting-launcher-guide-state", useUnmergedTree = true)
         detail.assertTextEquals("Automatique : à configurer · Par autorisations : à faire")
         label.assertTextEquals("À configurer")
+        compose.assertStateIcon("setting-launcher-guide", RowStateKind.NEUTRAL)
         compose.runOnIdle { state.value = state.value.copy(bootEnabled = true) }
         detail.assertTextEquals("Automatique : à configurer · Par autorisations : en partie")
         label.assertTextEquals("En partie")
+        compose.assertStateIcon("setting-launcher-guide", RowStateKind.NEUTRAL)
         compose.runOnIdle { state.value = state.value.copy(accessibility = SystemControlState.BLOCKED) }
         detail.assertTextEquals("Automatique : à configurer · Par autorisations : bloquée")
         label.assertTextEquals("Bloqué")
-        compose.onNodeWithTag("setting-launcher-guide-dot", useUnmergedTree = true).assertDoesNotExist()
+        compose.assertStateIcon("setting-launcher-guide", RowStateKind.PROBLEM)
         compose.runOnIdle { state.value = state.value.copy(accessibility = SystemControlState.INACTIVE, bootEnabled = false, defaultLauncher = state.value.defaultLauncher.copy(snapshot = HomeScreenSnapshot(effective = true))) }
         detail.assertTextEquals("Automatique : actif · Par autorisations : non utilisée")
         label.assertTextEquals("Actif")
-        compose.onNodeWithTag("setting-launcher-guide-dot", useUnmergedTree = true).assertExists()
+        compose.assertStateIcon("setting-launcher-guide", RowStateKind.DONE)
     }
 }

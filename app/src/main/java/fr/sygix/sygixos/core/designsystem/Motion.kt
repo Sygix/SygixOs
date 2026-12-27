@@ -134,7 +134,10 @@ object Dimens {
     val HeroTextSpacing = 10.dp
     val SettingsGroupTitleTop = 19.5.dp
     val SettingsGroupTitleBottom = 8.5.dp
-    val StateDotGap = 5.dp
+    val RowStateIcon = 14.dp
+    val RowStateGap = 2.5.dp
+    val RowStateStroke = 1.3.dp
+    val RowStateProblemStroke = 1.1.dp
     val OnboardingWidth = 564.dp
     val OnboardingCorner = 28.dp
     val OnboardingPadding = 14.dp
