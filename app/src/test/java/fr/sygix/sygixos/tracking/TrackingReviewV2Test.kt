@@ -143,6 +143,24 @@ class TrackingReviewV2Test {
         assertNull(fixture.runtime.actions.notice.value)
     }
 
+    @Test fun aReturnWithoutAnOpenedContentProposesNothing() = runTest {
+        val fixture = TrackingMovieFixture(backgroundScope) { testScheduler.currentTime }
+        fun leaveAndComeBack() {
+            fixture.runtime.playback.onDeparture(); fixture.runtime.playback.onBackground()
+            fixture.runtime.playback.onForeground(); runCurrent()
+        }
+        fixture.runtime.controller.restore(); runCurrent()
+        leaveAndComeBack()
+        assertNull(fixture.runtime.actions.notice.value)
+        fixture.runtime.playback.open(PlaybackRequest(fixture.content, PlaybackOrigin.UP_NEXT)); runCurrent()
+        fixture.runtime.playback.choose("org.jellyfin.androidtv"); runCurrent()
+        leaveAndComeBack()
+        assertTrue(fixture.runtime.actions.notice.value?.returnPrompt == true)
+        fixture.runtime.actions.dismissReturn()
+        leaveAndComeBack()
+        assertNull(fixture.runtime.actions.notice.value)
+    }
+
     @Test fun artworkIsConfirmedOnlyWhenPairsChangeAndNeverWithoutAccount() = runTest {
         val anonymous = TrackingMovieFixture(backgroundScope, savedToken = null) { testScheduler.currentTime }
         anonymous.runtime.controller.restore(); runCurrent()

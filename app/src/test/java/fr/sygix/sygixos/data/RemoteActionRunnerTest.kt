@@ -18,6 +18,7 @@ import android.media.AudioManager
 import android.media.tv.TvContract
 import android.media.tv.TvInputService
 import android.provider.Settings
+import android.speech.RecognitionService
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.view.accessibility.AccessibilityEvent
@@ -436,11 +437,11 @@ class RemoteActionRunnerTest {
     }
 
     @Test
-    fun `the manifest makes visible every app an action opens and the services that name the inputs`() {
+    fun `the manifest makes visible every app an action opens and the services that name the inputs or hear a search`() {
         val queries = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml")).getElementsByTagName("queries").item(0) as Element
         fun Element.values(tag: String, attribute: String) = getElementsByTagName(tag).let { found -> List(found.length) { (found.item(it) as Element).getAttribute(attribute) } }
         val actions = queries.values("action", "android:name")
-        val expected = listOf(Settings.ACTION_SETTINGS, VIEW_INPUTS, Intent.ACTION_VOICE_COMMAND, Intent.ACTION_ASSIST, TvInputService.SERVICE_INTERFACE)
+        val expected = listOf(Settings.ACTION_SETTINGS, VIEW_INPUTS, Intent.ACTION_VOICE_COMMAND, Intent.ACTION_ASSIST, TvInputService.SERVICE_INTERFACE, RecognitionService.SERVICE_INTERFACE)
         assertEquals(emptyList<String>(), expected - actions.toSet())
         val types = listOf(TvContract.Programs.CONTENT_TYPE, TvContract.Channels.CONTENT_TYPE, CHANNEL)
         assertEquals(emptyList<String>(), types - queries.values("data", "android:mimeType").toSet())
