@@ -232,24 +232,30 @@ class UpNextControllerTest {
         clock = { testScheduler.currentTime },
     )
 
+    private fun TestScope.display(controller: UpNextController) = backgroundScope.launch { controller.updates.collect() }
+
+    private fun TestScope.pass(milliseconds: Long) {
+        advanceTimeBy(milliseconds)
+        runCurrent()
+    }
+
     @Test
     fun `a first load that fails is tried again until the programs are there`() = runTest {
         val source = Source(Result.failure(IllegalStateException()))
         val controller = controllerOf(source)
+        val home = display(controller)
         controller.refresh()
-        advanceTimeBy(3_000)
-        runCurrent()
+        pass(3_000)
         assertEquals(3, source.calls)
         assertEquals(UpNextContent.Error, controller.state.value?.content)
         source.result = Result.success(listOf(item))
-        advanceTimeBy(3_999)
-        runCurrent()
+        pass(3_999)
         assertEquals(UpNextContent.Error, controller.state.value?.content)
-        advanceTimeBy(1)
-        runCurrent()
+        pass(1)
         assertEquals(UpNextContent.Items(listOf(item)), controller.state.value?.content)
-        advanceTimeBy(600_000)
-        runCurrent()
+        home.cancel()
+        display(controller)
+        pass(600_000)
         assertEquals(4, source.calls)
     }
 
@@ -257,30 +263,78 @@ class UpNextControllerTest {
     fun `the tries stop after a minute and start again on request`() = runTest {
         val source = Source(Result.failure(IllegalStateException()))
         val controller = controllerOf(source)
+        display(controller)
         for (request in 1..2) {
             controller.refresh()
-            advanceTimeBy(63_000)
-            runCurrent()
+            pass(63_000)
             assertEquals(7 * request, source.calls)
-            advanceTimeBy(600_000)
-            runCurrent()
+            pass(600_000)
             assertEquals(7 * request, source.calls)
         }
         assertEquals(UpNextContent.Error, controller.state.value?.content)
     }
 
     @Test
+    fun `a request during the wait replaces the next try`() = runTest {
+        val source = Source(Result.failure(IllegalStateException()))
+        val controller = controllerOf(source)
+        display(controller)
+        controller.refresh()
+        pass(1_500)
+        assertEquals(2, source.calls)
+        controller.refresh()
+        pass(999)
+        assertEquals(3, source.calls)
+        pass(1)
+        assertEquals(4, source.calls)
+        pass(1_999)
+        assertEquals(4, source.calls)
+        pass(1)
+        assertEquals(5, source.calls)
+    }
+
+    @Test
+    fun `no try runs while the home screen is hidden and the tries go on when it is back`() = runTest {
+        val source = Source(Result.failure(IllegalStateException()))
+        val controller = controllerOf(source)
+        val home = display(controller)
+        controller.refresh()
+        pass(1_000)
+        assertEquals(2, source.calls)
+        home.cancel()
+        pass(600_000)
+        assertEquals(2, source.calls)
+        display(controller)
+        pass(1_999)
+        assertEquals(2, source.calls)
+        pass(1)
+        assertEquals(3, source.calls)
+    }
+
+    @Test
+    fun `a button waiting for the programs does not wait for the next try`() = runTest {
+        val source = Source(Result.failure(IllegalStateException()))
+        val controller = controllerOf(source)
+        display(controller)
+        controller.refresh()
+        runCurrent()
+        val asked = testScheduler.currentTime
+        assertTrue(controller.awaitLoaded().isEmpty())
+        assertEquals(asked, testScheduler.currentTime)
+    }
+
+    @Test
     fun `a refused access and a failure behind displayed programs are not tried again`() = runTest {
         val refused = Source(Result.failure(SecurityException()))
-        controllerOf(refused).refresh()
+        controllerOf(refused).also { display(it) }.refresh()
         val displayed = Source(Result.success(listOf(item)))
         val controller = controllerOf(displayed)
+        display(controller)
         controller.refresh()
         runCurrent()
         displayed.result = Result.failure(IllegalStateException())
         controller.refresh()
-        advanceTimeBy(600_000)
-        runCurrent()
+        pass(600_000)
         assertEquals(1, refused.calls)
         assertEquals(2, displayed.calls)
         assertEquals(UpNextContent.Items(listOf(item)), controller.state.value?.content)

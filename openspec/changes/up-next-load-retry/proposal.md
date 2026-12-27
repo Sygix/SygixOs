@@ -6,7 +6,7 @@ Juste après l'allumage, Android lance son service de programmes TV après Sygix
 
 ## What Changes
 
-- Quand la première lecture locale échoue, SygixOs la relance seul après 1, 2, 4, 8, 16 puis 32 secondes, et remplace la carte d'erreur dès que les programmes sont lus.
+- Quand une lecture locale échoue sans programme local à garder à l'écran, SygixOs la relance seul après 1, 2, 4, 8, 16 puis 32 secondes, tant que l'accueil est affiché, et remplace la carte d'erreur dès que les programmes sont lus.
 - La carte et OK pour réessayer restent. Un accès refusé et un échec derrière des programmes affichés ne déclenchent pas ces nouvelles lectures.
 
 ## Capabilities

@@ -79,8 +79,8 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 
 - [x] 8.1 Mettre à jour la feuille de route (README, AGENTS.md, `openspec/config.yaml`) ; vérifié à la relecture du diff
 - [x] 8.2 Passer `openspec validate --all --strict`, `openspec-verify-change` et `./gradlew test` ; vérifié par leur résultat dans la PR
-- [ ] 8.3 Refaire sur l'émulateur, en `assembleRelease` et par-dessus la v0.7.0-rc.1, les essais 3.6, 4.6, 5.5 et 7.8, plus une grille sans app, une app ajoutée qui reçoit une icône TV, des apps cachées et des contenus retirés avant la mise à jour, et la fluidité d'une grille et d'une catégorie « Applications » de plus de vingt apps ; vérifié par un résultat par point dans la PR
-- [ ] 8.4 Publier la v0.7.0-rc.2 après accord du propriétaire, qui considère la v0.7.0-rc.1 comme bonne ; vérifié par la page de la version
+- [x] 8.3 Refaire sur l'émulateur, en `assembleRelease` et par-dessus la v0.7.0-rc.1, les essais 3.6, 4.6, 5.5 et 7.8, plus une grille sans app, une app ajoutée qui reçoit une icône TV, des apps cachées et des contenus retirés avant la mise à jour, et la fluidité d'une grille et d'une catégorie « Applications » de plus de vingt apps ; vérifié par un résultat par point dans la PR
+- [x] 8.4 Publier la v0.7.0-rc.2 après accord du propriétaire, qui considère la v0.7.0-rc.1 comme bonne ; vérifié par la page de la version
 - [ ] 8.5 Sur la TV de référence, avec la v0.7.0-rc.2 : désinstaller une app en acceptant puis en annulant, voir une app du système grisée, ajouter une app non prévue pour la TV, l'épingler, la déplacer, la retirer, chercher une app au clavier, avec le micro de la télécommande maintenu clavier ouvert, puis avec le bouton micro à l'écran, dans le panneau et dans les réglages, gérer les applications depuis les réglages, réafficher un contenu, puis redémarrer la TV ; vérifié par le retour du propriétaire
 
 ## Workflow follow-up

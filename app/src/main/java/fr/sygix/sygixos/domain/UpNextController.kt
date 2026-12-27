@@ -9,6 +9,7 @@ import fr.sygix.sygixos.model.UpNextItem
 import fr.sygix.sygixos.model.UpNextPosition
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -20,9 +21,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -61,10 +64,11 @@ class UpNextController(
         val memoryLoaded: Boolean = false,
     )
 
+    private class Failures(val count: Int)
+
     private val raw = MutableStateFlow(Loaded(UpNextContent.Pending))
+    private val failures = MutableStateFlow(Failures(0))
     private var reload: Job? = null
-    private var retry: Job? = null
-    private var retries = 0
     private var expiry: Job? = null
     private var confirmedAt: Long? = null
     private var pendingReturn: Pair<UpNextContentKey, Long>? = null
@@ -104,7 +108,17 @@ class UpNextController(
 
     private val changes = PendingChanges(source.changes(), scope)
 
-    val updates: Flow<Unit> = changes.changes.onStart { if (pendingReturn != null) changes.mark() }.onEach { refresh() }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val retries: Flow<Unit> = failures.transformLatest { failed ->
+        if (failed.count !in 1..RETRIES) return@transformLatest
+        delay(FIRST_RETRY_MS shl (failed.count - 1))
+        emit(Unit)
+    }
+
+    val updates: Flow<Unit> = merge(
+        changes.changes.onStart { if (pendingReturn != null) changes.mark() }.onEach { refresh() },
+        retries.onEach { read() },
+    )
 
     init {
         scope.launch {
@@ -124,13 +138,12 @@ class UpNextController(
     }
 
     fun refresh() {
-        retries = 0
+        failures.value = Failures(0)
         read()
     }
 
     private fun read() {
         expireIfNeeded()
-        retry?.cancel()
         reload?.cancel()
         reload = scope.launch {
             (raw.value.content as? UpNextContent.Items)?.let { previous ->
@@ -151,22 +164,11 @@ class UpNextController(
                             expiry?.cancel()
                             publish(UpNextContent.Items(emptyList()))
                         } else {
-                            val kept = raw.value.content as? UpNextContent.Items
-                            publish(kept ?: UpNextContent.Error)
-                            if (kept == null) retryLater()
+                            publish(raw.value.content as? UpNextContent.Items ?: UpNextContent.Error)
                         }
                     },
                 )
             } finally { skeleton?.cancel() }
-        }
-    }
-
-    private fun retryLater() {
-        if (retries == RETRIES) return
-        val wait = FIRST_RETRY_MS shl retries++
-        retry = scope.launch {
-            delay(wait)
-            read()
         }
     }
 
@@ -201,6 +203,7 @@ class UpNextController(
         pendingReturn = null
         val opened = if (pending == null) stored else stored.filterKeys { it != pending.first } + pending
         raw.value = Loaded(content, opened, pending?.first, if (pending == null) 0 else ++returns, memoryLoaded = true)
+        failures.update { Failures(if (content == UpNextContent.Error) it.count + 1 else 0) }
     }
 
     private fun expireIfNeeded() {
