@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Catégorie « Télécommande »
-La catégorie « Télécommande » SHALL afficher l'en-tête des autres catégories (titre « Télécommande », description « Choisissez ce que fait chaque touche, dans SygixOs et dans toutes les applications. »), puis « Ajouter une touche », les touches connues avec leur action, et « Rétablir toutes les touches » si au moins un choix existe. Les règles des touches viennent de `remote-buttons`.
+La catégorie « Télécommande » SHALL afficher l'en-tête des autres catégories (titre « Télécommande », description « Choisissez ce que fait chaque touche, dans SygixOs et dans toutes les applications. »), puis « Ajouter une touche », les touches connues avec leur action, et « Rétablir toutes les touches » si au moins un choix existe. Les règles des touches viennent de `remote-buttons`. Quatre situations, une seule à la fois : Tsuyu nécessaire, touches à activer, liste, TV non compatible.
 
 #### Scenario: contenu
 - **WHEN** le service est connecté et que la catégorie est affichée
@@ -33,17 +33,13 @@ La catégorie « Télécommande » SHALL afficher l'en-tête des autres catégor
 - **WHEN** Tsuyu n'est pas « Actif »
 - **THEN** le volet montre la ligne « Installer Tsuyu », « Mettre à jour Tsuyu », « Démarrer Tsuyu » ou « Autoriser SygixOs dans Tsuyu » selon « États de Tsuyu » (`tsuyu-access`), où OK ouvre l'écran correspondant ; « Ajouter une touche », grisée et non focalisable, avec « Nécessite Tsuyu » ; et le texte « Tsuyu permet à SygixOs de reconnaître les touches sans gêner le volume. Il n'enregistre aucun appui. Sans Tsuyu, chaque touche garde sa fonction d'origine. »
 
-#### Scenario: Tsuyu ou aide des touches indisponible
+#### Scenario: touches à activer
+- **WHEN** Tsuyu est « Actif » et que les touches ne sont pas actives : jamais activées, désactivées, ou service arrêté par la TV
+- **THEN** le volet ne montre que la ligne « Activer les touches de la télécommande » et le texte « SygixOs reconnaît les touches avec Tsuyu et son service d'accessibilité. La touche Home ouvrira aussi SygixOs. Il ne lit jamais l'écran et n'enregistre aucun appui. » ; la ligne affiche « À faire », « En attente… » pendant l'opération, ou « Échec » avec « OK : réessayer » après un essai manqué, en gardant le focus ; OK active ou relie toujours le service par Tsuyu, sans ouvrir de réglage Android ; les choix existants sont conservés
+
+#### Scenario: TV non compatible
 - **WHEN** Tsuyu est « Indisponible sur cette TV » et ne répond pas, ou que cette TV refuse l'aide des touches
 - **THEN** la ligne est « Indisponible » avec « Cette TV ne permet pas de changer les touches sans gêner le volume. », OK sans effet, et « Ajouter une touche » reste grisée avec « Indisponible sur cette TV », jamais « Nécessite Tsuyu »
-
-#### Scenario: service non activé
-- **WHEN** Tsuyu est « Actif » et que le service n'est pas activé, est en attente ou est bloqué
-- **THEN** le volet ne montre que la ligne « Activer les touches de la télécommande » avec son état (« À faire », « En attente… » ou « Bloqué », règles de « Retour Home par le service d'accessibilité » de `launcher-shell`) et le texte « SygixOs reconnaît les touches avec Tsuyu et son service d'accessibilité. La touche Home ouvrira aussi SygixOs. Il ne lit jamais l'écran et n'enregistre aucun appui. » ; les choix existants sont conservés
-
-#### Scenario: activation en échec, bloquée ou impossible
-- **WHEN** l'activation par Tsuyu échoue, que le service est « Bloqué », ou que l'activation échoue alors que les réglages d'accessibilité ne peuvent pas s'ouvrir
-- **THEN** la ligne garde le focus et affiche respectivement « Échec » avec « OK : ouvre les réglages d'accessibilité », jusqu'à une nouvelle activation ou une activation à la main ; « Bloqué », où OK relie le service par Tsuyu s'il est « Actif », sinon ouvre ces réglages ; ou « Indisponible » avec sa raison, OK sans effet
 
 #### Scenario: touches en pause
 - **WHEN** une manette connectée suspend le filtrage (`remote-buttons`)

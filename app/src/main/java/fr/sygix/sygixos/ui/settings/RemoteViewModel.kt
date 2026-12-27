@@ -24,7 +24,6 @@ import fr.sygix.sygixos.domain.TvSource
 import fr.sygix.sygixos.domain.attempt
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.TvApp
-import fr.sygix.sygixos.ui.home.SetupAction
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -149,7 +148,6 @@ class RemoteViewModel(
 
     private fun setUp(step: RemoteSetupStep) = when (step) {
         RemoteSetupStep.SET_UP_TSUYU -> systemActions.setUpTsuyu()
-        RemoteSetupStep.OPEN_ACCESSIBILITY -> systemActions.setup(SetupAction.HOME_KEY)
         RemoteSetupStep.ENABLE_SERVICE -> enableService()
         RemoteSetupStep.NONE -> Unit
     }

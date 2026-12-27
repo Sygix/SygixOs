@@ -15,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +47,7 @@ class LauncherSystemController(
     private val gateway: LauncherSystemGateway,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    private val prepareAccessibility: suspend () -> Unit = {},
 ) {
     private enum class Screen { ACCESSIBILITY, OVERLAY }
 
@@ -62,6 +64,7 @@ class LauncherSystemController(
     private val failed = mutableSetOf<Screen>()
     private var currentBoot = gateway.bootCount()
     private var accessibilityScreenOpen = false
+    private var accessibilityOpening: Job? = null
 
     init {
         onResume()
@@ -123,6 +126,7 @@ class LauncherSystemController(
     }
 
     fun closeGuide() {
+        accessibilityOpening?.cancel()
         when (state.value.guide) {
             GuideOrigin.AUTOMATIC -> markSeen()
             GuideOrigin.SETTINGS -> {
@@ -157,6 +161,7 @@ class LauncherSystemController(
     }
 
     private fun leaveGuide(transform: (LauncherSystemState) -> LauncherSystemState) {
+        accessibilityOpening?.cancel()
         if (state.value.guide == GuideOrigin.AUTOMATIC) markSeen()
         openedFromSettings = false
         publish { transform(it).copy(focusReturn = null) }
@@ -192,7 +197,14 @@ class LauncherSystemController(
     }
 
     private fun requestAccessibility() {
-        if (state.value.accessibility == SystemControlState.UNAVAILABLE || accessibilityScreenOpen) return
+        if (state.value.accessibility == SystemControlState.UNAVAILABLE || accessibilityScreenOpen || accessibilityOpening?.isActive == true) return
+        accessibilityOpening = scope.launch(dispatcher) {
+            prepareAccessibility()
+            openAccessibility()
+        }
+    }
+
+    private fun openAccessibility() {
         val next = open(Screen.ACCESSIBILITY)
         accessibilityScreenOpen = next == SystemControlState.PENDING
         publish {

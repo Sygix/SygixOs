@@ -7,7 +7,7 @@ Le service SHALL ramener l'accueil sur Home après activation par l'utilisateur,
 
 #### Scenario: activation par l'utilisateur
 - **WHEN** l'utilisateur valide « Ouvrir SygixOs avec la touche Home »
-- **THEN** les réglages d'accessibilité du système s'ouvrent ; au retour au premier plan, la ligne affiche « Fait » seulement si le système déclare le service activé et qu'il est connecté
+- **THEN** les réglages d'accessibilité du système s'ouvrent, selon « activation à la main et paramètres restreints » de « Opérations privilégiées limitées » ; au retour au premier plan, la ligne affiche « Fait » seulement si le système déclare le service activé et qu'il est connecté
 
 #### Scenario: activation par la configuration automatique
 - **WHEN** la configuration automatique active le service comme réglage de secours
@@ -126,7 +126,7 @@ La page 8.13 SHALL afficher les lignes dans l'ordre suivant : touche Home, déma
 
 #### Scenario: service activé par SygixOs
 - **WHEN** l'accueil d'origine est désactivé, que SygixOs a activé son service pour les touches et que l'utilisateur n'a rien autorisé lui-même
-- **THEN** « Par autorisations » reste « Non utilisée » dans le panneau et la ligne des réglages, même si la TV bloque ensuite le service ; « Télécommande » montre alors « Bloqué »
+- **THEN** « Par autorisations » reste « Non utilisée » dans le panneau et la ligne des réglages, même si la TV bloque ensuite le service ; « Télécommande » montre alors « À faire »
 
 **Détails.** — Lignes de la page Par autorisations : 8.13 SHALL afficher Home, allumage, permission de démarrage conditionnelle puis autorisation constructeur si détectée (D8). Sans action, la page ne SHALL rien activer. Après les lignes, « Bon à savoir » non focusable, aide « Retour : fermer » et « Terminé » SHALL être présents. Cas « texte de la page » : quand « Par autorisations » s'affiche, sa description est « Pour chaque ligne, OK ouvre le réglage Android à changer. Activez SygixOs, puis revenez ici : l'état se met à jour tout seul. » ; les lignes sont « Ouvrir SygixOs avec la touche Home », « Ouvrir SygixOs à l'allumage », « Autoriser l'ouverture au démarrage » si option activée et superposition manquante, et « Autoriser le démarrage automatique » si gestionnaire détecté ; « Bon à savoir » dit « Sur certaines TV, après un redémarrage complet, l'accueil Google TV peut reprendre la main ; SygixOs vous le signale. ». Cas « ligne du constructeur » : quand le gestionnaire de démarrage constructeur est détecté, avec écran retenu, le détail est « OK : ouvre l'écran de démarrage automatique de la TV », « À faire » jusqu'à une ouverture observée après sa consultation puis « Fait » ; sans écran, « Indisponible » explique « Pas de réglage sur cette TV : seule la configuration automatique peut l'autoriser ». — Navigation des autorisations : Focus initial SHALL être première ligne non « Fait », sinon « Terminé ». Haut/bas SHALL parcourir les lignes focusables puis Terminé sans boucle ; gauche/droite sans effet. États à droite : « À faire », « En attente… » dans Android/vérification, « Fait », « Bloqué » pour Home seulement, « Indisponible » avec raison à la place du détail, focusable et OK sans effet. Cas « déplacement et retour système » : quand la page est parcourue ou Android est fermé, « ouverture de la page » et « retour d'un réglage Android » de « Page Par autorisations » gardent le panneau et restaurent la ligne ouvrante. — État de la voie par autorisations : Sur la première page et le panneau Launcher, la voie SHALL être « Active » si toutes les lignes affichées/disponibles sont « Fait », « Bloquée » si Home est « Bloqué », « En partie » si au moins une est faite, « Non utilisée » si aucune faite et voie automatique active, sinon « À faire ». Quand la voie automatique est « Active », une ligne posée par SygixOs lui-même (« Détails des modifications ») SHALL ne compter dans aucun de ces états : la synthèse décrit ce que l'utilisateur a autorisé. Cas « synthèse de la voie » : quand les états des autorisations sont relus, la première page et le panneau affichent cette synthèse sans modifier les réglages ni contourner un refus.
 
@@ -173,6 +173,10 @@ ADB intégré et Tsuyu SHALL n'exécuter que les opérations/arguments fixes de 
 #### Scenario: service refusé par les paramètres restreints
 - **WHEN** Android bloque les paramètres restreints pour SygixOs, installé hors du Play Store, et retire donc son service dès qu'il est activé
 - **THEN** l'activation et la réparation lèvent d'abord ce blocage pour SygixOs seul, puis activent le service ; elles ne réussissent que si le service est encore dans la liste une seconde après ; sans blocage lu, rien n'est modifié
+
+#### Scenario: activation à la main et paramètres restreints
+- **WHEN** l'utilisateur presse OK sur « Ouvrir SygixOs avec la touche Home » alors que le service n'est pas activé
+- **THEN** avec Tsuyu « Actif », SygixOs lève d'abord ce blocage pour lui seul, sans activer le service, puis ouvre les réglages d'accessibilité ; si Tsuyu tarde ou échoue, ils s'ouvrent quand même après une courte attente ; sans Tsuyu « Actif », ils s'ouvrent aussitôt
 
 #### Scenario: service relié par la réparation
 - **WHEN** la réparation automatique retire puis remet le service de SygixOs

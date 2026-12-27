@@ -5,13 +5,9 @@
 
 package fr.sygix.sygixos.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
@@ -22,13 +18,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.sygix.sygixos.R
@@ -82,7 +74,13 @@ private fun RemoteItemContent(item: RemoteItem, actions: RemoteSettingsActions, 
         )
         is RemoteItem.Setup -> SetupLine(item.setup, enabled, requester, onFocused) { actions.onSetup(item.setup.step) }
         is RemoteItem.SetupText -> RemoteText(stringResource(item.text), "remote-enable-text")
-        is RemoteItem.AddLocked -> LockedAdd(stringResource(item.reason))
+        is RemoteItem.AddLocked -> PreferenceRow(
+            label = stringResource(R.string.remote_add),
+            enabled = false,
+            onClick = {},
+            modifier = Modifier.testTag("remote-add"),
+            locked = stringResource(item.reason),
+        ) {}
         is RemoteItem.Failure -> PanelMessage(
             title = stringResource(if (item.reading) R.string.remote_error_read else R.string.remote_error_write),
             detail = if (item.reading) stringResource(R.string.remote_error_read_detail) else null,
@@ -127,7 +125,7 @@ private fun SetupLine(setup: RemoteSetup, enabled: Boolean, requester: FocusRequ
         modifier = Modifier.testTag("remote-enable"),
     ) { colors ->
         Spacer(Modifier.width(RowGap))
-        StateLabel(stringResource(setup.state), null, if (setup.state == R.string.setup_state_failed) FailedState else colors.tertiary, "remote-enable")
+        StateLabel(stringResource(setup.state), null, colors.tertiary, "remote-enable")
     }
     Spacer(Modifier.height(RowSpacing))
 }
@@ -136,23 +134,6 @@ private fun SetupLine(setup: RemoteSetup, enabled: Boolean, requester: FocusRequ
 private fun RemoteButtonRow(label: String, tag: String, enabled: Boolean, requester: FocusRequester?, onFocused: (Boolean) -> Unit, onClick: () -> Unit) {
     SettingsEntryButton(label, enabled, requester, onClick, onFocused, Modifier.testTag(tag))
     Spacer(Modifier.height(RowSpacing))
-}
-
-@Composable
-private fun LockedAdd(reason: String) {
-    Column(
-        Modifier
-            .testTag("remote-add")
-            .semantics(mergeDescendants = true) { disabled() }
-            .alpha(LockedAlpha)
-            .fillMaxWidth()
-            .heightIn(min = RowHeight)
-            .padding(horizontal = RowPadding, vertical = RowVerticalPadding),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(stringResource(R.string.remote_add), style = TextStyles.Row, color = SygixColors.OnDark)
-        Text(reason, style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary)
-    }
 }
 
 @Composable
@@ -165,8 +146,6 @@ private fun RemoteText(text: String, tag: String, bottom: Dp = TextBottomPadding
     )
 }
 
-private val FailedState = ColorProducer { SygixColors.Error }
 private val MessageGap = 10.dp
 private val TextTopPadding = 9.dp
 private val TextBottomPadding = 4.dp
-private const val LockedAlpha = .5f

@@ -192,11 +192,13 @@ La catégorie est une section de réglages indépendante avec son propre ViewMod
 
 ### 12. Activation du service
 `DefaultLauncherController` gagne une opération « activer le service », sous le même verrou que les autres séquences : deux séquences partagent l'accès privilégié, que la première terminée referme. Elle enregistre `SetupStep.ACCESSIBILITY` si SygixOs a réellement modifié le réglage, et une étape à part, `SetupStep.SERVICE_REPAIR`, si c'est par Tsuyu : la réparation automatique couvre alors ce service, sans changer les lignes « avec Tsuyu » et « sans Tsuyu », et l'étape disparaît avec lui. Elle est appelée :
-- par « Télécommande », Tsuyu étant « Actif » ; en échec, Accessibilité s'ouvre ;
+- par « Télécommande », Tsuyu étant « Actif » ; en échec, OK réessaie par Tsuyu : cette page n'ouvre jamais les réglages d'Android ;
 - par `disable()` après la vérification réussie, Tsuyu étant « Actif », sans passer par l'état d'erreur de la séquence ;
 - une fois au retour au premier plan, si SygixOs est l'écran d'accueil effectif, l'accueil d'origine désactivé, le service absent et Tsuyu « Actif » : avec un autre launcher choisi, Home doit continuer d'ouvrir celui-ci.
 
 Une valeur du fichier `launcher` retient que cette activation automatique a été tentée, et si elle a réussi. Elle empêche de réactiver un service que l'utilisateur a retiré, et dit à `restore()` de le retirer si aucune touche n'est réglée. Un service absent au retour au premier plan efface cette réussite : s'il est remis ensuite à la main, il appartient à l'utilisateur. Un service déjà posé par une version précédente puis retiré n'est pas réactivé. Le retrait est la première moitié de `rebindAccessibility()`, déjà admise par la liste fermée des commandes.
+
+Dans `PrivilegedShell`, activer et relier le service passent par la même écriture : lever les paramètres restreints, écrire la liste, puis la relire une seconde après. « Par autorisations » laisse l'utilisateur activer le service dans Android : Tsuyu étant « Actif », le même blocage est levé juste avant d'ouvrir Accessibilité, avec une attente bornée pour que la fenêtre s'ouvre toujours.
 
 Dans « Par autorisations », la voie automatique étant « Active », les réglages présents dans « Détails des modifications » ne comptent plus : sans cela, la voie passerait à « En partie », puis « Bloquée », sans que l'utilisateur ait rien autorisé.
 

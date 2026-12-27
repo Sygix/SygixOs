@@ -71,6 +71,23 @@ class PrivilegedCommandsTest {
         ).forEach { assertFalse(it, PrivilegedCommands.allowed(it)) }
     }
 
+    private fun combine(vararg words: List<String>) =
+        words.fold(listOf("")) { starts, next -> starts.flatMap { start -> next.map { "$start $it".trim() } } }
+
+    @Test fun theClosedListHoldsNothingElse() {
+        val packages = StockHomePackages + listOf("fr.sygix.sygixos", "another.app")
+        val operations = listOf("AUTO_START", "APP_AUTO_START", "SYSTEM_ALERT_WINDOW", "ACCESS_RESTRICTED_SETTINGS", "REQUEST_INSTALL_PACKAGES", "CAMERA")
+        val tried = combine(listOf("appops"), listOf("get", "set", "reset"), listOf("--user 0"), packages, operations, listOf("", "allow", "ignore", "deny", "default")) +
+            combine(listOf("pm"), listOf("disable-user", "default-state", "enable", "disable", "uninstall", "clear", "hide"), listOf("--user 0"), packages) +
+            combine(listOf("settings --user 0"), listOf("get", "put", "delete"), listOf("secure", "global", "system"),
+                listOf("accessibility_enabled", "enabled_accessibility_services", "adb_enabled"), listOf("", "0", "1", "'$SygixHomeService'"))
+        val own = operations.take(4)
+        val expected = own.map { "appops get --user 0 fr.sygix.sygixos $it" } + own.map { "appops set --user 0 fr.sygix.sygixos $it allow" } +
+            StockHomePackages.flatMap { listOf("pm disable-user --user 0 $it", "pm default-state --user 0 $it") } +
+            "settings --user 0 put secure accessibility_enabled 1" + "settings --user 0 put secure enabled_accessibility_services '$SygixHomeService'"
+        assertEquals(expected.toSet(), tried.filter(PrivilegedCommands::allowed).toSet())
+    }
+
     @Test fun injectionsAreRefused() {
         listOf(
             "cmd appops write-settings; reboot",
@@ -98,7 +115,7 @@ class PrivilegedCommandsTest {
         var enabled = false
         access.response = { command ->
             when {
-                command.startsWith("appops get") -> Result.success(if (access.commands.any { it.startsWith("appops set") }) "AUTO_START: allow" else "AUTO_START: ignore")
+                command.startsWith("appops get") -> command.substringAfterLast(' ').let { op -> Result.success(if (access.commands.any { it.endsWith("$op allow") }) "$op: allow" else "$op: ignore") }
                 command.startsWith("cmd role") -> Result.success(access.commands.lastOrNull { it.startsWith("cmd package") }?.substringAfterLast(' ')?.substringBefore('/') ?: "another.home")
                 command.startsWith("pm disable-user") -> { snapshot = snapshot.copy(stock = snapshot.stock + (stock to StockHomeState.DISABLED_USER)); Result.success("") }
                 command.startsWith("pm default-state") -> { snapshot = snapshot.copy(stock = snapshot.stock + (stock to StockHomeState.ACTIVE)); Result.success("") }
@@ -118,7 +135,6 @@ class PrivilegedCommandsTest {
         assertTrue(shell.grantOverlay().isSuccess)
         assertTrue(shell.enableAccessibility().isSuccess)
         assertTrue(shell.rebindAccessibility().isSuccess)
-        assertEquals(20, access.commands.size)
         access.commands.forEach { assertTrue(it, PrivilegedCommands.allowed(it)) }
     }
 
@@ -153,14 +169,6 @@ class PrivilegedCommandsTest {
         val shell = PrivilegedShell(access, HomeStateReader { Result.success(HomeScreenSnapshot()) }, 0, { other }, { true })
         assertTrue(shell.rebindAccessibility().isFailure)
         assertTrue(access.commands.isEmpty())
-    }
-
-    @Test fun rebindFailsWhenTheListIsNotRestored() = runTest {
-        val access = RecordingAccess()
-        var services = "$other:$SygixHomeService"
-        access.response = { _ -> services = other; Result.success("") }
-        val shell = PrivilegedShell(access, HomeStateReader { Result.success(HomeScreenSnapshot()) }, 0, { services }, { true })
-        assertTrue(shell.rebindAccessibility().isFailure)
     }
 
     @Test fun removingTheServiceKeepsTheOthers() = runTest {

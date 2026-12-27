@@ -381,7 +381,7 @@ Le remappage SHALL demander Tsuyu « Actif », pour garder le volume intact, et 
 
 #### Scenario: activation par Tsuyu en échec
 - **WHEN** l'activation par Tsuyu échoue ou dépasse son délai
-- **THEN** l'échec est affiché, et OK ouvre alors les réglages d'accessibilité d'Android
+- **THEN** l'échec est affiché et OK réessaie par Tsuyu, sans ouvrir les réglages d'Android
 
 #### Scenario: activation enregistrée
 - **WHEN** SygixOs a activé son service lui-même

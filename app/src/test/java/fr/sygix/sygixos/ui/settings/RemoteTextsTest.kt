@@ -136,7 +136,7 @@ class RemoteTextsTest : RemoteKeys {
         change { harness.launcher { copy(tsuyu = tsuyu) }; harness.helper.value = RemoteKeysState.UNAVAILABLE }
         check("tv-unavailable")
         change { harness.helper.value = RemoteKeysState.CONNECTED }
-        listOf(SystemControlState.INACTIVE, SystemControlState.PENDING, SystemControlState.BLOCKED, SystemControlState.UNAVAILABLE).forEach { state ->
+        listOf(SystemControlState.INACTIVE, SystemControlState.PENDING).forEach { state ->
             change { harness.service(state) }
             check("service-$state")
         }

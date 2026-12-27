@@ -13,9 +13,6 @@
     <string name="remote_error_read">"Your choices could not be read"</string>
     <string name="remote_error_read_detail">"The buttons keep their starting action."</string>
     <string name="remote_error_write">"Your choice could not be saved"</string>
-    <string name="remote_tsuyu_install">"Install Tsuyu"</string>
-    <string name="remote_tsuyu_update">"Update Tsuyu"</string>
-    <string name="remote_tsuyu_start">"Start Tsuyu"</string>
     <string name="remote_tsuyu_authorize">"Allow SygixOs in Tsuyu"</string>
     <string name="remote_tsuyu_detail">"OK: SygixOs guides you"</string>
     <string name="remote_tsuyu_text">"Tsuyu lets SygixOs recognize the buttons without disturbing the volume. It records no key press. Without Tsuyu, each button keeps its original function."</string>
@@ -23,7 +20,7 @@
     <string name="remote_tv_unavailable">"This TV can't change the buttons without disturbing the volume."</string>
     <string name="remote_enable">"Turn on the remote buttons"</string>
     <string name="remote_enable_detail">"OK: SygixOs does it with Tsuyu"</string>
-    <string name="remote_enable_failed">"OK: opens the accessibility settings"</string>
+    <string name="remote_enable_failed">"OK: try again"</string>
     <string name="remote_enable_text">"SygixOs recognizes the buttons with Tsuyu and its accessibility service. The Home button will also open SygixOs. It never reads the screen and records no key press."</string>
     <string name="remote_paused">"Gamepad connected"</string>
     <string name="remote_paused_detail">"The buttons you set are paused until it disconnects."</string>

@@ -13,9 +13,6 @@
     <string name="remote_error_read">"No se han podido leer tus elecciones"</string>
     <string name="remote_error_read_detail">"Los botones mantienen su acción inicial."</string>
     <string name="remote_error_write">"No se ha podido guardar tu elección"</string>
-    <string name="remote_tsuyu_install">"Instalar Tsuyu"</string>
-    <string name="remote_tsuyu_update">"Actualizar Tsuyu"</string>
-    <string name="remote_tsuyu_start">"Iniciar Tsuyu"</string>
     <string name="remote_tsuyu_authorize">"Autorizar a SygixOs en Tsuyu"</string>
     <string name="remote_tsuyu_detail">"OK: SygixOs te guía"</string>
     <string name="remote_tsuyu_text">"Tsuyu permite a SygixOs reconocer los botones sin afectar al volumen. No registra ninguna pulsación. Sin Tsuyu, cada botón mantiene su función original."</string>
@@ -23,7 +20,7 @@
     <string name="remote_tv_unavailable">"Esta TV no permite cambiar los botones sin afectar al volumen."</string>
     <string name="remote_enable">"Activar los botones del mando"</string>
     <string name="remote_enable_detail">"OK: SygixOs se encarga con Tsuyu"</string>
-    <string name="remote_enable_failed">"OK: abre los ajustes de accesibilidad"</string>
+    <string name="remote_enable_failed">"OK: reintentar"</string>
     <string name="remote_enable_text">"SygixOs reconoce los botones con Tsuyu y su servicio de accesibilidad. El botón de inicio también abrirá SygixOs. Nunca lee la pantalla ni registra ninguna pulsación."</string>
     <string name="remote_paused">"Mando de juego conectado"</string>
     <string name="remote_paused_detail">"Los botones configurados están en pausa hasta que se desconecte."</string>

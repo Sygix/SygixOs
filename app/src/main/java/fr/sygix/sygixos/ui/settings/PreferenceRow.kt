@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -46,7 +47,8 @@ internal fun PreferenceRow(
     focusRequester: FocusRequester? = null,
     selected: Boolean = false,
     detail: String? = null,
-    dimmed: Boolean = false,
+    locked: String? = null,
+    dimmed: Boolean = locked != null,
     onFocused: (Boolean) -> Unit = {},
     onLongClick: (() -> Unit)? = null,
     leading: @Composable () -> Unit = {},
@@ -56,8 +58,9 @@ internal fun PreferenceRow(
     val colors = rememberPillPaint(focused && !selected, selected)
     Row(
         modifier
+            .semantics { if (locked != null) disabled() }
             .fillMaxWidth()
-            .tvFocusable(focusRequester = focusRequester, enabled = enabled, onFocused = { focused = it; onFocused(it) })
+            .tvFocusable(focusRequester = focusRequester, enabled = enabled && locked == null, onFocused = { focused = it; onFocused(it) })
             .tvClickable(onClick, onLongClick)
             .focusPill(colors, RowShape)
             .heightIn(min = RowHeight)
@@ -71,7 +74,7 @@ internal fun PreferenceRow(
                 style = if (colors.emphasized) TextStyles.RowFocused else TextStyles.Row,
                 color = if (dimmed && !focused) Dimmed else colors.content,
             )
-            detail?.let { FocusText(it, style = TextStyles.RowSecondary, color = colors.secondary) }
+            (locked ?: detail)?.let { FocusText(it, style = TextStyles.RowSecondary, color = colors.secondary) }
         }
         trailing(colors)
     }

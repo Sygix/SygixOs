@@ -13,9 +13,6 @@
     <string name="remote_error_read">"Impossibile leggere le tue scelte"</string>
     <string name="remote_error_read_detail">"I tasti mantengono la loro azione iniziale."</string>
     <string name="remote_error_write">"Impossibile salvare la tua scelta"</string>
-    <string name="remote_tsuyu_install">"Installa Tsuyu"</string>
-    <string name="remote_tsuyu_update">"Aggiorna Tsuyu"</string>
-    <string name="remote_tsuyu_start">"Avvia Tsuyu"</string>
     <string name="remote_tsuyu_authorize">"Autorizza SygixOs in Tsuyu"</string>
     <string name="remote_tsuyu_detail">"OK: SygixOs ti guida"</string>
     <string name="remote_tsuyu_text">"Tsuyu permette a SygixOs di riconoscere i tasti senza disturbare il volume. Non registra alcuna pressione. Senza Tsuyu, ogni tasto mantiene la sua funzione originale."</string>
@@ -23,7 +20,7 @@
     <string name="remote_tv_unavailable">"Questa TV non permette di cambiare i tasti senza disturbare il volume."</string>
     <string name="remote_enable">"Attiva i tasti del telecomando"</string>
     <string name="remote_enable_detail">"OK: SygixOs se ne occupa con Tsuyu"</string>
-    <string name="remote_enable_failed">"OK: apre le impostazioni di accessibilità"</string>
+    <string name="remote_enable_failed">"OK: riprova"</string>
     <string name="remote_enable_text">"SygixOs riconosce i tasti con Tsuyu e il suo servizio di accessibilità. Anche il tasto Home aprirà SygixOs. Non legge mai lo schermo e non registra alcuna pressione."</string>
     <string name="remote_paused">"Controller connesso"</string>
     <string name="remote_paused_detail">"I tasti impostati sono in pausa finché non si disconnette."</string>

@@ -70,8 +70,7 @@ internal fun TrackingSettingsContent(state: TrackingUiState, viewModel: Tracking
             onOpenChange = { choosingProvider = it && !state.providerSaving },
             onSelect = { viewModel.selectProvider(it.id) },
             focusRequester = if (state.tracking.hasSession) lockedProviderFocus else first,
-            detail = if (state.tracking.hasSession) stringResource(R.string.tracking_provider_locked) else null,
-            locked = state.tracking.hasSession,
+            locked = if (state.tracking.hasSession) stringResource(R.string.tracking_provider_locked) else null,
             closeOnStop = true,
             onFocused = { if (it) returnToConnect = false },
         ) { close, select ->

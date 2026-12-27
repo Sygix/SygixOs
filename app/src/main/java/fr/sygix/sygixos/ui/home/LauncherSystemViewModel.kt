@@ -34,7 +34,7 @@ class LauncherSystemViewModel(
     gateway: LauncherSystemGateway,
     private val defaultLauncher: DefaultLauncherController,
 ) : ViewModel() {
-    private val controller = LauncherSystemController(store, gateway, viewModelScope)
+    private val controller = LauncherSystemController(store, gateway, viewModelScope, prepareAccessibility = defaultLauncher::prepareManualService)
     private var opening: Job? = null
     val state: StateFlow<LauncherSystemState> =
         combine(controller.state, defaultLauncher.state) { manual, automatic ->

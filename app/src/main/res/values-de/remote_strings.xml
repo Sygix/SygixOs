@@ -13,9 +13,6 @@
     <string name="remote_error_read">"Deine Auswahl konnte nicht gelesen werden"</string>
     <string name="remote_error_read_detail">"Die Tasten behalten ihre anfängliche Aktion."</string>
     <string name="remote_error_write">"Deine Auswahl konnte nicht gespeichert werden"</string>
-    <string name="remote_tsuyu_install">"Tsuyu installieren"</string>
-    <string name="remote_tsuyu_update">"Tsuyu aktualisieren"</string>
-    <string name="remote_tsuyu_start">"Tsuyu starten"</string>
     <string name="remote_tsuyu_authorize">"SygixOs in Tsuyu zulassen"</string>
     <string name="remote_tsuyu_detail">"OK: SygixOs führt dich"</string>
     <string name="remote_tsuyu_text">"Mit Tsuyu erkennt SygixOs die Tasten, ohne die Lautstärke zu stören. Es zeichnet keinen Tastendruck auf. Ohne Tsuyu behält jede Taste ihre ursprüngliche Funktion."</string>
@@ -23,7 +20,7 @@
     <string name="remote_tv_unavailable">"Auf diesem Fernseher lassen sich die Tasten nicht ändern, ohne die Lautstärke zu stören."</string>
     <string name="remote_enable">"Tasten der Fernbedienung aktivieren"</string>
     <string name="remote_enable_detail">"OK: SygixOs erledigt das mit Tsuyu"</string>
-    <string name="remote_enable_failed">"OK: öffnet die Bedienungshilfen"</string>
+    <string name="remote_enable_failed">"OK: erneut versuchen"</string>
     <string name="remote_enable_text">"SygixOs erkennt die Tasten mit Tsuyu und seinem Bedienungshilfedienst. Auch die Home-Taste öffnet dann SygixOs. Er liest nie den Bildschirm und zeichnet keinen Tastendruck auf."</string>
     <string name="remote_paused">"Gamepad verbunden"</string>
     <string name="remote_paused_detail">"Die eingestellten Tasten pausieren, bis es getrennt wird."</string>

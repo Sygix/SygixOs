@@ -49,7 +49,7 @@ Les règles des touches SHALL être testées en JUnit sans Android réel, et la 
 - **THEN** écran, focus et surcouches fermées suivent « Actions proposées » de `remote-buttons`, et chaque demande s'exécute une seule fois
 
 #### Scenario: activation du service
-- **WHEN** le test désactive l'accueil d'origine, ouvre SygixOs après une mise à jour avec l'accueil déjà désactivé, active le service par Tsuyu avec succès et en échec, le désactive hors de SygixOs, puis rétablit l'accueil avec et sans touche réglée
+- **WHEN** le test désactive l'accueil d'origine, ouvre SygixOs après une mise à jour avec l'accueil déjà désactivé, active le service par Tsuyu avec succès et en échec, ouvre son activation à la main avec et sans Tsuyu, le désactive hors de SygixOs, puis rétablit l'accueil avec et sans touche réglée
 - **THEN** activations, retrait, « Détails des modifications », voie « Par autorisations » et états de « Télécommande » suivent `remote-buttons`, `launcher-shell` et `settings`, et le service désactivé par l'utilisateur n'est jamais réactivé
 
 #### Scenario: cible absente puis revenue
@@ -61,7 +61,7 @@ Les règles des touches SHALL être testées en JUnit sans Android réel, et la 
 - **THEN** les choix lisibles sont restitués, l'illisible est ignoré, le rétablissement efface les choix en gardant les touches ajoutées, et le fichier endommagé repart vide et accepte un nouveau choix
 
 #### Scenario: états et navigation de la catégorie
-- **WHEN** le test affiche la catégorie en chargement, sans touche, en erreur, en pause, sans Tsuyu dans chacun de ses états, service non activé, en échec, bloqué, indisponible et connecté, et la parcourt au D-pad
+- **WHEN** le test affiche la catégorie en chargement, sans touche, en erreur, en pause, sans Tsuyu dans chacun de ses états, touches à activer, en attente et en échec, TV non compatible et liste affichée, et la parcourt au D-pad
 - **THEN** chaque état montre ses lignes, le focus initial, les bords, Gauche, Retour et la disparition de la ligne focalisée suivent « Catégorie « Télécommande » » de `settings`
 
 #### Scenario: choix et ajout d'une touche

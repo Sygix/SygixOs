@@ -12,9 +12,6 @@
     <string name="remote_error_read">"Vos choix n'ont pas pu être lus"</string>
     <string name="remote_error_read_detail">"Les touches gardent leur action de départ."</string>
     <string name="remote_error_write">"Votre choix n'a pas pu être enregistré"</string>
-    <string name="remote_tsuyu_install">"Installer Tsuyu"</string>
-    <string name="remote_tsuyu_update">"Mettre à jour Tsuyu"</string>
-    <string name="remote_tsuyu_start">"Démarrer Tsuyu"</string>
     <string name="remote_tsuyu_authorize">"Autoriser SygixOs dans Tsuyu"</string>
     <string name="remote_tsuyu_detail">"OK : SygixOs vous guide"</string>
     <string name="remote_tsuyu_text">"Tsuyu permet à SygixOs de reconnaître les touches sans gêner le volume. Il n'enregistre aucun appui. Sans Tsuyu, chaque touche garde sa fonction d'origine."</string>
@@ -22,7 +19,7 @@
     <string name="remote_tv_unavailable">"Cette TV ne permet pas de changer les touches sans gêner le volume."</string>
     <string name="remote_enable">"Activer les touches de la télécommande"</string>
     <string name="remote_enable_detail">"OK : SygixOs s'en occupe avec Tsuyu"</string>
-    <string name="remote_enable_failed">"OK : ouvre les réglages d'accessibilité"</string>
+    <string name="remote_enable_failed">"OK : réessayer"</string>
     <string name="remote_enable_text">"SygixOs reconnaît les touches avec Tsuyu et son service d'accessibilité. La touche Home ouvrira aussi SygixOs. Il ne lit jamais l'écran et n'enregistre aucun appui."</string>
     <string name="remote_paused">"Manette connectée"</string>
     <string name="remote_paused_detail">"Les touches réglées sont en pause jusqu'à sa déconnexion."</string>

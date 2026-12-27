@@ -21,7 +21,7 @@ val RemoteKey.id: String get() = listOfNotNull(keyCode, scanCode).joinToString("
 
 enum class ServiceActivation { IDLE, RUNNING, FAILED }
 
-enum class RemoteSetupStep { SET_UP_TSUYU, ENABLE_SERVICE, OPEN_ACCESSIBILITY, NONE }
+enum class RemoteSetupStep { SET_UP_TSUYU, ENABLE_SERVICE, NONE }
 
 data class RemoteSetup(
     @StringRes val label: Int,
@@ -50,10 +50,10 @@ fun remoteSetup(system: LauncherSystemState, helper: RemoteKeysState, activation
 }
 
 private fun tsuyuLabel(state: TsuyuState): Int = when (state) {
-    TsuyuState.OUTDATED -> R.string.remote_tsuyu_update
-    TsuyuState.STOPPED -> R.string.remote_tsuyu_start
+    TsuyuState.OUTDATED -> R.string.tsuyu_update_title
+    TsuyuState.STOPPED -> R.string.tsuyu_start_title
     TsuyuState.UNAUTHORIZED -> R.string.remote_tsuyu_authorize
-    else -> R.string.remote_tsuyu_install
+    else -> R.string.tsuyu_install_title
 }
 
 private fun serviceSetup(service: SystemControlState, activation: ServiceActivation): RemoteSetup? {
@@ -62,10 +62,7 @@ private fun serviceSetup(service: SystemControlState, activation: ServiceActivat
     return when {
         service == SystemControlState.ACTIVE -> null
         activation == ServiceActivation.RUNNING || service == SystemControlState.PENDING -> row(R.string.setup_state_pending, null, RemoteSetupStep.NONE)
-        activation == ServiceActivation.FAILED ->
-            if (service == SystemControlState.UNAVAILABLE) row(R.string.setup_state_unavailable, R.string.setup_manual_home_unavailable, RemoteSetupStep.NONE)
-            else row(R.string.setup_state_failed, R.string.remote_enable_failed, RemoteSetupStep.OPEN_ACCESSIBILITY)
-        service == SystemControlState.BLOCKED -> row(R.string.setup_state_blocked, R.string.remote_enable_detail, RemoteSetupStep.ENABLE_SERVICE)
+        activation == ServiceActivation.FAILED -> row(R.string.setup_state_failed, R.string.remote_enable_failed, RemoteSetupStep.ENABLE_SERVICE)
         else -> row(R.string.setup_state_todo, R.string.remote_enable_detail, RemoteSetupStep.ENABLE_SERVICE)
     }
 }

@@ -72,8 +72,8 @@ class LauncherSystemControllerTest {
         override suspend fun recordBootStartObserved(currentBoot: Int?) = throw IOException("read only")
     }
 
-    private fun TestScope.controller(store: LauncherSystemStore = Store(), platform: Platform = Platform()) =
-        LauncherSystemController(store, platform, backgroundScope, UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.controller(store: LauncherSystemStore = Store(), platform: Platform = Platform(), prepareAccessibility: suspend () -> Unit = {}) =
+        LauncherSystemController(store, platform, backgroundScope, UnconfinedTestDispatcher(testScheduler), prepareAccessibility)
 
     @Test
     fun `unreadable or read only preferences never crash and fall back to defaults`() = runTest {
@@ -126,6 +126,33 @@ class LauncherSystemControllerTest {
         platform.accessibility = SystemControlState.INACTIVE
         controller.onResume()
         assertEquals(SystemControlState.INACTIVE, controller.state.value.accessibility)
+    }
+
+    @Test
+    fun `the accessibility settings open once, after their preparation`() = runTest {
+        val prepared = CompletableDeferred<Unit>()
+        val platform = Platform()
+        val controller = controller(platform = platform) { prepared.await() }
+        repeat(2) { controller.activate(GuideStep.ACCESSIBILITY) }
+        assertTrue(platform.opened.isEmpty())
+        prepared.complete(Unit)
+        assertEquals(listOf("accessibility"), platform.opened)
+        assertEquals(SystemControlState.PENDING, controller.state.value.accessibility)
+    }
+
+    @Test
+    fun `leaving the guide during the preparation opens nothing`() = runTest {
+        for (leave in listOf(LauncherSystemController::closeGuide, LauncherSystemController::onHome)) {
+            val prepared = CompletableDeferred<Unit>()
+            val platform = Platform()
+            val controller = controller(platform = platform) { prepared.await() }
+            controller.onStartupFinished()
+            controller.onPermissionFinished()
+            controller.activate(GuideStep.ACCESSIBILITY)
+            leave(controller)
+            prepared.complete(Unit)
+            assertTrue(platform.opened.isEmpty())
+        }
     }
 
     @Test

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class DefaultLauncherMemory(
     val previousHome: String? = null,
@@ -575,6 +576,14 @@ class DefaultLauncherController(
         }
     }.await()
 
+    suspend fun prepareManualService() {
+        if (!tsuyuActive()) return
+        val preparation = scope.launch {
+            withTsuyu(needed = { reader.read().getOrNull()?.accessibilityEnabled == false }) { operations.allowRestrictedSettings().isSuccess }
+        }
+        withTimeoutOrNull(PREPARATION_MS) { preparation.join() }
+    }
+
     private suspend fun followService(memory: DefaultLauncherMemory, snapshot: HomeScreenSnapshot) {
         when {
             memory.serviceActivated == true && !snapshot.accessibilityEnabled -> privilegedAccess.withLock {
@@ -639,5 +648,9 @@ class DefaultLauncherController(
     private fun setStep(step: SetupStep, value: SetupStepState) { mutableState.update { it.copy(steps = it.steps + (step to value)) } }
     private fun show(screen: SetupScreen, focus: String? = null) {
         mutableState.update { it.copy(screen = screen, focusTarget = focus, focusVersion = it.focusVersion + 1) }
+    }
+
+    companion object {
+        const val PREPARATION_MS = 1_000L
     }
 }

@@ -13,7 +13,7 @@ object PrivilegedCommands {
     const val WriteSettings = "cmd appops write-settings"
     val VendorBootOps = listOf("AUTO_START", "APP_AUTO_START")
     const val RestrictedSettingsOp = "ACCESS_RESTRICTED_SETTINGS"
-    private const val OverlayOp = "SYSTEM_ALERT_WINDOW"
+    const val OverlayOp = "SYSTEM_ALERT_WINDOW"
     private const val User = "--user [0-9]{1,6}"
     private val own = Regex.escape(OwnPackage)
     private val ops = (VendorBootOps + OverlayOp + RestrictedSettingsOp).joinToString("|")
@@ -33,7 +33,6 @@ object PrivilegedCommands {
 
     fun appopsGet(user: Int, op: String) = "appops get --user $user $OwnPackage $op"
     fun appopsAllow(user: Int, op: String) = "appops set --user $user $OwnPackage $op allow"
-    fun overlayAllow(user: Int) = appopsAllow(user, OverlayOp)
     fun homeHolders(user: Int) = "cmd role get-role-holders --user $user android.app.role.HOME"
     fun setHome(user: Int, component: String) = "cmd package set-home-activity --user $user $component"
     fun disable(user: Int, packageName: String) = "pm disable-user --user $user $packageName"

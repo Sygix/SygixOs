@@ -5,8 +5,13 @@
 
 package fr.sygix.sygixos.domain
 
+import fr.sygix.sygixos.MainDispatcherRule
 import fr.sygix.sygixos.data.*
 import fr.sygix.sygixos.model.*
+import fr.sygix.sygixos.ui.home.FakeLauncherGateway
+import fr.sygix.sygixos.ui.home.FakeLauncherStore
+import fr.sygix.sygixos.ui.home.LauncherSystemViewModel
+import fr.sygix.sygixos.ui.home.SetupAction
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -20,10 +25,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.*
 import kotlinx.coroutines.withContext
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultLauncherTsuyuTest {
+    @get:Rule val main = MainDispatcherRule()
+
     private class Fixture(scope: CoroutineScope) : AdbAccess, HomeOperations, HomeStateReader, DefaultLauncherStore, TsuyuLink, TsuyuReleases, TsuyuInstaller {
         override val state = MutableStateFlow(AdbAccessState.DISABLED)
         var debug = false
@@ -78,6 +86,7 @@ class DefaultLauncherTsuyuTest {
         override suspend fun restore(packageName: String): Result<Unit> { calls += "restore:$packageName"; snapshot = snapshot.copy(stock = snapshot.stock + (packageName to StockHomeState.ACTIVE), effective = false); return Result.success(Unit) }
         override suspend fun grantOverlay(): Result<Unit> { calls += "overlay"; snapshot = snapshot.copy(overlay = true); return Result.success(Unit) }
         override suspend fun removeAccessibility(): Result<Unit> { calls += "remove"; if (serviceFailure) return Result.failure(IllegalStateException()); snapshot = snapshot.copy(accessibilityEnabled = false, accessibilityConnected = false); return Result.success(Unit) }
+        override suspend fun allowRestrictedSettings(): Result<Unit> { calls += "unblock"; return Result.success(Unit) }
         override suspend fun enableAccessibility(): Result<Unit> { calls += "accessibility"; if (serviceFailure) return Result.failure(IllegalStateException()); snapshot = snapshot.copy(accessibilityEnabled = true, accessibilityConnected = true); return Result.success(Unit) }
         override suspend fun rebindAccessibility(): Result<Unit> { calls += "rebind"; return Result.success(Unit) }
         override fun probe() = probe
@@ -673,6 +682,47 @@ class DefaultLauncherTsuyuTest {
         f.connection!!.complete(AdbAccessState.READY); runCurrent()
         assertTrue(activation.await())
         assertEquals(listOf("connect", "connect", "accessibility"), f.calls)
+    }
+
+    @Test fun activeTsuyuUnblocksTheManualActivationAndNothingElse() = runTest {
+        val f = Fixture(backgroundScope).apply { probe = active }
+        runCurrent()
+        f.controller.prepareManualService()
+        assertEquals(0L, currentTime)
+        assertEquals(listOf("connect", "unblock"), f.calls)
+        assertEquals(DefaultLauncherMemory(), f.memory)
+    }
+
+    @Test fun theManualActivationIsNotPreparedWithoutTsuyuOrWhenAlreadyDone() = runTest {
+        val without = Fixture(backgroundScope).apply { probe = active.copy(authorized = false) }
+        val done = Fixture(backgroundScope).apply { probe = active; snapshot = snapshot.copy(accessibilityEnabled = true) }
+        runCurrent()
+        for (f in listOf(without, done)) {
+            f.controller.prepareManualService()
+            assertTrue(f.calls.isEmpty())
+        }
+    }
+
+    @Test fun theManualActivationNeverWaitsLongForTsuyu() = runTest {
+        val f = Fixture(backgroundScope).apply { probe = active; connection = CompletableDeferred() }
+        runCurrent()
+        f.controller.requestRestore(); runCurrent()
+        f.controller.prepareManualService()
+        assertEquals(DefaultLauncherController.PREPARATION_MS, currentTime)
+        assertEquals(listOf("connect"), f.calls)
+        f.connection!!.complete(AdbAccessState.READY); runCurrent()
+        assertEquals(listOf("connect", "connect", "unblock"), f.calls)
+    }
+
+    @Test fun theManualLineOpensAndroidOnceUnblocked() = runTest(main.dispatcher) {
+        val f = Fixture(backgroundScope).apply { probe = active; connection = CompletableDeferred() }
+        val gateway = FakeLauncherGateway()
+        main.track(LauncherSystemViewModel(FakeLauncherStore(), gateway, f.controller)).actions.setup(SetupAction.HOME_KEY)
+        runCurrent()
+        assertTrue(gateway.opened.isEmpty())
+        f.connection!!.complete(AdbAccessState.READY); runCurrent()
+        assertEquals("unblock", f.calls.last())
+        assertEquals(listOf("accessibility"), gateway.opened)
     }
 
     @Test fun settingsMadeBySygixDoNotCountAsPermissionsGivenByTheUser() {

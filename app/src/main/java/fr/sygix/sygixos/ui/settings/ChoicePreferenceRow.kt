@@ -18,8 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import fr.sygix.sygixos.core.designsystem.Dimens
@@ -38,8 +36,7 @@ internal fun <T> ChoicePreferenceRow(
     onOpenChange: (Boolean) -> Unit,
     onSelect: (T) -> Unit,
     focusRequester: FocusRequester = remember { FocusRequester() },
-    detail: String? = null,
-    locked: Boolean = false,
+    locked: String? = null,
     closeOnStop: Boolean = false,
     onFocused: (Boolean) -> Unit = {},
     menu: @Composable (onClose: () -> Unit, onSelect: (T) -> Unit) -> Unit,
@@ -48,24 +45,23 @@ internal fun <T> ChoicePreferenceRow(
         onOpenChange(false)
         focusRequester.tryRequestFocus()
     }
-    val usable = enabled && !locked
+    val usable = enabled && locked == null
     LaunchedEffect(usable) { if (!usable) onOpenChange(false) }
     if (closeOnStop) CloseOnStop(open, focusRequester) { onOpenChange(false) }
     Box {
         PreferenceRow(
             label = label,
-            enabled = usable,
+            enabled = enabled,
             onClick = { onOpenChange(true) },
-            modifier = Modifier.testTag(tag).semantics { if (locked) disabled() },
+            modifier = Modifier.testTag(tag),
             focusRequester = focusRequester,
             selected = open,
-            detail = detail,
-            dimmed = locked,
+            locked = locked,
             onFocused = onFocused,
         ) { colors ->
             Spacer(Modifier.width(RowGap))
             FocusText(value, style = TextStyles.RowState, color = colors.tertiary, modifier = Modifier.testTag("$tag-value"))
-            if (!locked) {
+            if (locked == null) {
                 Spacer(Modifier.width(Dimens.SettingsChevronGap))
                 Chevron(up = open, color = colors.tertiary, modifier = Modifier.size(Dimens.SettingsChevron).testTag("$tag-chevron"))
             }
