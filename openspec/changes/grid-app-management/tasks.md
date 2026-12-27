@@ -18,7 +18,7 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 
 - [x] 1.1 Faire valider par le propriétaire la page Penpot « P11 · Applications de la grille » : menus, tuile d'ajout, grille sans app, panneau, recherche, dictée et ses messages, aucun résultat, catégories « Applications », avec sa recherche, et « Écran d'accueil » ; vérifié par son accord écrit dans la PR de ce change
 - [x] 1.2 Ajouter à la page des composants de la maquette la tuile d'ajout, le champ de recherche (repos, focus, texte, message), le bouton micro (repos, focus, écoute) et la ligne avec action à droite ; vérifié par leur présence sur cette page et leur usage dans les écrans
-- [ ] 1.3 Relever sur l'émulateur les points « Désinstallation » de « À prouver » dans `design.md` avec une app d'essai et une build d'essai de SygixOs, jamais fusionnée, qui déclare la permission et lance la demande depuis l'activité ; vérifié par un résultat par point ajouté à `design.md`, et par la correction des specs si un point contredit une décision
+- [x] 1.3 Relever sur l'émulateur les points « Désinstallation » de « À prouver » dans `design.md` avec une app d'essai et une build d'essai de SygixOs, jamais fusionnée, qui déclare la permission et lance la demande depuis l'activité ; vérifié par un résultat par point ajouté à `design.md`, et par la correction des specs si un point contredit une décision
 - [x] 1.4 Refaire ces relevés sur la TV de référence avec la même build, avant de fusionner la PR « Désinstaller » ; vérifié par un résultat par point dans `design.md`, ou par l'accord écrit du propriétaire pour les reporter à la version candidate (8.5) (reportés à la version candidate avec l'accord du propriétaire)
 - [x] 1.5 Relever sur la TV de référence les points « Dictée » de « À prouver », avec une build d'essai jamais fusionnée qui contient le champ, le bouton micro et la permission ; vérifié par un résultat par point dans `design.md`, puis par la correction des specs, ou le retrait de la dictée si le micro ne s'ouvre pas par le bouton ; ou par l'accord écrit du propriétaire pour reporter ces relevés à la version candidate (8.5) (reportés à la version candidate avec l'accord du propriétaire)
 
@@ -31,21 +31,21 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 
 ## 3. Désinstaller (après 1.1, 1.3 et 2)
 
-- [ ] 3.1 Déclarer `REQUEST_DELETE_PACKAGES` et ouvrir la demande d'Android selon la décision 1 ; vérifié par un test du manifeste fusionné, de l'action et du paquet demandés, et des deux refus d'ouverture avec leur message
-- [ ] 3.2 Ajouter « Désinstaller » en dernier dans le menu, depuis la grille et le dock, grisée avec sa raison pour une app du système ; vérifié par « app du système grisée » (`ui-testing`) et un parcours du menu au D-pad à la taille `fr-w960dp-h540dp-xhdpi`
-- [ ] 3.3 Relire l'app au retour et appliquer le focus prévu, sans retour au héro, vidéo lancée, écran de démarrage ni proposition de suivi ; vérifié par « demande et issues » et « retour sans changement d'écran » (`ui-testing`), pour la grille et le dock
-- [ ] 3.4 Écrire et relire les textes de la désinstallation en anglais, français, allemand, espagnol et italien ; vérifié par `TranslationCatalogTest` et un rendu du menu dans chaque langue, sans texte coupé
-- [ ] 3.5 Mettre à jour la liste des actions d'appui long du README ; vérifié à la relecture du diff
-- [ ] 3.6 Essayer sur l'émulateur une vraie désinstallation acceptée, annulée par Annuler, par Retour et par Home, depuis la grille et depuis le dock, puis une app du système ; vérifié par un résultat par cas dans la PR
+- [x] 3.1 Déclarer `REQUEST_DELETE_PACKAGES` et ouvrir la demande d'Android selon la décision 1 ; vérifié par un test du manifeste fusionné, de l'action et du paquet demandés, et des deux refus d'ouverture avec leur message
+- [x] 3.2 Ajouter « Désinstaller » en dernier dans le menu, depuis la grille et le dock, grisée avec sa raison pour une app du système ; vérifié par « app du système grisée » (`ui-testing`) et un parcours du menu au D-pad à la taille `fr-w960dp-h540dp-xhdpi`
+- [x] 3.3 Relire l'app au retour et appliquer le focus prévu, sans retour au héro, vidéo lancée, écran de démarrage ni proposition de suivi ; vérifié par « demande et issues » et « retour sans changement d'écran » (`ui-testing`), pour la grille et le dock
+- [x] 3.4 Écrire et relire les textes de la désinstallation en anglais, français, allemand, espagnol et italien ; vérifié par `TranslationCatalogTest` et un rendu du menu dans chaque langue, sans texte coupé
+- [x] 3.5 Mettre à jour la liste des actions d'appui long du README ; vérifié à la relecture du diff
+- [x] 3.6 Essayer sur l'émulateur une vraie désinstallation acceptée, annulée par Annuler, par Retour et par Home, depuis la grille et depuis le dock, puis une app du système ; vérifié par un résultat par cas dans la PR
 
 ## 4. Ajouter une application (après 1.1 et 2)
 
-- [ ] 4.1 Ajouter la tuile à la fin de la grille quand une app est à ajouter, avec ses règles de focus, de déplacement et d'appui long, et la grille sans app ; vérifié par « présence de la tuile », « place et appui long », « dernière tuile disparue », « grille vide », « rangée devenue vide » et « aucune app TV détectée » (`ui-testing`)
+- [x] 4.1 Ajouter la tuile à la fin de la grille quand une app est à ajouter, avec ses règles de focus, de déplacement et d'appui long, et la grille sans app ; vérifié par « présence de la tuile », « place et appui long », « dernière tuile disparue », « grille vide », « rangée devenue vide » et « aucune app TV détectée » (`ui-testing`)
 - [ ] 4.2 Écrire le panneau selon la décision 9 : ajouts, changements d'apps en direct, échec d'enregistrement, fermetures et retour du focus dans la grille ; vérifié par « ajouts dans le panneau », « fermeture et focus », « Home panneau ouvert » et « échec d'enregistrement » (`ui-testing`) pour la grille, et par un rendu comparé à la maquette
-- [ ] 4.3 Remplacer « Cacher » par « Retirer de la grille » dans le menu d'une app ajoutée, et la lister dans « Apps sources » et « Ouvrir une application » ; vérifié par un test par liste, par « app ajoutée à la grille » (`settings`) et par le retour de l'app retirée dans le panneau
-- [ ] 4.4 Écrire et relire les textes de l'ajout en anglais, français, allemand, espagnol et italien ; vérifié par `TranslationCatalogTest` et un rendu du panneau dans chaque langue, sans texte coupé
-- [ ] 4.5 Décrire l'ajout d'une app dans le README (fonctions, navigation) ; vérifié à la relecture du diff
-- [ ] 4.6 Essayer sur l'émulateur une app sans icône TV : ajout, ouverture, déplacement, épinglage, mise à jour, retrait, désinstallation puis réinstallation, redémarrage de la TV ; puis réafficher une app cachée depuis le panneau, et tout ajouter jusqu'à la disparition de la tuile ; vérifié par un résultat par cas dans la PR
+- [x] 4.3 Remplacer « Cacher » par « Retirer de la grille » dans le menu d'une app ajoutée, et la lister dans « Apps sources » et « Ouvrir une application » ; vérifié par un test par liste, par « app ajoutée à la grille » (`settings`) et par le retour de l'app retirée dans le panneau
+- [x] 4.4 Écrire et relire les textes de l'ajout en anglais, français, allemand, espagnol et italien ; vérifié par `TranslationCatalogTest` et un rendu du panneau dans chaque langue, sans texte coupé
+- [x] 4.5 Décrire l'ajout d'une app dans le README (fonctions, navigation) ; vérifié à la relecture du diff
+- [x] 4.6 Essayer sur l'émulateur une app sans icône TV : ajout, ouverture, déplacement, épinglage, mise à jour, retrait, désinstallation puis réinstallation, redémarrage de la TV ; puis réafficher une app cachée depuis le panneau, et tout ajouter jusqu'à la disparition de la tuile ; vérifié par un résultat par cas dans la PR
 
 ## 5. Rechercher (après 4)
 
@@ -53,7 +53,7 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 - [x] 5.2 Écrire le filtre par nom, sans accents, majuscules, espaces de bord ni point final ; vérifié par des tests JUnit de chaque cas dans les cinq langues
 - [x] 5.3 L'afficher dans le panneau à partir de 8 apps, avec sa navigation, sa hauteur fixe, son message sans résultat, son effacement par Retour et l'aide ; vérifié par « seuil et navigation » et « filtre » (`ui-testing`) pour le panneau
 - [x] 5.4 Écrire et relire les textes de la recherche dans les cinq langues, et la décrire dans le README ; vérifié par `TranslationCatalogTest`, un rendu dans chaque langue sans texte coupé et la relecture du diff
-- [ ] 5.5 Essayer sur l'émulateur : clavier du système ouvert par OK, frappe, validation, Retour, puis les quatre flèches sur le champ avec un texte, avec la télécommande de l'émulateur et avec des touches injectées ; le champ reste visible ; vérifié par un résultat par cas dans la PR
+- [x] 5.5 Essayer sur l'émulateur : clavier du système ouvert par OK, frappe, validation, Retour, puis les quatre flèches sur le champ avec un texte, avec la télécommande de l'émulateur et avec des touches injectées ; le champ reste visible ; vérifié par un résultat par cas dans la PR
 
 ## 6. Dicter (après 1.5 et 5)
 
@@ -73,7 +73,7 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 - [x] 7.5 Retirer les textes, états et sélecteurs devenus inutiles (« Tout réactiver », « Visible », « Aucune application cachée ») ; vérifié par une recherche sans résultat dans le code et les ressources
 - [x] 7.6 Écrire et relire les textes des deux catégories dans les cinq langues ; vérifié par `TranslationCatalogTest` et un rendu de chaque catégorie dans chaque langue, sans texte coupé
 - [x] 7.7 Mettre à jour le README : gestion des applications depuis les réglages, et contenus retirés à réafficher dans « Écran d'accueil » au lieu d'« Applications cachées » ; vérifié par l'absence d'« Applications cachées » dans le README
-- [ ] 7.8 Essayer sur l'émulateur : enlever et reprendre une app épinglée, tout réafficher, désinstaller et annuler depuis une ligne, ajouter depuis le bouton jusqu'à sa disparition, chercher une app parmi plus de vingt, réafficher un contenu ; vérifié par un résultat par cas dans la PR
+- [x] 7.8 Essayer sur l'émulateur : enlever et reprendre une app épinglée, tout réafficher, désinstaller et annuler depuis une ligne, ajouter depuis le bouton jusqu'à sa disparition, chercher une app parmi plus de vingt, réafficher un contenu ; vérifié par un résultat par cas dans la PR
 
 ## 8. Validation
 

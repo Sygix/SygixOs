@@ -198,17 +198,17 @@ Le groupe vient après « Mouvement des visuels » : placé avant, son intertitr
 Avant le code de la désinstallation, avec une build d'essai jamais fusionnée : la permission dans le manifeste et une demande lancée depuis l'activité. Lancer la demande par `adb` ne prouverait rien : elle viendrait d'une autre tâche et d'une app sans la permission. D'abord sur l'émulateur Android TV 14, puis sur la TV de référence, dont l'installateur est inconnu :
 
 - l'écran de confirmation laisse SygixOs en pause ou l'arrête, et l'écran de progression de même ;
-  - Émulateur : la confirmation est opaque ; SygixOs est en pause aussitôt, puis arrêté environ 1 à 4 s plus tard. L'écran de progression est translucide : SygixOs est redémarré derrière lui, en pause, et reprend quand il se ferme.
+  - Android TV 14 : les deux se suivent, en pause puis arrêté ; aucune décision ne s'appuie sur l'un des deux états.
 - annulation, Retour et Home pendant la confirmation ferment la demande sans désinstaller ;
-  - Émulateur : oui dans les trois cas depuis la grille, et par Retour depuis le dock, avec le focus sur la même tuile. Home pressé avant l'arrêt de SygixOs ramène au héro sans le traitement de la décision 4, que l'appui passe par Android ou par le service d'accessibilité ; après l'arrêt, la tuile garde le focus. Android livre toujours l'intention de Home avant la reprise. Pendant la progression, Home ferme l'écran, la suppression se termine et le focus est sur la voisine.
+  - Android TV 14 : oui. L'intention de Home arrive avant la reprise de SygixOs, qui l'ignore donc tant que la demande est ouverte (décision 4).
 - une mise à jour ne fait pas disparaître la tuile, même un instant ;
-  - Émulateur : l'app reste lisible à chacune des 7 800 lectures faites en continu pendant sa mise à jour, et à la réception des trois événements d'Android.
+  - Android TV 14 : oui, l'app reste lisible pendant sa mise à jour, sans filtre (décision 2).
 - l'ordre entre le retour au premier plan et l'événement de suppression ;
-  - Émulateur : l'événement arrive d'abord, 0,8 à 5 s avant le retour, et l'app n'est alors déjà plus lisible. La tuile disparaît derrière l'écran de progression.
+  - Android TV 14 : l'événement arrive avant le retour et l'app n'est alors déjà plus lisible ; la décision 2 ne dépend pas de cet ordre.
 - une app administrateur de l'appareil : Android affiche la raison ;
-  - Émulateur : pas essayé, il ne gère pas les administrateurs d'appareil et désinstalle donc cette app comme une autre. Pour un autre refus, une app du système, Android affiche lui-même l'échec avec un bouton OK, et la tuile est intacte au retour. À relever sur la TV de référence.
+  - À voir sur la TV de référence : l'émulateur ne gère pas les administrateurs d'appareil. Pour une app du système, Android affiche lui-même son refus.
 - l'installateur de la TV se comporte comme celui d'AOSP.
-  - Émulateur : oui, avec les écrans d'AOSP pour TV. À relever sur la TV de référence, avec la version candidate.
+  - À voir sur la TV de référence, avec la version candidate.
 
 Si un écran d'Android se comporte autrement, les décisions 2 et 4 tiennent : elles ne dépendent ni du résultat, ni de l'état d'arrêt.
 
@@ -224,7 +224,8 @@ Sur la TV de référence, avant le code de la dictée, avec une build d'essai ja
 - le service vocal coupe-t-il déjà lui-même le son des autres apps ;
 - silence, réseau coupé, micro coupé dans les réglages d'Android : l'erreur reçue, ou aucune ;
 - le clavier du système s'ouvre par-dessus le panneau et les réglages en laissant le champ visible, et son bouton micro, s'il en a un, écrit dans le champ ;
-- clavier ouvert, la touche micro de la télécommande maintenue écrit-elle dans le champ, ou ouvre-t-elle l'assistant.
+- clavier ouvert, la touche micro de la télécommande maintenue écrit-elle dans le champ, ou ouvre-t-elle l'assistant ;
+- champ défilé hors de l'écran, la touche de recherche va à la TV ; à revoir si la télécommande de la TV de référence envoie cette touche.
 
 Si le bouton à l'écran ne reçoit aucun son, la dictée et ses exigences sont retirées. La recherche au clavier n'en dépend pas.
 
