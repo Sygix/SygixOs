@@ -214,6 +214,10 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
             state("launcher-panel-tsuyu").assertTextEquals(label)
             compose.assertStateIcon("launcher-panel-tsuyu", RowStateKind.NEUTRAL)
         }
+        mapOf(TsuyuProbe() to "Indisponible sur cette TV", TsuyuProbe(installed = true) to "Arrêté", active to "Actif").forEach { (probe, label) ->
+            compose.runOnIdle { state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(tsuyu = probe, portUnreachable = true)) }
+            state("launcher-panel-tsuyu").assertTextEquals(label)
+        }
         compose.runOnIdle { state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(tsuyu = TsuyuProbe(), tsuyuRelease = null)) }
         compose.onNodeWithTag("launcher-panel-tsuyu").assertDoesNotExist()
     }

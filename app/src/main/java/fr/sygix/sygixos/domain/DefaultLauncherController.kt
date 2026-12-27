@@ -324,7 +324,7 @@ class DefaultLauncherController(
         if (state.value.busy) return
         resultPending = false
         refreshTsuyu()
-        mutableState.update { it.copy(fromPanel = true, tsuyuOnly = true) }
+        mutableState.update { it.copy(fromPanel = true, tsuyuOnly = true, portUnreachable = false) }
         if (state.value.tsuyuState == TsuyuState.HIDDEN) start(SetupRoute.TSUYU) else tsuyuLine()
     }
 
@@ -489,7 +489,10 @@ class DefaultLauncherController(
         mutableState.update { it.copy(debugEnabled = true) }
         if (access.connect().isSuccess) return true
         when (access.state.value) {
-            AdbAccessState.UNREACHABLE -> show(if (state.value.fromPanel) SetupScreen.PANEL else SetupScreen.CHOICE)
+            AdbAccessState.UNREACHABLE, AdbAccessState.LOST -> {
+                mutableState.update { it.copy(tsuyu = probeTsuyu() ?: it.tsuyu) }
+                show(if (state.value.fromPanel) SetupScreen.PANEL else SetupScreen.CHOICE)
+            }
             AdbAccessState.DISABLED -> show(SetupScreen.DEBUG)
             else -> { mutableState.update { it.copy(error = true) }; show(SetupScreen.AUTHORIZE) }
         }

@@ -24,7 +24,9 @@ import fr.sygix.sygixos.domain.PackageState
 import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.domain.RemoteKeysState
 import fr.sygix.sygixos.domain.TsuyuProbe
+import fr.sygix.sygixos.domain.TsuyuRelease
 import fr.sygix.sygixos.domain.TvFunction
+import fr.sygix.sygixos.model.AdbAccessState
 import fr.sygix.sygixos.model.HomeScreenSnapshot
 import fr.sygix.sygixos.model.SystemControlState
 import fr.sygix.sygixos.ui.home.SetupAction
@@ -205,8 +207,20 @@ class RemoteCategoryTest : RemoteKeys {
         assertEquals(emptyList<SetupAction>(), harness.setups)
         change { harness.helper.value = RemoteKeysState.CONNECTED }
         focused("remote-add")
-        change { harness.launcher { copy(tsuyu = TsuyuProbe(installed = true), portUnreachable = true) } }
+        change { harness.launcher { copy(tsuyu = TsuyuProbe(), tsuyuRelease = TsuyuRelease("v1", false, "u", 1, "a"), portUnreachable = true) } }
         assertUnavailable()
+    }
+
+    @Test
+    fun `a stopped Tsuyu is never shown as an incompatible TV`() {
+        harness.choices.read()
+        harness.launcher { copy(tsuyu = TsuyuProbe(installed = true), access = AdbAccessState.UNREACHABLE, portUnreachable = true) }
+        open()
+        focused("remote-enable").shows("Démarrer Tsuyu")
+        state("remote-enable").assertTextEquals("À faire")
+        node("remote-add").shows("Ajouter une touche", "Nécessite Tsuyu").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+        press(Key.Enter)
+        assertEquals(1, harness.tsuyuSetups)
     }
 
     private fun assertUnavailable() {

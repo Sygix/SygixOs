@@ -54,7 +54,7 @@ Les règles des touches SHALL être testées en JUnit sans Android réel, et la 
 
 #### Scenario: service retiré par Android ou par l'utilisateur
 - **WHEN** le double retire le service pendant une mise à jour depuis un fichier, avec et sans Tsuyu, avec succès et en échec, puis le désactive comme l'utilisateur, avec et sans Tsuyu, avant et après une mise à jour, paramètres restreints refusés, permis ou par défaut, puis rend une sauvegarde à une nouvelle installation
-- **THEN** le service retiré par Android est remis au plus une fois par démarrage et par version installée, celui que l'utilisateur a désactivé n'est jamais réactivé, une sauvegarde n'active rien, et un service présent ne coûte aucune opération privilégiée, selon « Réparation automatique » et « Limites de la réparation automatique » (`tsuyu-access`)
+- **THEN** le service retiré par Android est remis au plus une fois par démarrage et par version installée, celui que l'utilisateur a désactivé n'est jamais réactivé, une sauvegarde ne remet rien, et un service présent ne coûte aucune opération privilégiée, selon « Réparation automatique » et « Limites de la réparation automatique » (`tsuyu-access`)
 
 #### Scenario: cible absente puis revenue
 - **WHEN** l'application choisie disparaît puis revient
@@ -75,3 +75,44 @@ Les règles des touches SHALL être testées en JUnit sans Android réel, et la 
 #### Scenario: identité du service
 - **WHEN** le test compare le nom du service déclaré dans le manifeste, sa classe et le nom utilisé pour l'activer
 - **THEN** ils sont identiques à ceux de la version 0.6.1, pour que le service déjà activé le reste après la mise à jour
+
+## MODIFIED Requirements
+
+### Requirement: Couverture du parcours avec Tsuyu
+Le parcours avec Tsuyu et la réparation automatique (`tsuyu-access`, `launcher-shell`) SHALL être couverts en JUnit et en tests Compose à la taille d'une TV (`w960dp-h540dp-xhdpi`), sans réseau, sans Tsuyu réel ni connexion ADB réelle. Des doubles contrôlés SHALL fournir la source des releases de Tsuyu, le téléchargement, l'installateur du système, la présence et la version de Tsuyu, l'API Shizuku, le service lancé par Tsuyu, le numéro de démarrage et le test du port.
+
+#### Scenario: installation vérifiée
+- **WHEN** le double de téléchargement rend successivement un fichier de mauvaise taille, de mauvaise empreinte, d'un autre paquet, signé par un autre certificat, puis un fichier conforme
+- **THEN** les quatre premiers sont supprimés sans appel à l'installateur et affichent « tsuyu-install-error » avec la cause attendue ; seul le dernier est transmis à l'installateur
+
+#### Scenario: parcours complet avec Tsuyu
+- **WHEN** le test choisit « setup-choice-tsuyu », débogage désactivé et Tsuyu absent, puis simule le retour avec le débogage activé, l'installation réussie, Tsuyu démarré et l'autorisation accordée
+- **THEN** « setup-debug », « tsuyu-install », « tsuyu-start », « tsuyu-authorize » puis « setup-progress » s'affichent dans cet ordre avec « setup-step-counter » de « Étape 1 sur 5 » à « Étape 5 sur 5 », et aucune connexion ADB de SygixOs n'est ouverte
+
+#### Scenario: port injoignable avant le téléchargement
+- **WHEN** le double du port déclare le port injoignable au retour du guide du débogage, sur le parcours avec Tsuyu
+- **THEN** aucun téléchargement n'est demandé et la première page 8.2 s'affiche
+
+#### Scenario: tout par OK
+- **WHEN** le test, avec des doubles qui reproduisent la TV de référence (vérification négative de l'écran d'accueil), ne presse que OK sur chaque écran de SygixOs et simule l'acceptation des écrans d'Android et de Tsuyu
+- **THEN** le dernier écran est « setup-fallback » avec « setup-fallback-repair », aucune désactivation n'a été envoyée et « confirm-disable » ne s'est jamais affiché
+
+#### Scenario: autorisation refusée puis plus demandée
+- **WHEN** le double de l'API Shizuku refuse l'autorisation, puis indique que Tsuyu ne présentera plus de demande
+- **THEN** « tsuyu-authorize-retry » est focalisé après le premier refus, puis « tsuyu-authorize-skip » remplace « tsuyu-authorize-retry » ; aucune opération n'est envoyée
+
+#### Scenario: réparation automatique
+- **WHEN** le double déclare Tsuyu « Actif », le service de la touche Home posé par SygixOs activé mais non connecté au terme de l'attente, puis le simule de nouveau au retour au premier plan suivant du même démarrage, puis après un nouveau démarrage
+- **THEN** une seule réparation est envoyée par démarrage, dans l'ordre autorisation du constructeur puis retrait et remise du service, les autres services conservés, et elle est enregistrée pour « setup-details »
+
+#### Scenario: réparation interdite
+- **WHEN** le double déclare le service désactivé par l'utilisateur, ou l'accueil d'origine réactivé, ou Tsuyu « Arrêté »
+- **THEN** aucune opération privilégiée n'est envoyée
+
+#### Scenario: Tsuyu arrêté pendant la connexion
+- **WHEN** le double de Tsuyu s'arrête pendant une activation du service, puis pendant une configuration, et que le test presse OK sur la ligne de « Télécommande »
+- **THEN** la ligne est « Démarrer Tsuyu », « remote-add » affiche « Nécessite Tsuyu », OK ouvre « tsuyu-start » sans ouvrir Tsuyu, et la voie automatique reste « À configurer »
+
+#### Scenario: états de Tsuyu dans le panneau
+- **WHEN** le test affiche « launcher-panel » avec Tsuyu absent et une release connue, puis absent sans release, puis installé arrêté, non autorisé, en version d'API 12, actif, puis, le port injoignable, absent, arrêté et actif
+- **THEN** « launcher-panel-tsuyu-state » affiche « À installer », la ligne n'existe pas, puis « Arrêté », « À autoriser », « À mettre à jour », « Actif » avec « launcher-panel-tsuyu-dot », puis « Indisponible sur cette TV », « Arrêté » et « Actif »

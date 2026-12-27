@@ -73,9 +73,9 @@ data class DefaultLauncherState(
 ) {
     val tsuyuState: TsuyuState get() = when {
         !tsuyu.installed && tsuyuRelease == null -> TsuyuState.HIDDEN
-        unreachable -> TsuyuState.UNAVAILABLE_TV
+        unreachable && (!tsuyu.installed || tsuyuOutdated) -> TsuyuState.UNAVAILABLE_TV
         !tsuyu.installed -> TsuyuState.ABSENT
-        tsuyu.binder && (tsuyu.apiVersion ?: 0) < TsuyuMinimumApi -> TsuyuState.OUTDATED
+        tsuyuOutdated -> TsuyuState.OUTDATED
         !tsuyu.binder -> TsuyuState.STOPPED
         !tsuyu.authorized -> TsuyuState.UNAUTHORIZED
         else -> TsuyuState.ACTIVE
@@ -83,12 +83,15 @@ data class DefaultLauncherState(
 
     val tsuyuAvailable: Boolean get() = tsuyuState != TsuyuState.HIDDEN && tsuyuState != TsuyuState.UNAVAILABLE_TV
 
-    val tsuyuSettled: Boolean get() = tsuyuOnly && (tsuyuState == TsuyuState.ACTIVE || unreachable)
+    val tsuyuSettled: Boolean get() = tsuyuOnly &&
+        (tsuyuState == TsuyuState.ACTIVE || tsuyuState == TsuyuState.UNAVAILABLE_TV || portUnreachable)
 
     val settingUpTsuyu: Boolean get() = tsuyuOnly && !tsuyuSettled &&
         (screen == SetupScreen.DEBUG || screen == SetupScreen.TSUYU_INSTALL || screen == SetupScreen.TSUYU_START || screen == SetupScreen.TSUYU_AUTHORIZE)
 
     private val unreachable: Boolean get() = access == AdbAccessState.UNREACHABLE || portUnreachable
+
+    private val tsuyuOutdated: Boolean get() = tsuyu.binder && (tsuyu.apiVersion ?: 0) < TsuyuMinimumApi
 
     val phase: SetupPhase? get() = when (screen) {
         SetupScreen.DEBUG -> SetupPhase.DEBUG

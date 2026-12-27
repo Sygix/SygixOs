@@ -822,12 +822,50 @@ class DefaultLauncherTsuyuTest {
         assertTrue(f.snapshot.accessibilityEnabled)
     }
 
-    @Test fun anUnreachableTsuyuIsTriedAgain() = runTest {
+    @Test fun anActiveTsuyuIsUsedWithoutTheDebuggingPort() = runTest {
         val f = Fixture(backgroundScope).apply { probe = active; state.value = AdbAccessState.UNREACHABLE }
-        runCurrent()
-        assertEquals(TsuyuState.UNAVAILABLE_TV, f.controller.state.value.tsuyuState)
+        f.controller.onResume(); runCurrent()
+        assertEquals(TsuyuState.ACTIVE, f.controller.state.value.tsuyuState)
         assertTrue(f.controller.activateService())
         assertTrue(f.snapshot.accessibilityEnabled)
+    }
+
+    @Test fun tsuyuStoppedDuringTheActivationLeadsToItsGuide() = runTest {
+        for (answer in listOf(AdbAccessState.LOST, AdbAccessState.UNREACHABLE)) {
+            val f = Fixture(backgroundScope).apply { debug = true; probe = active; connection = CompletableDeferred(answer) }
+            runCurrent()
+            assertFalse(f.controller.activateService())
+            f.probe = TsuyuProbe(installed = true)
+            assertFalse(f.controller.activateService())
+            assertEquals(TsuyuState.STOPPED, f.controller.state.value.tsuyuState)
+            f.controller.setUpTsuyu(); runCurrent()
+            assertEquals(SetupScreen.TSUYU_START, f.controller.state.value.screen)
+            assertTrue(f.controller.state.value.settingUpTsuyu)
+            assertEquals(0, f.opened)
+        }
+    }
+
+    @Test fun tsuyuStoppedDuringTheConfigurationDoesNotBlameTheTv() = runTest {
+        val f = Fixture(backgroundScope).apply { debug = true; probe = active; connection = CompletableDeferred() }
+        runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        f.probe = TsuyuProbe(installed = true)
+        f.connection!!.complete(AdbAccessState.LOST); runCurrent()
+        val state = f.controller.state.value
+        assertEquals(SetupScreen.CHOICE, state.screen)
+        assertEquals(TsuyuState.STOPPED, state.tsuyuState)
+        assertEquals(AutomaticHomeState.TODO, state.automatic)
+        assertFalse(state.busy)
+    }
+
+    @Test fun aPortFoundClosedEarlierDoesNotCloseTheGuideOfAStoppedTsuyu() = runTest {
+        val f = Fixture(backgroundScope).apply { debug = true; port = false; probe = TsuyuProbe(installed = true) }
+        runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        assertEquals(AutomaticHomeState.UNAVAILABLE, f.controller.state.value.automatic)
+        f.controller.setUpTsuyu(); runCurrent()
+        assertEquals(SetupScreen.TSUYU_START, f.controller.state.value.screen)
+        assertTrue(f.controller.state.value.settingUpTsuyu)
     }
 
     @Test fun activatingTheServiceOnlyAddsTheRepairOfTheHomeKey() = runTest {
@@ -954,11 +992,17 @@ class DefaultLauncherTsuyuTest {
         val base = DefaultLauncherState(tsuyuRelease = TsuyuRelease("v1", false, "u", 1, "a"))
         assertEquals(TsuyuState.HIDDEN, DefaultLauncherState().tsuyuState)
         assertEquals(TsuyuState.ABSENT, base.tsuyuState)
-        assertEquals(TsuyuState.UNAVAILABLE_TV, base.copy(portUnreachable = true).tsuyuState)
-        assertEquals(TsuyuState.STOPPED, base.copy(tsuyu = TsuyuProbe(installed = true)).tsuyuState)
-        assertEquals(TsuyuState.OUTDATED, base.copy(tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 12)).tsuyuState)
-        assertEquals(TsuyuState.UNAUTHORIZED, base.copy(tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 13)).tsuyuState)
-        assertEquals(TsuyuState.ACTIVE, base.copy(tsuyu = active).tsuyuState)
+        val outdated = TsuyuProbe(installed = true, binder = true, apiVersion = 12)
+        assertEquals(TsuyuState.OUTDATED, base.copy(tsuyu = outdated).tsuyuState)
+        for (closed in listOf(base.copy(portUnreachable = true), base.copy(access = AdbAccessState.UNREACHABLE))) {
+            assertEquals(TsuyuState.UNAVAILABLE_TV, closed.tsuyuState)
+            assertEquals(TsuyuState.UNAVAILABLE_TV, closed.copy(tsuyu = outdated).tsuyuState)
+        }
+        for (any in listOf(base, base.copy(portUnreachable = true), base.copy(access = AdbAccessState.UNREACHABLE))) {
+            assertEquals(TsuyuState.STOPPED, any.copy(tsuyu = TsuyuProbe(installed = true)).tsuyuState)
+            assertEquals(TsuyuState.UNAUTHORIZED, any.copy(tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 13)).tsuyuState)
+            assertEquals(TsuyuState.ACTIVE, any.copy(tsuyu = active).tsuyuState)
+        }
     }
 
     @Test fun debugButtonOpensAboutUntilOptionsAreShown() = runTest {

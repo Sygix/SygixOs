@@ -63,7 +63,7 @@ class TsuyuAccess(
         }
         if (remote == null || !owns(current)) {
             drop(current)
-            return refuse(Refusal(AdbAccessState.UNREACHABLE, "Privileged service unavailable"))
+            return refuse(Refusal(AdbAccessState.LOST, "Privileged service unavailable"))
         }
         mutableState.value = AdbAccessState.READY
         return Result.success(Unit)
@@ -71,7 +71,7 @@ class TsuyuAccess(
 
     private fun refusal(): Refusal? = when {
         !api.running() -> Refusal(AdbAccessState.DISABLED, "Tsuyu stopped")
-        (runCatching { api.version() }.getOrNull() ?: 0) < TsuyuMinimumApi -> Refusal(AdbAccessState.UNREACHABLE, "Tsuyu outdated")
+        (runCatching { api.version() }.getOrNull() ?: 0) < TsuyuMinimumApi -> Refusal(AdbAccessState.LOST, "Tsuyu outdated")
         !api.granted() -> Refusal(AdbAccessState.REFUSED, "SygixOs not authorized in Tsuyu")
         else -> null
     }

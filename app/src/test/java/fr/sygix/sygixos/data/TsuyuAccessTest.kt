@@ -49,7 +49,7 @@ class TsuyuAccessTest {
         api.apiVersion = 12
         val access = access()
         assertTrue(access.connect().isFailure)
-        assertEquals(AdbAccessState.UNREACHABLE, access.state.value)
+        assertEquals(AdbAccessState.LOST, access.state.value)
         assertEquals(0, api.binds)
         assertTrue(access.execute("cmd appops write-settings").isFailure)
         assertTrue(api.sent.isEmpty())
@@ -64,12 +64,22 @@ class TsuyuAccessTest {
         assertEquals(0, api.binds)
     }
 
-    @Test fun serviceNotConnectedInTimeIsUnreachableAndUnbound() = runTest {
+    @Test fun serviceNotConnectedInTimeIsLostAndUnbound() = runTest {
         api.connectOnBind = false
         val access = access()
         assertTrue(access.connect().isFailure)
-        assertEquals(AdbAccessState.UNREACHABLE, access.state.value)
+        assertEquals(AdbAccessState.LOST, access.state.value)
         assertEquals(1, api.unbinds)
+    }
+
+    @Test fun tsuyuStoppedDuringTheConnectionIsLost() = runTest {
+        api.connectOnBind = false
+        api.duringBind = { api.die() }
+        val access = access()
+        assertTrue(access.connect().isFailure)
+        assertEquals(AdbAccessState.LOST, access.state.value)
+        assertTrue(access.connect().isFailure)
+        assertEquals(AdbAccessState.DISABLED, access.state.value)
     }
 
     @Test fun commandOutsideTheListIsNotSent() = runTest {

@@ -39,6 +39,31 @@ Tsuyu étant « Actif », tant qu'une touche a une action ou est « Sans effet �
 
 ## MODIFIED Requirements
 
+### Requirement: États de Tsuyu
+L'état de Tsuyu SHALL être relu à chaque retour au premier plan et à l'ouverture du parcours ou du panneau, sans valeur conservée d'avant la sortie. Les états sont, dans cet ordre de priorité :
+- « Indisponible sur cette TV » : Tsuyu absent ou à mettre à jour, et pas de port ADB réseau (`launcher-shell`) ;
+- « À installer » : Tsuyu absent ;
+- « À mettre à jour » ;
+- « Arrêté » : l'API ne répond pas ;
+- « À autoriser » ;
+- « Actif », avec une pastille verte.
+
+#### Scenario: Tsuyu désactivé par la TV
+- **WHEN** le débogage a été désactivé ou la TV a redémarré sans que Tsuyu redémarre
+- **THEN** au retour au premier plan, la ligne « Tsuyu » est « Arrêté », la configuration automatique utilise l'ADB intégré si elle est relancée, et aucune erreur n'est affichée hors du panneau
+
+#### Scenario: Tsuyu arrêté pendant une opération
+- **WHEN** Tsuyu s'arrête pendant que SygixOs s'y connecte, que le port ADB réseau soit joignable ou non
+- **THEN** l'opération échoue, puis Tsuyu est « Arrêté » partout, jamais « Indisponible sur cette TV » ; « Démarrer Tsuyu » guide l'utilisateur vers l'application Tsuyu, que SygixOs ne lance pas de lui-même
+
+#### Scenario: autorisation retirée dans Tsuyu
+- **WHEN** l'utilisateur retire l'accès de SygixOs dans Tsuyu
+- **THEN** au retour au premier plan, la ligne « Tsuyu » est « À autoriser » et la réparation automatique ne s'exécute plus
+
+#### Scenario: Tsuyu désinstallé
+- **WHEN** Tsuyu est désinstallé
+- **THEN** la ligne « Tsuyu » est « À installer » si une release éligible est connue, absente sinon, et SygixOs reste utilisable sans crash
+
 ### Requirement: Réparation automatique
 Avec Tsuyu « Actif », SygixOs SHALL, au retour au premier plan et sans rien afficher, réparer ce que la TV a défait : le service « Bloqué » (activé mais non connecté), retiré puis remis ; le service qu'Android a retiré, remis après la levée des paramètres restreints ; l'autorisation de démarrage du constructeur, relue et réaccordée quand le service est « Bloqué » ou que l'ouverture à l'allumage n'a pas été observée à ce démarrage. Les autres services SHALL être gardés.
 
@@ -75,7 +100,7 @@ La réparation SHALL ne viser que les réglages faits par SygixOs (« Détails d
 
 #### Scenario: réglages restaurés sur une nouvelle installation
 - **WHEN** SygixOs est désinstallé puis réinstallé, et qu'Android restaure ses réglages sauvegardés
-- **THEN** ce n'est pas une mise à jour : un service vu activé dans l'ancienne installation ne compte plus, et rien n'est activé sans que l'utilisateur le demande
+- **THEN** ce n'est pas une mise à jour : un service vu activé dans l'ancienne installation ne compte plus et n'est pas remis
 
 #### Scenario: service jamais vu activé
 - **WHEN** SygixOs n'a gardé aucune trace de son service activé
