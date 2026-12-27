@@ -319,8 +319,9 @@ class UpNextControllerTest {
         controller.refresh()
         runCurrent()
         val asked = testScheduler.currentTime
-        assertTrue(controller.awaitLoaded().isEmpty())
+        assertNull(controller.first(3_000))
         assertEquals(asked, testScheduler.currentTime)
+        assertEquals(2, source.calls)
     }
 
     @Test
