@@ -89,7 +89,7 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 - [x] 9.1 Ajouter « État de ligne » aux composants de la maquette, puis l'utiliser dans « Ligne de réglage avec statut » et les écrans concernés ; vérifié par un export du composant et des écrans
 - [x] 9.2 Écrire `RowState` et ses mesures dans le design system, et le type de chaque état à un seul endroit ; vérifié par « états affichés » (`ui-testing`), par la liste des états de chaque type et par une image inchangée après 5 s d'horloge de test
 - [x] 9.3 L'utiliser dans le parcours et le panneau du launcher principal, « Écran d'accueil » et « Télécommande », et supprimer les anciens points et couleurs ; vérifié par « états affichés », « synthèse de la ligne des réglages » et « états de Tsuyu dans le panneau » (`ui-testing`)
-- [ ] 9.4 Comparer à la maquette, sur l'émulateur en `assembleRelease`, une ligne de chaque type avec et sans le focus ; vérifié par un résultat par type dans la PR
+- [x] 9.4 Comparer à la maquette, sur l'émulateur en `assembleRelease`, une ligne de chaque type avec et sans le focus ; vérifié par un résultat par type dans la PR
 
 ## Workflow follow-up
 

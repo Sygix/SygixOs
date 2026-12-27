@@ -25,6 +25,7 @@ import fr.sygix.sygixos.core.designsystem.*
 import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.PreferenceRow
+import fr.sygix.sygixos.ui.settings.RowGap
 import fr.sygix.sygixos.ui.settings.rowStateKind
 
 internal const val LauncherPanelZ = 30f
@@ -96,7 +97,10 @@ internal fun DefaultLauncherPanel(state: LauncherSystemState, actions: LauncherS
                             focusRequester = requester(row.tag), enabled = true, onClick = { if (!p7.busy) actions.setup(row.action) },
                             onFocused = { if (it) focused = row.tag }, modifier = Modifier.testTag(row.tag),
                             dimmed = row.action == SetupAction.NONE,
-                        ) { colors -> SetupRowState(row, colors.tertiary) }
+                        ) { colors ->
+                            if (row.status != 0) Spacer(Modifier.width(RowGap))
+                            SetupRowState(row, colors.tertiary)
+                        }
                         else SetupStaticRow(row)
                     }
                 }

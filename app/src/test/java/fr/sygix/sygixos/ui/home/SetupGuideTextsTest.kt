@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,8 +26,10 @@ import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.SetupPhase
 import fr.sygix.sygixos.model.SetupRoute
 import fr.sygix.sygixos.model.SetupScreen
+import fr.sygix.sygixos.model.SystemControlState
 import fr.sygix.sygixos.model.TsuyuRefusal
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
+import fr.sygix.sygixos.ui.settings.RowGap
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,9 +41,13 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SetupGuideTextsTest {
     @get:Rule val compose = createComposeRule()
-    private val stopped = DefaultLauncherState(snapshot = HomeScreenSnapshot(), route = SetupRoute.TSUYU, plan = SetupPhase.entries, tsuyu = TsuyuProbe(installed = true))
+    private val system = LauncherSystemState(accessibility = SystemControlState.INACTIVE, accessibilityTried = true, overlay = SystemControlState.INACTIVE, bootEnabled = true)
+    private val stopped = DefaultLauncherState(snapshot = HomeScreenSnapshot(vendorManager = true), route = SetupRoute.TSUYU, plan = SetupPhase.entries, tsuyu = TsuyuProbe(installed = true))
     private val running = stopped.copy(screen = SetupScreen.TSUYU_AUTHORIZE, tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 13))
     private val guides = mapOf(
+        "choice" to stopped.copy(screen = SetupScreen.CHOICE),
+        "permissions" to stopped.copy(screen = SetupScreen.MANUAL),
+        "panel" to stopped.copy(screen = SetupScreen.PANEL),
         "Android" to stopped.copy(screen = SetupScreen.AUTHORIZE),
         "Android refused" to stopped.copy(screen = SetupScreen.AUTHORIZE, error = true),
         "start" to stopped.copy(screen = SetupScreen.TSUYU_START),
@@ -67,15 +77,25 @@ class SetupGuideTextsTest {
     fun `the guides fit in Italian`() = walk()
 
     private fun walk() {
-        val shown = mutableStateOf(LauncherSystemState(defaultLauncher = guides.values.first()))
+        val shown = mutableStateOf(system.copy(defaultLauncher = guides.values.first()))
         compose.setContent { SygixOsTheme { Box(Modifier.fillMaxSize()) { DefaultLauncherPanel(shown.value, LauncherSystemActions()) } } }
         guides.forEach { (guide, launcher) ->
-            compose.runOnIdle { shown.value = LauncherSystemState(defaultLauncher = launcher) }
+            compose.runOnIdle { shown.value = system.copy(defaultLauncher = launcher) }
             compose.waitForIdle()
             compose.assertNoTextIsCut(guide)
+            assertStatesStandApart(guide, defaultLauncherView(shown.value))
             val screen = compose.onNode(isRoot()).fetchSemanticsNode().size
             val panel = compose.onNodeWithTag(defaultLauncherView(shown.value).tag).fetchSemanticsNode()
             assertTrue("$guide: ${panel.boundsInRoot}", panel.boundsInRoot.top > 0 && panel.boundsInRoot.bottom < screen.height && panel.boundsInRoot.height.toInt() == panel.size.height)
         }
+    }
+
+    private fun assertStatesStandApart(guide: String, view: SetupPanelView) = view.rows.filter { it.status != 0 }.forEach { row ->
+        val (state, texts) = compose.onAllNodes(hasAnyAncestor(hasTestTag(row.tag)), useUnmergedTree = true).fetchSemanticsNodes().partition {
+            val tag = it.config.getOrNull(SemanticsProperties.TestTag).orEmpty()
+            tag.startsWith("${row.tag}-state") || tag.startsWith("${row.tag}-icon")
+        }
+        val gap = state.minOf { it.boundsInRoot.left } - texts.maxOf { it.boundsInRoot.right }
+        assertTrue("$guide, ${row.tag}: $gap", gap >= with(compose.density) { RowGap.toPx() })
     }
 }
