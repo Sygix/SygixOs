@@ -23,6 +23,7 @@ import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.advanceUntil
 import fr.sygix.sygixos.core.designsystem.Dimens
 import fr.sygix.sygixos.data.UpdateHarness
+import fr.sygix.sygixos.domain.CheckResult
 import fr.sygix.sygixos.ui.settings.SettingsActions
 import fr.sygix.sygixos.ui.settings.SettingsHarness
 import fr.sygix.sygixos.ui.settings.waitForToggle
@@ -116,11 +117,8 @@ class UpdateBadgeTest : RemoteKeys {
     fun `prerelease switch updates the switch, the version and both badges without any request`() {
         val updates = UpdateHarness(scope, Dispatchers.Unconfined, folder.root, installedCode = 199)
         updates.publish("v0.0.1", "v0.0.2-rc.1")
-        updates.repository.status
         updates.repository.check()
-        compose.advanceUntil {
-            updates.repository.status.value.lastResult != null
-        }
+        assertEquals(CheckResult.Ok, updates.repository.status.value.lastResult)
         val requests = updates.transport.calls.size
         val harness = SettingsHarness(updates = updates.repository).also { settings = it }
         val gearBadge = updates.repository.status.map { it.badge }.stateIn(scope, SharingStarted.Eagerly, false)

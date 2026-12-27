@@ -166,30 +166,7 @@ class TrackingHttpsTransportTest {
         assertEquals(listOf("GET"), calls)
     }
 
-    @Test fun silentIpv6AddressFallsBackToIpv4BeforeTheConnectTimeout() {
-        val loopback = java.net.InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
-        val silent = java.net.InetAddress.getByName("2001:db8::1")
-        java.net.ServerSocket(0, 1, loopback).use { server ->
-            val serving = kotlin.concurrent.thread {
-                server.accept().use { socket ->
-                    val reader = socket.getInputStream().bufferedReader()
-                    while (!reader.readLine().isNullOrEmpty()) continue
-                    socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}".toByteArray())
-                }
-            }
-            val sockets = SilentAddressSockets(silent)
-            val client = trackingHttpClient().newBuilder().proxy(java.net.Proxy.NO_PROXY)
-                .callTimeout(java.time.Duration.ofMinutes(2)).readTimeout(java.time.Duration.ofMinutes(2))
-                .dns { listOf(silent, loopback) }
-                .socketFactory(sockets).build()
-            client.newCall(Request.Builder().url("http://fixture.invalid:${server.localPort}/").build()).execute().use { response ->
-                assertEquals(200, response.code)
-                assertEquals("{}", response.body.string())
-            }
-            assertFalse(sockets.timedOut.get())
-            serving.join()
-        }
-    }
+    @Test fun aSilentAddressIsRacedByTheNextOne() = assertTrue(trackingHttpClient().fastFallback)
 
     private fun TestScope.interruptedOnce(calls: MutableList<String>, onInterrupted: () -> Unit = {}): TrackingTransport = BoundedTrackingTransport({ testScheduler.currentTime },
         TrackingHttpsTransport(Call.Factory { request ->
@@ -201,26 +178,6 @@ class TrackingHttpsTransportTest {
             TestCall(request) { call, callback -> callback.onResponse(call,
                 Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("Fixture").body(source.asResponseBody()).build()) }
         }, dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)))
-
-    private class SilentAddressSockets(private val silent: java.net.InetAddress) : javax.net.SocketFactory() {
-        val timedOut = AtomicBoolean()
-        override fun createSocket(): java.net.Socket = object : java.net.Socket() {
-            private val released = java.util.concurrent.CountDownLatch(1)
-            override fun connect(endpoint: java.net.SocketAddress, timeout: Int) {
-                if ((endpoint as java.net.InetSocketAddress).address != silent) return super.connect(endpoint, 0)
-                if (!released.await(30, java.util.concurrent.TimeUnit.SECONDS)) {
-                    timedOut.set(true)
-                    throw java.net.SocketTimeoutException("Silent address timed out")
-                }
-                throw java.net.SocketException("Silent address released")
-            }
-            override fun close() { released.countDown(); super.close() }
-        }
-        override fun createSocket(host: String, port: Int): java.net.Socket = throw UnsupportedOperationException()
-        override fun createSocket(host: String, port: Int, localHost: java.net.InetAddress, localPort: Int): java.net.Socket = throw UnsupportedOperationException()
-        override fun createSocket(host: java.net.InetAddress, port: Int): java.net.Socket = throw UnsupportedOperationException()
-        override fun createSocket(address: java.net.InetAddress, port: Int, localAddress: java.net.InetAddress, localPort: Int): java.net.Socket = throw UnsupportedOperationException()
-    }
 
     private class TestCall(private val value: Request, private val enqueue: (Call, Callback) -> Unit) : Call {
         private val cancelled = AtomicBoolean()

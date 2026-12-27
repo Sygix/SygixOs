@@ -174,7 +174,7 @@ class UninstallFromHomeTest : RemoteKeys {
 
     private fun announceChangeOf(app: Int) {
         runBlocking { changes.emit(PackageChange.One(packageOf(app))) }
-        compose.waitForIdle()
+        scheduler.runCurrent()
     }
 
     private fun assertGone(app: Int) = compose.onAllNodesWithTag("app-tile-${packageOf(app)}").assertCountEquals(0)

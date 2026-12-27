@@ -8,6 +8,9 @@ package fr.sygix.sygixos.data
 import android.content.Context
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -91,7 +94,12 @@ class ArtworkDatabaseTest {
     @Test fun unreadableIndexIsRecreatedBeforeTheNextProviderConfirmation() = runTest {
         schemas.createDatabase("broken", 1).use { it.execSQL("DROP TABLE program_images") }
         val disk = coil.disk.DiskCache.Builder().directory(folder.newFolder()).build()
-        ArtworkRepository(context, ArtworkDatabase.create(context, "broken"), disk, ImageBytesReader { _, _ -> artworkBytes() }).use { repository ->
+        val unreadable = Room.databaseBuilder(context, ArtworkDatabase::class.java, "broken").openHelperFactory { configuration ->
+            object : SupportSQLiteOpenHelper by FrameworkSQLiteOpenHelperFactory().create(configuration) {
+                override val writableDatabase: SupportSQLiteDatabase get() = error("Unreadable index")
+            }
+        }.build()
+        ArtworkRepository(context, unreadable, disk, ImageBytesReader { _, _ -> artworkBytes() }).use { repository ->
             repository.confirm("preview", emptyList())
             assertNotNull(repository.resolve(fr.sygix.sygixos.model.ProgramArtwork("app", listOf("content://fixture/image"), "fiction"), fr.sygix.sygixos.domain.ArtworkPolicy.Hero).first)
         }
