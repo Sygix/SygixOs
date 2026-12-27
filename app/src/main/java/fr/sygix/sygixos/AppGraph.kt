@@ -71,6 +71,7 @@ import fr.sygix.sygixos.domain.BootStartDispatcher
 import fr.sygix.sygixos.domain.DefaultLauncherController
 import fr.sygix.sygixos.domain.HeroSessionOrder
 import fr.sygix.sygixos.domain.ImageBounds
+import fr.sygix.sygixos.domain.Installation
 import fr.sygix.sygixos.domain.KeyCapture
 import fr.sygix.sygixos.domain.KnownKeys
 import fr.sygix.sygixos.domain.RemoteButtons
@@ -279,7 +280,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     }
 
     private val homeStateReader by lazy { app.createHomeStateReader() }
-    private val installedAt by lazy { app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime }
+    private val installation by lazy { app.packageManager.getPackageInfo(app.packageName, 0).let { Installation(first = it.firstInstallTime, last = it.lastUpdateTime) } }
     val defaultLauncherController by lazy {
         val reader = homeStateReader
         val access = privilegedAccess
@@ -310,7 +311,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
                 canInstallPackages = { app.packageManager.canRequestPackageInstalls() },
             ),
             bootCount = ::bootCount,
-            installation = { installedAt },
+            installation = { installation },
             buttonsNeedService = { remoteButtonStore.needsService() },
         )
     }

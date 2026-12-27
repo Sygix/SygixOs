@@ -136,7 +136,9 @@ class PrivilegedShellTest {
         val answers = mapOf(
             "ACCESS_RESTRICTED_SETTINGS: deny; time=+1s ago" to true,
             "ACCESS_RESTRICTED_SETTINGS: allow; time=+1s ago" to false,
-            "No operations.\nDefault mode: deny" to true,
+            "ACCESS_RESTRICTED_SETTINGS: ignore" to true,
+            "ACCESS_RESTRICTED_SETTINGS: default; time=+1s ago" to false,
+            "No operations.\nDefault mode: deny" to false,
             "No operations.\nDefault mode: allow" to false,
         )
         for ((mode, restricted) in answers) {

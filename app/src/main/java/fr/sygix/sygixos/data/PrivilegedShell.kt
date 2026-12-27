@@ -91,7 +91,7 @@ class PrivilegedShell(
     }
 
     override suspend fun settingsRestricted(): Result<Boolean> = attempt {
-        restriction.containsMatchIn(command(PrivilegedCommands.appopsGet(user, PrivilegedCommands.RestrictedSettingsOp)))
+        explicitRestriction.containsMatchIn(command(PrivilegedCommands.appopsGet(user, PrivilegedCommands.RestrictedSettingsOp)))
     }
 
     override suspend fun allowRestrictedSettings(): Result<Unit> = attempt {
@@ -135,6 +135,7 @@ class PrivilegedShell(
     companion object {
         const val SETTLE_MS = 1_000L
         private val component = Regex(PrivilegedCommands.ComponentPattern)
+        private val explicitRestriction = Regex("\\b${PrivilegedCommands.RestrictedSettingsOp}: (?:deny|ignore)\\b")
         private val restriction = Regex("\\b(?:${PrivilegedCommands.RestrictedSettingsOp}|Default mode): (?!allow\\b)\\w")
         fun validComponent(value: String): Boolean = component.matches(value)
         fun ownService(value: String): Boolean = value == SygixHomeService || value == "fr.sygix.sygixos/fr.sygix.sygixos.data.HomeAccessibilityService"

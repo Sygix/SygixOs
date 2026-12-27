@@ -53,8 +53,8 @@ Les règles des touches SHALL être testées en JUnit sans Android réel, et la 
 - **THEN** activations, retrait, « Détails des modifications », voie « Par autorisations » et états de « Télécommande » suivent `remote-buttons`, `launcher-shell` et `settings`, et le service désactivé par l'utilisateur n'est jamais réactivé
 
 #### Scenario: service retiré par Android ou par l'utilisateur
-- **WHEN** le double retire le service pendant une mise à jour depuis un fichier, avec et sans Tsuyu, avec succès et en échec, puis le désactive comme l'utilisateur, avec et sans Tsuyu, avant et après une mise à jour
-- **THEN** le service retiré par Android est remis au plus une fois par démarrage et par version installée, celui que l'utilisateur a désactivé n'est jamais réactivé, et un service présent ne coûte aucune opération privilégiée, selon « Réparation automatique » et « Limites de la réparation automatique » (`tsuyu-access`)
+- **WHEN** le double retire le service pendant une mise à jour depuis un fichier, avec et sans Tsuyu, avec succès et en échec, puis le désactive comme l'utilisateur, avec et sans Tsuyu, avant et après une mise à jour, paramètres restreints refusés, permis ou par défaut, puis rend une sauvegarde à une nouvelle installation
+- **THEN** le service retiré par Android est remis au plus une fois par démarrage et par version installée, celui que l'utilisateur a désactivé n'est jamais réactivé, une sauvegarde n'active rien, et un service présent ne coûte aucune opération privilégiée, selon « Réparation automatique » et « Limites de la réparation automatique » (`tsuyu-access`)
 
 #### Scenario: cible absente puis revenue
 - **WHEN** l'application choisie disparaît puis revient

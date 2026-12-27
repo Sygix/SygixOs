@@ -58,6 +58,7 @@ class DefaultLauncherTsuyuTest {
         var serviceFailure = false
         var connects = true
         var restricted = false
+        var firstInstallation = 1L
         var installation = 1L
         var buttonsNeedService = false
         val reads = ArrayDeque<HomeScreenSnapshot>()
@@ -65,7 +66,7 @@ class DefaultLauncherTsuyuTest {
         var sourceAllowed = true
         val support = TsuyuSupport(this, this, this, includePrereleases = { false }, portReachable = { calls += "port"; portReplies.removeFirstOrNull()?.let { withContext(NonCancellable) { it.await() } } ?: port }, usingTsuyu = { probe.authorized && probe.binder }, binderWaitMs = 100, canInstallPackages = { sourceAllowed })
         val controller = DefaultLauncherController(this, this, this, this, scope, {}, { calls += "open-dev"; true }, verificationMs = 200,
-            openAbout = { calls += "open-about"; true }, devOptions = { options }, tsuyu = support, bootCount = { boot }, installation = { installation }, clock = { 42L }, buttonsNeedService = { buttonsNeedService })
+            openAbout = { calls += "open-about"; true }, devOptions = { options }, tsuyu = support, bootCount = { boot }, installation = { Installation(firstInstallation, installation) }, clock = { 42L }, buttonsNeedService = { buttonsNeedService })
 
         override fun debugEnabled() = debug || probe.binder && probe.authorized
         override fun previouslyAuthorized() = adbAuthorized || probe.binder && probe.authorized
@@ -524,11 +525,13 @@ class DefaultLauncherTsuyuTest {
     }
 
     @Test fun aServiceTheUserTurnedOffStaysOffAfterLaterUpdates() = runTest {
-        for (tsuyu in listOf(active, active.copy(binder = false), TsuyuProbe())) {
-            val f = usedService(backgroundScope) { probe = tsuyu }
+        for (tsuyu in listOf(active, active.copy(binder = false), TsuyuProbe())) for (blocked in listOf(true, false)) {
+            val f = usedService(backgroundScope) { probe = tsuyu; restricted = blocked }
             runCurrent()
             f.serviceOff()
             f.comeBack(); runCurrent()
+            assertTrue(f.calls.isEmpty())
+            assertNull(f.memory.serviceSeen)
             f.probe = active
             repeat(2) {
                 f.updateFromAFile()
@@ -610,6 +613,19 @@ class DefaultLauncherTsuyuTest {
             f.comeBack(); runCurrent()
             assertEquals("$known", back, f.snapshot.accessibilityEnabled)
             assertEquals(back, f.calls.isNotEmpty())
+        }
+    }
+
+    @Test fun aRestoredBackupNeverTurnsTheServiceOn() = runTest {
+        val replaced = DefaultLauncherMemory(modifications = setOf(SetupStep.ACCESSIBILITY, SetupStep.SERVICE_REPAIR), serviceActivated = true)
+        for (restored in listOf(DefaultLauncherMemory(serviceSeen = 3L), replaced.copy(serviceSeen = 3L), replaced)) {
+            val f = Fixture(backgroundScope).apply { probe = active; restricted = true; memory = restored; firstInstallation = 5L; installation = 5L }
+            runCurrent()
+            f.comeBack(); runCurrent()
+            f.updateFromAFile()
+            f.comeBack(); runCurrent()
+            assertFalse("$restored", f.snapshot.accessibilityEnabled)
+            assertTrue("$restored", f.calls.isEmpty())
         }
     }
 

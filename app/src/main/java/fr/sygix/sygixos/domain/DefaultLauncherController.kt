@@ -28,13 +28,12 @@ data class DefaultLauncherMemory(
     val serviceActivated: Boolean? = null,
     val serviceSeen: Long? = null,
 ) {
-    val serviceSeenIn: Long?
-        get() = serviceSeen ?: UNKNOWN_INSTALLATION.takeIf { serviceActivated == true && SetupStep.SERVICE_REPAIR in modifications }
-
-    private companion object {
-        const val UNKNOWN_INSTALLATION = -1L
-    }
+    fun serviceSeenIn(installation: Installation): Long? =
+        (serviceSeen ?: installation.first.takeIf { serviceActivated == true && SetupStep.SERVICE_REPAIR in modifications })
+            ?.takeIf { it >= installation.first }
 }
+
+data class Installation(val first: Long = 0, val last: Long = 0)
 
 data class RepairAttempt(val boot: Int, val installation: Long)
 
@@ -76,7 +75,7 @@ class DefaultLauncherController(
     private val devOptions: () -> Boolean = { false },
     private val tsuyu: TsuyuSupport? = null,
     private val bootCount: () -> Int? = { null },
-    private val installation: () -> Long = { 0L },
+    private val installation: () -> Installation = { Installation() },
     private val clock: () -> Long = System::currentTimeMillis,
     private val buttonsNeedService: suspend () -> Boolean = { true },
 ) {
@@ -541,7 +540,7 @@ class DefaultLauncherController(
     fun repair(symptoms: RepairSymptoms) {
         if (tsuyu == null || state.value.busy || job?.isActive == true || repairJob?.isActive == true) return
         if (!symptoms.homeKeyBlocked && !symptoms.bootMissed && !symptoms.serviceMissing) return
-        val current = RepairAttempt(bootCount() ?: return, installation())
+        val current = RepairAttempt(bootCount() ?: return, installation().last)
         repairJob = scope.launch {
             if (symptoms.serviceMissing) attempt { followMissingService(current) }
             if (symptoms.homeKeyBlocked || symptoms.bootMissed) repairSettings(symptoms, current)
@@ -582,19 +581,19 @@ class DefaultLauncherController(
 
     private suspend fun followMissingService(current: RepairAttempt) {
         val support = tsuyu ?: return
-        if (store.loadMemory().serviceSeenIn == null) return
-        if (probeTsuyu()?.installed == true) support.link.awaitBinder(support.binderWaitMs)
+        val installed = installation()
+        val seenIn = store.loadMemory().serviceSeenIn(installed) ?: return
+        if (seenIn != installed.last && probeTsuyu()?.installed == true) support.link.awaitBinder(support.binderWaitMs)
         privilegedAccess.withLock {
             val memory = store.loadMemory()
-            val seenIn = memory.serviceSeenIn ?: return
-            if (reader.read().getOrThrow().accessibilityEnabled) return
-            var restricted: Boolean? = null
-            if (memory.repairAttempts[SetupStep.ACCESSIBILITY] != current && tsuyuActive()) withAccess {
+            if (memory.serviceSeenIn(installed) != seenIn || reader.read().getOrThrow().accessibilityEnabled) return
+            if (seenIn == installed.last) return forgetService()
+            if (memory.repairAttempts[SetupStep.ACCESSIBILITY] == current || !tsuyuActive()) return
+            withAccess {
                 store.markRepairAttempt(SetupStep.ACCESSIBILITY, current)
-                restricted = operations.settingsRestricted().getOrThrow()
-                restricted == true && turnServiceOn().also { if (it) recordRepair(SetupStep.ACCESSIBILITY) }
+                if (operations.settingsRestricted().getOrThrow()) turnServiceOn().also { if (it) recordRepair(SetupStep.ACCESSIBILITY) }
+                else { forgetService(); false }
             }
-            if (restricted == false || restricted == null && seenIn == current.installation) forgetService()
         }
     }
 
@@ -633,11 +632,11 @@ class DefaultLauncherController(
 
     private suspend fun followService(memory: DefaultLauncherMemory, snapshot: HomeScreenSnapshot) {
         val installed = installation()
-        if (snapshot.accessibilityEnabled && memory.serviceSeen != installed) privilegedAccess.withLock {
-            if (reader.read().getOrThrow().accessibilityEnabled) store.recordServiceSeen(installed)
+        if (snapshot.accessibilityEnabled && memory.serviceSeen != installed.last) privilegedAccess.withLock {
+            if (reader.read().getOrThrow().accessibilityEnabled) store.recordServiceSeen(installed.last)
         }
         when {
-            memory.serviceActivated == true && !snapshot.accessibilityEnabled && memory.serviceSeenIn in listOf(null, installed) -> privilegedAccess.withLock {
+            memory.serviceActivated == true && !snapshot.accessibilityEnabled && memory.serviceSeenIn(installed) in listOf(null, installed.last) -> privilegedAccess.withLock {
                 if (!reader.read().getOrThrow().accessibilityEnabled) store.recordServiceActivation(false)
             }
             memory.serviceActivated == null && snapshot.replacesStockHome ->
@@ -673,7 +672,7 @@ class DefaultLauncherController(
 
     private suspend fun turnServiceOn(): Boolean {
         if (operations.enableAccessibility().isFailure) return false
-        store.recordServiceSeen(installation())
+        store.recordServiceSeen(installation().last)
         return true
     }
 

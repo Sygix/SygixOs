@@ -47,7 +47,7 @@ Avec Tsuyu « Actif », SygixOs SHALL, au retour au premier plan et sans rien af
 - **THEN** SygixOs relit et réaccorde au besoin l'autorisation de démarrage du constructeur, retire puis remet son service sans retirer les autres, relit la connexion, et la ligne « Touche Home » affiche « Fait » si le service est connecté
 
 #### Scenario: service retiré par une mise à jour
-- **WHEN** SygixOs, mis à jour depuis un fichier, revient au premier plan, que le service qu'il avait vu activé n'est plus dans la liste et que les paramètres restreints, relus par Tsuyu, lui sont de nouveau refusés
+- **WHEN** SygixOs, mis à jour depuis un fichier, revient au premier plan, que le service qu'il avait vu activé avant la mise à jour n'est plus dans la liste et que Tsuyu lit un refus explicite des paramètres restreints
 - **THEN** c'est Android qui a retiré le service : SygixOs lève les paramètres restreints, remet son service sans retirer les autres et enregistre la réparation ; les touches réglées remarchent sans action de l'utilisateur, et leurs choix n'ont pas changé
 
 #### Scenario: service retiré sans Tsuyu
@@ -63,19 +63,27 @@ Avec Tsuyu « Actif », SygixOs SHALL, au retour au premier plan et sans rien af
 - **THEN** aucune opération privilégiée n'est envoyée et le service de SygixOs n'est pas lancé par Tsuyu
 
 ### Requirement: Limites de la réparation automatique
-La réparation SHALL ne viser que les réglages faits par SygixOs (« Détails des modifications », `launcher-shell`) et son service s'il l'a déjà vu activé. Elle SHALL ne jamais réactiver un service désactivé par l'utilisateur, ne jamais reposer la superposition ou l'option d'allumage, et ne jamais désactiver l'accueil d'origine. Chaque réglage SHALL être tenté au plus une fois par démarrage de la TV et par version installée. Chaque réparation, réussie ou non, SHALL être enregistrée avec sa date.
+La réparation SHALL ne viser que les réglages faits par SygixOs (« Détails des modifications », `launcher-shell`) et son service s'il l'a déjà vu activé. Elle SHALL ne jamais réactiver un service désactivé par l'utilisateur, ne jamais reposer la superposition ou l'option d'allumage, et ne jamais désactiver l'accueil d'origine. Chaque réglage SHALL être tenté au plus une fois par démarrage de la TV et par version installée. Une réparation réussie SHALL être enregistrée avec sa date.
 
 #### Scenario: service désactivé par l'utilisateur
-- **WHEN** le service n'est plus dans la liste au retour au premier plan et que les paramètres restreints sont toujours permis à SygixOs
-- **THEN** c'est l'utilisateur qui l'a désactivé : SygixOs le retient et ne le réactive jamais de lui-même, même après une mise à jour qui remet les paramètres restreints ; la ligne affiche « À faire »
+- **WHEN** le service n'est plus dans la liste au retour au premier plan et que SygixOs n'a pas été mis à jour depuis qu'il l'a vu activé, quel que soit l'état des paramètres restreints
+- **THEN** c'est l'utilisateur qui l'a désactivé : SygixOs le retient sans rien demander à Tsuyu et ne le réactive jamais de lui-même, même après une mise à jour qui remet les paramètres restreints ; la ligne affiche « À faire »
 
-#### Scenario: service désactivé sans Tsuyu pour le vérifier
-- **WHEN** le service n'est plus dans la liste, que Tsuyu ne peut pas répondre et que SygixOs n'a pas été mis à jour depuis qu'il a vu le service activé
+#### Scenario: service absent après une mise à jour sans refus
+- **WHEN** SygixOs a été mis à jour, que le service n'est plus dans la liste et que Tsuyu lit les paramètres restreints permis ou à leur valeur par défaut
 - **THEN** le service compte comme désactivé par l'utilisateur et n'est jamais réactivé
+
+#### Scenario: réglages restaurés sur une nouvelle installation
+- **WHEN** SygixOs est désinstallé puis réinstallé, et qu'Android restaure ses réglages sauvegardés
+- **THEN** ce n'est pas une mise à jour : un service vu activé dans l'ancienne installation ne compte plus, et rien n'est activé sans que l'utilisateur le demande
 
 #### Scenario: service jamais vu activé
 - **WHEN** SygixOs n'a gardé aucune trace de son service activé
-- **THEN** il ne le remet pas ; seul celui qu'il a activé par Tsuyu au remplacement de l'accueil d'origine, et qu'il n'a pas vu retiré depuis, compte comme vu activé
+- **THEN** il ne le remet pas ; tout service vu activé compte, même activé à la main
+
+#### Scenario: réglages laissés par une version candidate 0.7.0
+- **WHEN** SygixOs remplace une version candidate 0.7.0, qui ne gardait pas cette trace
+- **THEN** seul le service qu'elle a activé par Tsuyu au remplacement de l'accueil d'origine, et qu'elle n'a pas vu absent depuis, compte comme vu activé
 
 #### Scenario: une tentative par démarrage
 - **WHEN** une réparation du service a eu lieu et que le service reste « Bloqué » ou absent au retour au premier plan suivant, dans le même démarrage et la même version
