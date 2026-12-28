@@ -111,11 +111,11 @@ Les réglages SHALL conserver deux volets plein écran, leur fond et leurs pilul
 
 #### Scenario: structure
 - **WHEN** les réglages s'ouvrent
-- **THEN** les catégories sont Apps sources, Applications cachées, Écran d'accueil, Télécommande, Suivi de visionnage, Langue et À propos ; la première a le focus et son contenu est à droite
+- **THEN** les catégories sont Apps sources, Applications, Écran d'accueil, Télécommande, Suivi de visionnage, Langue et À propos ; la première a le focus et son contenu est à droite
 
 #### Scenario: changement de catégorie
 - **WHEN** haut/bas est pressé à gauche puis droite
-- **THEN** la catégorie active et son contenu changent ; droite atteint le premier contrôle du volet, sauf la règle existante de première ligne d'Applications cachées ; gauche revient à la catégorie sauf panneau ou liste actif
+- **THEN** la catégorie active et son contenu changent ; droite atteint le premier contrôle du volet ; gauche revient à la catégorie, sauf depuis un panneau ou une liste actifs, ou depuis le bouton micro, qui rend le champ de recherche
 
 #### Scenario: navigation rapide entre catégories
 - **WHEN** haut/bas est maintenu ou répété sur les catégories
@@ -123,7 +123,7 @@ Les réglages SHALL conserver deux volets plein écran, leur fond et leurs pilul
 
 #### Scenario: retour
 - **WHEN** Retour est pressé
-- **THEN** une liste ou un panneau actif se ferme d'abord avec restauration de son contrôle ; sinon les réglages ferment sur le héro focusé et sa lecture reprend à la position conservée
+- **THEN** une liste ou un panneau actif se ferme d'abord avec restauration de son contrôle ; dans le volet, une dictée s'arrête puis une recherche s'efface d'abord (search-field) ; sinon les réglages ferment sur le héro focusé et sa lecture reprend à la position conservée
 
 #### Scenario: accueil masqué
 - **WHEN** les réglages sont affichés
@@ -139,7 +139,7 @@ Les réglages SHALL conserver deux volets plein écran, leur fond et leurs pilul
 
 #### Scenario: focus d'une ligne
 - **WHEN** une ligne prend le focus
-- **THEN** elle devient une pilule claire à texte et icônes sombres sans zoom, halo ou verre, sans changer son rectangle ; les lignes au repos n'ont pas de fond, sauf Tout réactiver qui garde son fond discret
+- **THEN** elle devient une pilule claire à texte et icônes sombres sans zoom, halo ou verre, sans changer son rectangle ; les lignes au repos n'ont pas de fond, sauf le champ de recherche, son bouton micro, « Ajouter une application » et « Tout réafficher », qui gardent un fond discret
 
 #### Scenario: catégorie active, focus à droite
 - **WHEN** le focus est à droite

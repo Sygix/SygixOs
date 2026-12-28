@@ -242,9 +242,17 @@ Le parcours avec Tsuyu et la réparation automatique (`tsuyu-access`, `launcher-
 - **WHEN** le double déclare le service désactivé par l'utilisateur, ou l'accueil d'origine réactivé, ou Tsuyu « Arrêté »
 - **THEN** aucune opération privilégiée n'est envoyée
 
+#### Scenario: Tsuyu arrêté pendant la connexion
+- **WHEN** le double de Tsuyu s'arrête pendant une activation du service, puis pendant une configuration, et que le test presse OK sur la ligne de « Télécommande »
+- **THEN** la ligne est « Démarrer Tsuyu », « remote-add » affiche « Nécessite Tsuyu », OK ouvre « tsuyu-start » sans ouvrir Tsuyu, et la voie automatique reste « À configurer »
+
+#### Scenario: Tsuyu actif qui ne répond pas
+- **WHEN** le double de Tsuyu reste « Actif » mais ne répond pas à une configuration, depuis la première page puis depuis le panneau
+- **THEN** « setup-error-title » affiche « Configuration interrompue » sur la page de départ, entière à l'écran, focus inchangé, puis disparaît à l'essai suivant et à la réouverture
+
 #### Scenario: états de Tsuyu dans le panneau
-- **WHEN** le test affiche « launcher-panel » avec Tsuyu absent et une release connue, puis absent sans release, puis installé arrêté, non autorisé, en version d'API 12, actif, puis le port injoignable
-- **THEN** « launcher-panel-tsuyu-state » affiche « À installer », la ligne n'existe pas, puis « Arrêté », « À autoriser », « À mettre à jour », « Actif » avec « launcher-panel-tsuyu-icon-done », puis « Indisponible sur cette TV »
+- **WHEN** le test affiche « launcher-panel » avec Tsuyu absent et une release connue, puis absent sans release, puis installé arrêté, non autorisé, en version d'API 12, actif, puis, le port injoignable, absent, arrêté et actif
+- **THEN** « launcher-panel-tsuyu-state » affiche « À installer », la ligne n'existe pas, puis « Arrêté », « À autoriser », « À mettre à jour », « Actif » avec « launcher-panel-tsuyu-icon-done », puis « Indisponible sur cette TV », « Arrêté » et « Actif »
 
 ## REMOVED Requirements
 

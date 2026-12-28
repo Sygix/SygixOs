@@ -46,7 +46,7 @@ L'état de Tsuyu SHALL être relu à chaque retour au premier plan et à l'ouver
 - « À mettre à jour » ;
 - « Arrêté » : l'API ne répond pas ;
 - « À autoriser » ;
-- « Actif », avec une pastille verte.
+- « Actif », avec la coche d'« État de ligne » (`launcher-shell`).
 
 #### Scenario: Tsuyu désactivé par la TV
 - **WHEN** le débogage a été désactivé ou la TV a redémarré sans que Tsuyu redémarre

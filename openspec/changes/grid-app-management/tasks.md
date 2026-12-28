@@ -93,5 +93,5 @@ Chaque PR écrit ses textes dans les cinq langues, met à jour le README de ce q
 
 ## Workflow follow-up
 
-- Archiver `remote-button-mapping` avant ce change : les deux modifient « Page de réglages ».
+- Archiver `remote-button-mapping` avant ce change : les deux modifient « Page de réglages », « États de Tsuyu » et « Couverture du parcours avec Tsuyu ».
 - Après la validation sur la TV (8.5), archiver ce change (`openspec archive grid-app-management`), remplacer « applications cachées de la grille » par « applications de la grille » dans le Purpose de `settings`, et retirer les points 25 et 26 du backlog.

@@ -119,4 +119,4 @@ Le parcours avec Tsuyu et la réparation automatique (`tsuyu-access`, `launcher-
 
 #### Scenario: états de Tsuyu dans le panneau
 - **WHEN** le test affiche « launcher-panel » avec Tsuyu absent et une release connue, puis absent sans release, puis installé arrêté, non autorisé, en version d'API 12, actif, puis, le port injoignable, absent, arrêté et actif
-- **THEN** « launcher-panel-tsuyu-state » affiche « À installer », la ligne n'existe pas, puis « Arrêté », « À autoriser », « À mettre à jour », « Actif » avec « launcher-panel-tsuyu-dot », puis « Indisponible sur cette TV », « Arrêté » et « Actif »
+- **THEN** « launcher-panel-tsuyu-state » affiche « À installer », la ligne n'existe pas, puis « Arrêté », « À autoriser », « À mettre à jour », « Actif » avec « launcher-panel-tsuyu-icon-done », puis « Indisponible sur cette TV », « Arrêté » et « Actif »

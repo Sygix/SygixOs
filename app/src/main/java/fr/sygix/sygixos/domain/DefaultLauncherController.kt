@@ -119,7 +119,7 @@ class DefaultLauncherController(
                 mutableState.update { it.copy(modifications = memory.modifications, lastRepair = memory.lastRepair) }
                 if (snapshot != null) attempt { followService(memory, snapshot) }
             } catch (_: Exception) {
-                mutableState.update { it.copy(error = true) }
+                mutableState.update { if (it.screen == SetupScreen.PANEL || it.screen == SetupScreen.CHOICE) it else it.copy(error = true) }
             }
         }
     }
@@ -424,10 +424,10 @@ class DefaultLauncherController(
         if (access.previouslyAuthorized()) authorizeRestore() else show(SetupScreen.AUTHORIZE)
     }
 
-    private fun authorizeRestore() = runSequence { if (connect()) show(SetupScreen.RESTORE) }
+    private fun authorizeRestore() = runSequence(clearErrors = true) { if (connect()) show(SetupScreen.RESTORE) }
     fun authorize() = when {
         state.value.restoring -> authorizeRestore()
-        state.value.replacing -> runSequence { if (connect()) show(SetupScreen.DISABLE) }
+        state.value.replacing -> runSequence(clearErrors = true) { if (connect()) show(SetupScreen.DISABLE) }
         else -> configure()
     }
 

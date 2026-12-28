@@ -53,6 +53,7 @@ class DefaultLauncherTsuyuTest {
         var snapshot = HomeScreenSnapshot(provisioned = true, ownHomeEnabled = true, resolvedHome = "com.google.android.apps.tv.launcherx/.home.HomeActivity",
             stock = StockHomePackages.associateWith { StockHomeState.ACTIVE })
         var memory = DefaultLauncherMemory()
+        var memoryFailure = false
         var vendorModified = true
         var failDisable: String? = null
         var serviceFailure = false
@@ -78,7 +79,7 @@ class DefaultLauncherTsuyuTest {
         override suspend fun execute(command: String) = Result.success("")
         override fun close() { if (state.value == AdbAccessState.READY) state.value = AdbAccessState.LOST }
         override suspend fun read(): Result<HomeScreenSnapshot> = Result.success(reads.removeFirstOrNull() ?: snapshot)
-        override suspend fun loadMemory() = memory
+        override suspend fun loadMemory() = if (memoryFailure) throw IOException() else memory
         override suspend fun rememberPrevious(component: String) = Unit
         override suspend fun record(step: SetupStep) { recordFailure?.let { throw it }; memory = memory.copy(modifications = memory.modifications + step) }
         override suspend fun markRepairAttempt(step: SetupStep, attempt: RepairAttempt) { memory = memory.copy(repairAttempts = memory.repairAttempts + (step to attempt)) }
@@ -877,6 +878,40 @@ class DefaultLauncherTsuyuTest {
             f.controller.automaticWithTsuyu(); runCurrent()
             assertFalse(s().error)
             f.connection!!.complete(AdbAccessState.LOST); runCurrent()
+        }
+    }
+
+    @Test fun aConfirmationLeftAfterAnEarlierRefusalReportsNothing() = runTest {
+        val confirmations = listOf<Pair<(DefaultLauncherController) -> Unit, SetupScreen>>(
+            DefaultLauncherController::requestRestore to SetupScreen.RESTORE,
+            DefaultLauncherController::requestReplace to SetupScreen.DISABLE,
+        )
+        for ((ask, confirmation) in confirmations) {
+            val f = Fixture(backgroundScope).apply { debug = true; connection = CompletableDeferred(AdbAccessState.REFUSED) }
+            val s = { f.controller.state.value }
+            runCurrent()
+            f.controller.openPanel(); runCurrent()
+            ask(f.controller)
+            f.controller.authorize(); runCurrent()
+            assertEquals(SetupScreen.AUTHORIZE, s().screen)
+            assertTrue(s().error)
+            f.connection = CompletableDeferred(AdbAccessState.READY)
+            f.controller.authorize(); runCurrent()
+            assertEquals(confirmation, s().screen)
+            assertTrue(f.controller.back())
+            assertEquals(SetupScreen.PANEL, s().screen)
+            assertFalse(s().error)
+        }
+    }
+
+    @Test fun unreadPreferencesAreNotAnInterruptedConfiguration() = runTest {
+        val f = Fixture(backgroundScope)
+        runCurrent()
+        f.memoryFailure = true
+        for (open in listOf(f.controller::openChoice, f.controller::openPanel)) {
+            open(); runCurrent()
+            f.controller.onResume(); runCurrent()
+            assertFalse(f.controller.state.value.error)
         }
     }
 

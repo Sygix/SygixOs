@@ -30,7 +30,7 @@ Le propriétaire ne veut plus de point coloré devant l'état d'une ligne, mais 
 
 `up-next` et `watch-tracking` ne changent pas : ils parlent de « Réafficher » sans dire où.
 
-Dépendances : `remote-button-mapping`, archivé avant. Les deux modifient « Page de réglages » : le delta de ce change part du texte de l'autre. Sa liste « Ouvrir une application » contient déjà toutes les apps de la grille, donc les apps ajoutées, et une action choisie pour la touche de recherche passe avant la dictée. Aucune dépendance envers les groupes restants de `code-refactor` ; `design.md` dit comment les deux se partagent l'événement par paquet.
+Dépendances : `remote-button-mapping`, archivé avant. Les deux modifient « Page de réglages », « États de Tsuyu » et « Couverture du parcours avec Tsuyu » : les deltas de ce change partent du texte de l'autre. Sa liste « Ouvrir une application » contient déjà toutes les apps de la grille, donc les apps ajoutées, et une action choisie pour la touche de recherche passe avant la dictée. Aucune dépendance envers les groupes restants de `code-refactor` ; `design.md` dit comment les deux se partagent l'événement par paquet.
 
 ## Non-goals
 - Désinstaller sans la confirmation d'Android, ou plusieurs apps à la fois.

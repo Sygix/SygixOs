@@ -38,7 +38,7 @@ Un fichier vérifié SHALL être installé par une session d'installation du sys
 
 ### Requirement: États de Tsuyu
 L'état de Tsuyu SHALL être relu à chaque retour au premier plan et à l'ouverture du parcours ou du panneau, sans valeur conservée d'avant la sortie. Les états sont, dans cet ordre de priorité :
-- « Indisponible sur cette TV » : pas de port ADB réseau (`launcher-shell`) ;
+- « Indisponible sur cette TV » : Tsuyu absent ou à mettre à jour, et pas de port ADB réseau (`launcher-shell`) ;
 - « À installer » : Tsuyu absent ;
 - « À mettre à jour » ;
 - « Arrêté » : l'API ne répond pas ;
@@ -48,6 +48,14 @@ L'état de Tsuyu SHALL être relu à chaque retour au premier plan et à l'ouver
 #### Scenario: Tsuyu désactivé par la TV
 - **WHEN** le débogage a été désactivé ou la TV a redémarré sans que Tsuyu redémarre
 - **THEN** au retour au premier plan, la ligne « Tsuyu » est « Arrêté », la configuration automatique utilise l'ADB intégré si elle est relancée, et aucune erreur n'est affichée hors du panneau
+
+#### Scenario: Tsuyu arrêté pendant une opération
+- **WHEN** Tsuyu s'arrête pendant que SygixOs s'y connecte, que le port ADB réseau soit joignable ou non
+- **THEN** l'opération échoue, puis la ligne « Tsuyu » est « Arrêté » et « Télécommande » propose « Démarrer Tsuyu », jamais « Indisponible sur cette TV » ; cette ligne guide l'utilisateur vers l'application Tsuyu, que SygixOs ne lance pas de lui-même
+
+#### Scenario: Tsuyu actif qui ne répond pas
+- **WHEN** Tsuyu est « Actif » mais que la connexion n'aboutit pas dans le délai, pendant une configuration
+- **THEN** rien n'est modifié ; la première page ou le panneau d'où elle est partie affiche « Configuration interrompue », jusqu'à l'essai suivant ou la réouverture
 
 #### Scenario: autorisation retirée dans Tsuyu
 - **WHEN** l'utilisateur retire l'accès de SygixOs dans Tsuyu
