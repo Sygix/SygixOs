@@ -17,7 +17,11 @@ import fr.sygix.sygixos.R
 import fr.sygix.sygixos.chooseLanguage
 import fr.sygix.sygixos.coldStart
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -102,6 +106,19 @@ class OtherKeyAppsTest {
         } finally {
             Locale.setDefault(inFrench)
         }
+    }
+
+    @Test
+    fun `a cancelled follower stops listening at once, without waiting for the thread that reads`() {
+        fun receivers() = shadowOf(RuntimeEnvironment.getApplication()).registeredReceivers.count { it.intentFilter.hasAction(Intent.ACTION_LOCALE_CHANGED) }
+        val before = receivers()
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val reading = StandardTestDispatcher()
+        OtherKeyApps(context, reading).apps.launchIn(scope)
+        reading.scheduler.runCurrent()
+        assertEquals(before + 1, receivers())
+        scope.cancel()
+        assertEquals(before, receivers())
     }
 
     @Test

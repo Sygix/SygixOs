@@ -231,7 +231,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     private val privilegedAccess by lazy { SwitchingAccess(tsuyuLink, TsuyuAccess(shizukuApi, tsuyuBindings), AdbAccessGateway.create(app)) }
     val knownKeys by lazy { KnownKeys.forBrand(Build.BRAND, Build.MANUFACTURER) }
     val remoteButtonStore by lazy { RemoteButtonStore.open(app) }
-    val otherKeyApps by lazy { OtherKeyApps(app).apps.stateIn(scope, SharingStarted.Eagerly, null) }
+    val otherKeyApps by lazy { OtherKeyApps(app).apps.stateIn(keyThread.scope, SharingStarted.Eagerly, null) }
     val remoteButtons by lazy {
         RemoteButtons(
             firmware = FirmwareKeyTable(app.resources)::read,

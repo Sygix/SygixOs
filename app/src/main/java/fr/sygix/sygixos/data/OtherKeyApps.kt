@@ -21,9 +21,9 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.withContext
 
 data class KeyApp(val packageName: String, val label: String)
 
@@ -38,8 +38,10 @@ class OtherKeyApps(private val context: Context, dispatcher: CoroutineDispatcher
     }
 
     val apps: Flow<List<KeyApp>> = merge(services, context.broadcasts(Intent.ACTION_LOCALE_CHANGED)).conflate().runningFold<Unit, List<KeyApp>?>(null) { known, _ ->
-        runCatching(::read).onFailure { Log.w("OtherKeyApps", "unreadable accessibility services", it) }.getOrDefault(known.orEmpty())
-    }.filterNotNull().distinctUntilChanged().flowOn(dispatcher)
+        withContext(dispatcher) {
+            runCatching(::read).onFailure { Log.w("OtherKeyApps", "unreadable accessibility services", it) }.getOrDefault(known.orEmpty())
+        }
+    }.filterNotNull().distinctUntilChanged()
 
     private fun read(): List<KeyApp> {
         val packages = context.localizedPackages()

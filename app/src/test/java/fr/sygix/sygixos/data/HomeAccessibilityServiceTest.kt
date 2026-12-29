@@ -245,17 +245,18 @@ class HomeAccessibilityServiceTest {
 
     @Test
     fun `closing the graph waits for a slow thread of the keys and leaves no receiver`() {
-        fun actions() = shadowOf(app).registeredReceivers.flatMap { it.intentFilter.actionsIterator().asSequence() }
-        val screenEvents = listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF)
+        val followed = listOf(Intent.ACTION_LOCALE_CHANGED, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON)
+        fun received() = shadowOf(app).registeredReceivers.flatMap { it.intentFilter.actionsIterator().asSequence() }.filter { it in followed }.sorted()
+        val before = received()
         connect()
-        assertTrue(actions().containsAll(screenEvents))
+        assertEquals((before + followed).sorted(), received())
         val closed = AtomicBoolean()
         val closing = Thread.currentThread()
         app.graph.keyThread.run { closing.holdUntilItWaits(closed) }
         app.graph.close()
-        val left = actions()
+        val left = received()
         closed.set(true)
-        assertEquals(emptyList<String>(), left.filter { it in screenEvents })
+        assertEquals(before, left)
         assertFalse(app.graph.keyThread.looper.thread.isAlive)
     }
 
