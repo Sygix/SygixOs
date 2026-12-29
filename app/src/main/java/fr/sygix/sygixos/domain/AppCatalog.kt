@@ -25,7 +25,7 @@ object AppCatalog {
     fun grid(apps: List<TvApp>, order: List<String> = emptyList()): List<TvApp> {
         val byPackage = apps.associateBy { it.packageName }
         val ordered = order.mapNotNull(byPackage::get)
-        val rest = apps.filter { it.packageName !in order }.sortedBy { it.label.lowercase() }
+        val rest = apps.filter { it.packageName !in order }.sortedWith(compareBy(alphabetical()) { it.label })
         return ordered + rest
     }
 

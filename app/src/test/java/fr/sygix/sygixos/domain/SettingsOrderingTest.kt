@@ -55,6 +55,15 @@ class SettingsOrderingTest {
     }
 
     @Test
+    fun `accents do not influence the order of the names`() {
+        val list = apps("Voyage", "Écran", "Zoo", "Arte")
+        val ordered = listOf("Arte", "Écran", "Voyage", "Zoo")
+        assertEquals(ordered, SettingsOrdering.sources(list, emptyMap()).labels())
+        assertEquals(ordered, SettingsOrdering.sources(list, list.associate { it.packageName to 2 }).labels())
+        assertEquals(ordered, SettingsOrdering.hidden(list, emptyMap()).labels())
+    }
+
+    @Test
     fun `hidden apps all dated follow their dates only`() {
         val list = apps("Alpha", "Bravo", "Charlie")
         val dates = mapOf("pkg.alpha" to 1L, "pkg.bravo" to 3L, "pkg.charlie" to 2L)

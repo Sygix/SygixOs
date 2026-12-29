@@ -11,6 +11,7 @@ import android.content.pm.ApplicationInfo
 import android.util.Log
 import android.view.accessibility.AccessibilityManager
 import fr.sygix.sygixos.domain.KeyService
+import fr.sygix.sygixos.domain.alphabetical
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -48,5 +49,5 @@ class OtherKeyApps(private val context: Context, dispatcher: CoroutineDispatcher
             }
             .map { (_, app) -> KeyApp(app.packageName, app.loadLabel(context.packageManager).toString()) }
             .distinctBy(KeyApp::packageName)
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, KeyApp::label))
+            .sortedWith(compareBy(alphabetical(), KeyApp::label))
 }

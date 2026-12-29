@@ -42,10 +42,9 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 
 **Constat** :
 - à partir de 7 appuis courts par seconde sur Volume, le volume avance par sauts d'environ une seconde. Le volume final est juste, et une autre app de touches fait pareil ;
-- dans la grille, les apps jamais déplacées sont triées sans tenir compte des accents : « Écran » passe après « Voyage » ;
 - sur une ligne d'app focusée, le fond de l'icône disparaît sur le blanc, alors que la maquette garde un fond sombre.
 
-**Piste** : décider du volume après le retour de la TV ; trier les noms selon la langue affichée, en sachant que des tuiles changeront de place chez ceux qui n'ont rien déplacé ; donner à l'icône d'une ligne focusée le fond des tuiles.
+**Piste** : décider du volume après le retour de la TV ; donner à l'icône d'une ligne focusée le fond des tuiles.
 
 ## 28. Kotlin 2.5, Compose 1.13 et Haze 2.3
 

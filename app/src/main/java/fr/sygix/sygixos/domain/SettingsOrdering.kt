@@ -9,7 +9,7 @@ import fr.sygix.sygixos.model.TvApp
 
 object SettingsOrdering {
 
-    private val byLabel = compareBy<TvApp> { it.label.lowercase() }
+    private val byLabel get() = compareBy<TvApp, String>(alphabetical()) { it.label }
 
     fun sources(apps: List<TvApp>, counts: Map<String, Int>): List<TvApp> {
         val (publishing, silent) = apps.partition { (counts[it.packageName] ?: 0) > 0 }

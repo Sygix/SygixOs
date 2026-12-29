@@ -72,7 +72,7 @@ Les réglages SHALL conserver deux volets plein écran, leur fond et leurs pilul
 
 #### Scenario: égalité de compteur
 - **WHEN** deux apps publient le même nombre de programmes, supérieur à 0
-- **THEN** elles sont départagées par ordre alphabétique de leur nom (insensible à la casse), à leur place dans la partie des apps à compteur non nul
+- **THEN** elles sont départagées par ordre alphabétique de leur nom dans la langue affichée (sans tenir compte des accents ni des majuscules), à leur place dans la partie des apps à compteur non nul
 
 #### Scenario: compteurs mis à jour dans la catégorie
 - **WHEN** un compteur change (programme `PreviewPrograms` ou `WatchNextPrograms` publié ou retiré dans le TV Provider) alors que la catégorie « Apps sources » est active
@@ -216,7 +216,7 @@ La catégorie SHALL montrer, dans l'ordre : la recherche (« Recherche d'une app
 
 #### Scenario: tri des apps cachées
 - **WHEN** des apps ont une date de masquage et d'autres non
-- **THEN** les datées viennent en premier, de la plus récente à la plus ancienne, puis les autres par ordre alphabétique sans casse
+- **THEN** les datées viennent en premier, de la plus récente à la plus ancienne, puis les autres par ordre alphabétique de la langue affichée, sans tenir compte des accents ni des majuscules
 
 #### Scenario: tout réafficher
 - **WHEN** « Tout réafficher », première ligne du groupe « Cachées » s'il compte au moins deux apps à l'entrée, est validé

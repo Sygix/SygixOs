@@ -141,7 +141,11 @@ Le D-pad SHALL conserver héro, dock et grille comme trois paliers, avec une seu
 **Détails.** — Le home reste une page continue, héro/dock puis grille, sans fondu ni saut dans la traversée, avec durée/courbe de Focus tvOS. Première entrée : titre de la première section en haut et première ligne dessous. Retour : position et élément laissés, pas une descente d'un écran imposée. La disparition d'un élément suit Repli du focus des cartes. Les contrôles du suivi n'annulent ni ces positions ni l'isolation des zones inactives.
 
 ### Requirement: Persistance de la grille
-L'ordre des apps, les épinglages et les apps ajoutées par l'utilisateur SHALL être persistés localement (DataStore) et restaurés au démarrage ; les apps TV nouvellement installées s'ajoutent à la fin par ordre alphabétique.
+L'ordre des apps, les épinglages et les apps ajoutées par l'utilisateur SHALL être persistés localement (DataStore) et restaurés au démarrage. Les apps sans place enregistrée, dont les apps TV nouvellement installées, SHALL venir à la suite par ordre alphabétique de la langue affichée, sans tenir compte des accents ni des majuscules.
+
+#### Scenario: apps jamais déplacées
+- **WHEN** « Voyage », « Écran » et « arte » sont dans la grille et que l'utilisateur n'a rien déplacé, puis qu'il déplace une app
+- **THEN** l'ordre est « arte », « Écran », « Voyage » ; après le déplacement, chaque app garde la place choisie
 
 #### Scenario: réorganisation
 - **WHEN** l'utilisateur choisit « Déplacer » sur une tuile de la grille puis presse les flèches (gauche/droite : une case, haut/bas : une rangée, par insertion), OK pour valider

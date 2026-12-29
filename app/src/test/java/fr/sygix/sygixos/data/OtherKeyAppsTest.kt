@@ -62,11 +62,11 @@ class OtherKeyAppsTest {
         val watching = launch { OtherKeyApps(context, StandardTestDispatcher(testScheduler)).apps.toList(published) }
         runCurrent()
 
-        manager.setEnabledAccessibilityServiceList(ignored + service("com.example.zapper", "Zapper") + service("com.example.buttons", "buttons"))
+        manager.setEnabledAccessibilityServiceList(ignored + service("com.example.zapper", "Zapper") + service("com.example.screens", "Écrans") + service("com.example.buttons", "buttons"))
         runCurrent()
         manager.setEnabledAccessibilityServiceList(ignored)
         runCurrent()
-        val apps = listOf(KeyApp("com.example.buttons", "buttons"), KeyApp("com.example.zapper", "Zapper"))
+        val apps = listOf(KeyApp("com.example.buttons", "buttons"), KeyApp("com.example.screens", "Écrans"), KeyApp("com.example.zapper", "Zapper"))
         assertEquals(listOf(emptyList(), apps, emptyList()), published)
 
         watching.cancelAndJoin()

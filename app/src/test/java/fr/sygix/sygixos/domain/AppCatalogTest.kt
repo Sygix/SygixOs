@@ -24,6 +24,14 @@ class AppCatalogTest {
     }
 
     @Test
+    fun `apps never moved are ordered like the displayed language, after the ones that were moved`() {
+        val named = listOf("Voyage", "Écran", "Zoo", "arte").map { TvApp("com.${it.lowercase()}", it) }
+        assertEquals(listOf("arte", "Écran", "Voyage", "Zoo"), AppCatalog.grid(named).map { it.label })
+        assertEquals(listOf("Zoo", "arte", "Écran", "Voyage"), AppCatalog.grid(named, listOf("com.zoo")).map { it.label })
+        assertEquals(listOf("Zoo", "Voyage", "Écran", "arte"), AppCatalog.grid(named, listOf("com.zoo", "com.voyage", "com.écran", "com.arte")).map { it.label })
+    }
+
+    @Test
     fun `dock keeps pin order`() {
         val dock = AppCatalog.dock(apps, listOf("com.zeta", "com.netflix"))
         assertEquals(listOf("com.zeta", "com.netflix"), dock.map { it.packageName })
