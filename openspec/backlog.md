@@ -43,3 +43,9 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 **Constat** : CodeQL refuse encore Kotlin 2.5 (versions sous 2.4.30 seulement). Compose 1.13 démarre les tests en mode tactile, ce qui fait échouer 20 tests de focus sans un réglage commun.
 
 **Piste** : une PR à part quand CodeQL accepte Kotlin 2.5, avec un contrôle du verre givré et du défilement sur une TV. Remplacer alors les `runCatching` au résultat ignoré par la forme que demande Kotlin.
+
+## 30. Icônes traduites des apps dans le héro et À suivre
+
+**Constat** : quelques apps ont une icône par langue. Dans le héro et À suivre, cette icône reste celle de la langue de la TV après un redémarrage, même si une autre langue est choisie dans SygixOs. Les noms et les bannières suivent déjà la langue choisie.
+
+**Piste** : lire l'icône avec `LocalizedPackages`, comme les bannières, au lieu de `pm.getApplicationIcon` (`AppIconCache` pour le héro, `TvProviderUpNextSource` pour À suivre), et garder en mémoire une icône par langue.
