@@ -38,11 +38,11 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 
 **Piste** : une entrée « Ajouter une application » ouvre la liste des apps installées absentes de la grille, à partir de leur icône ordinaire (`LAUNCHER`, déjà visible par `<queries>`). Une app ajoutée se comporte comme les autres (dock, déplacer, cacher, désinstaller), s'ouvre par son activité ordinaire, et peut être retirée de la grille sans être désinstallée. Son choix est gardé après une mise à jour de l'app. À trancher : emplacement de l'entrée (fin de la grille ou réglages) et visuel de la tuile, ces apps n'ayant pas de bannière. Passer par la maquette avant le code.
 
-## 28. Kotlin 2.5, Compose 1.13 et Haze 2.3
+## 28. Kotlin 2.5
 
-**Constat** : CodeQL refuse encore Kotlin 2.5 (versions sous 2.4.30 seulement). Compose 1.13 démarre les tests en mode tactile, ce qui fait échouer 20 tests de focus sans un réglage commun.
+**Constat** : Kotlin reste en 2.4 parce que CodeQL refuse encore la 2.5 : sa dernière version publiée n'accepte que les versions sous 2.4.30. La prise en charge est fusionnée dans CodeQL, mais pas encore publiée (dernière vérification : 29 décembre 2026).
 
-**Piste** : une PR à part quand CodeQL accepte Kotlin 2.5, avec un contrôle du verre givré et du défilement sur une TV. Remplacer alors les `runCatching` au résultat ignoré par la forme que demande Kotlin.
+**Piste** : une PR à part quand une version publiée de CodeQL accepte Kotlin 2.5. Remplacer alors les `runCatching` au résultat ignoré par la forme que demande Kotlin.
 
 ## 30. Icônes traduites des apps dans le héro et À suivre
 
