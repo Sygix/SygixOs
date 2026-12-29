@@ -190,7 +190,7 @@ class DefaultLauncherController(
         val current = state.value
         val debug = runCatching(access::debugEnabled).getOrDefault(false)
         val plan = buildList {
-            if (!debug) add(SetupPhase.DEBUG)
+            if (!debug && (route == SetupRoute.ADB || !current.tsuyuRunning)) add(SetupPhase.DEBUG)
             if (route == SetupRoute.TSUYU) {
                 if (!current.tsuyu.installed || current.tsuyuState == TsuyuState.OUTDATED) add(SetupPhase.INSTALL)
                 if (!current.tsuyu.binder || current.tsuyuState == TsuyuState.OUTDATED) add(SetupPhase.START)
@@ -215,8 +215,8 @@ class DefaultLauncherController(
         val probe = probeTsuyu() ?: current.tsuyu
         mutableState.update { it.copy(tsuyu = probe) }
         if (state.value.tsuyuState == TsuyuState.ACTIVE) { tsuyuReady(); return }
-        if (!debug) { show(SetupScreen.DEBUG); return }
         if (state.value.tsuyuState == TsuyuState.UNAUTHORIZED) { show(SetupScreen.TSUYU_AUTHORIZE); return }
+        if (!debug) { show(SetupScreen.DEBUG); return }
         val asked = state.value.screen
         portJob = scope.launch {
             val reachable = attempt { tsuyu.portReachable() }.getOrDefault(false)
@@ -241,9 +241,10 @@ class DefaultLauncherController(
     fun withoutTsuyu() {
         if (state.value.busy) return
         tsuyuJob?.cancel()
+        val debug = runCatching(access::debugEnabled).getOrDefault(false)
         mutableState.update { current ->
             current.copy(route = SetupRoute.ADB, tsuyuInstall = null, tsuyuError = null,
-                plan = current.plan.filter { it == SetupPhase.DEBUG } + listOfNotNull(SetupPhase.AUTHORIZE.takeIf { !access.previouslyAuthorized() }) + SetupPhase.SETTINGS)
+                plan = listOfNotNull(SetupPhase.DEBUG.takeIf { !debug || it in current.plan }, SetupPhase.AUTHORIZE.takeIf { !access.previouslyAuthorized() }, SetupPhase.SETTINGS))
         }
         next()
     }

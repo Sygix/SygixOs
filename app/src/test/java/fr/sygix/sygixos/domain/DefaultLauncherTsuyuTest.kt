@@ -344,6 +344,30 @@ class DefaultLauncherTsuyuTest {
         assertEquals(SetupRoute.ADB, f.controller.state.value.route)
     }
 
+    @Test fun aRunningTsuyuIsAuthorizedWithoutTheDebugGuide() = runTest {
+        val f = Fixture(backgroundScope).apply { probe = active.copy(authorized = false) }
+        val s = { f.controller.state.value }
+        runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        assertEquals(SetupScreen.TSUYU_AUTHORIZE, s().screen)
+        assertEquals(1 to 2, s().counter)
+        f.controller.authorizeTsuyu(); runCurrent()
+        assertEquals(SetupScreen.PROGRESS, s().screen)
+        assertEquals(2 to 2, s().counter)
+        assertFalse("port" in f.calls)
+    }
+
+    @Test fun goingOnWithoutARunningTsuyuStartsWithTheDebugGuide() = runTest {
+        val f = Fixture(backgroundScope).apply { probe = active.copy(authorized = false); permission = TsuyuPermission.NO_MORE_REQUESTS }
+        runCurrent()
+        f.controller.automaticWithTsuyu(); runCurrent()
+        f.controller.authorizeTsuyu(); runCurrent()
+        assertEquals(SetupScreen.TSUYU_AUTHORIZE, f.controller.state.value.screen)
+        f.controller.withoutTsuyu(); runCurrent()
+        assertEquals(SetupScreen.DEBUG, f.controller.state.value.screen)
+        assertEquals(1 to 3, f.controller.state.value.counter)
+    }
+
     @Test fun installFailureKeepsTheScreenWithItsCause() = runTest {
         val f = Fixture(backgroundScope).apply { debug = true; installResult = Result.failure(TsuyuInstallException(TsuyuInstallError.INVALID)) }
         runCurrent()
