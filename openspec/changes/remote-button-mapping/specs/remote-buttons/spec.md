@@ -207,11 +207,15 @@ Tant que le service filtre les touches, SygixOs SHALL répondre à Android pour 
 - **THEN** chaque relâchement a la même réponse que son appui, et chaque appui retiré au système lance une seule action
 
 ### Requirement: Volume maintenu et manettes préservés
-Volume + et −, pressés ou maintenus, SHALL se comporter avec le remappage comme sans SygixOs, dans toutes les applications. SygixOs SHALL ne filtrer les touches que si une touche est à traiter, que l'aide des touches (`tsuyu-access`) est connectée et qu'aucune manette ne l'est. Il ne SHALL jamais arrêter le filtrage si SygixOs n'est pas l'écran d'accueil effectif (« État de l'écran d'accueil » de `launcher-shell`), ni pendant l'ajout d'une touche.
+Volume + et −, pressés ou maintenus, SHALL se comporter avec le remappage comme sans SygixOs, dans toutes les applications ; seule exception, les appuis très rapprochés. SygixOs SHALL ne filtrer les touches que si une touche est à traiter, que l'aide des touches (`tsuyu-access`) est connectée et qu'aucune manette ne l'est. Il ne SHALL jamais arrêter le filtrage si SygixOs n'est pas l'écran d'accueil effectif (« État de l'écran d'accueil » de `launcher-shell`), ni pendant l'ajout d'une touche.
 
 #### Scenario: rien à traiter
 - **WHEN** aucune touche n'est réglée, remappée par défaut ni « Sans effet », et que SygixOs est l'écran d'accueil effectif
 - **THEN** le service ne filtre aucune touche et Volume maintenu défile comme sans SygixOs
+
+#### Scenario: appuis très rapprochés
+- **WHEN** le service filtre les touches et que des appuis courts sur Volume sont séparés de moins de 150 ms
+- **THEN** Android retient ces appuis et le volume peut avancer par sauts ; il finit à la même valeur que sans SygixOs
 
 #### Scenario: touches sans effet seulement
 - **WHEN** les seules touches à signaler sont « Sans effet »

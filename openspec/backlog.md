@@ -38,13 +38,6 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 
 **Piste** : une entrée « Ajouter une application » ouvre la liste des apps installées absentes de la grille, à partir de leur icône ordinaire (`LAUNCHER`, déjà visible par `<queries>`). Une app ajoutée se comporte comme les autres (dock, déplacer, cacher, désinstaller), s'ouvre par son activité ordinaire, et peut être retirée de la grille sans être désinstallée. Son choix est gardé après une mise à jour de l'app. À trancher : emplacement de l'entrée (fin de la grille ou réglages) et visuel de la tuile, ces apps n'ayant pas de bannière. Passer par la maquette avant le code.
 
-## 27. Petits défauts vus sur l'émulateur avant la v0.7.0
-
-**Constat** :
-- à partir de 7 appuis courts par seconde sur Volume, le volume avance par sauts d'environ une seconde. Le volume final est juste, et une autre app de touches fait pareil.
-
-**Piste** : décider du volume après le retour de la TV.
-
 ## 28. Kotlin 2.5, Compose 1.13 et Haze 2.3
 
 **Constat** : CodeQL refuse encore Kotlin 2.5 (versions sous 2.4.30 seulement). Compose 1.13 démarre les tests en mode tactile, ce qui fait échouer 20 tests de focus sans un réglage commun.

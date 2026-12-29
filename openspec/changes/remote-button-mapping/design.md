@@ -229,7 +229,7 @@ Une version candidate est publiée dès que tout passe sur l'émulateur. Ses not
 
 - [L'aide des touches dépend d'un appel interne d'Android] → absent ou refusé, elle se déclare indisponible, rien n'est filtré et « Télécommande » le dit.
 - [Une version d'Android ne livre plus ses rappels par `getMainExecutor()`] → les touches marchent encore, avec un retard possible quand l'interface est occupée ; à vérifier à chaque nouvelle version d'Android.
-- [Une télécommande envoie des appuis rapides au lieu d'un maintien] → le filtre seul retarde alors le volume ; l'aide doit le couvrir, à confirmer avec la version candidate.
+- [Appuis très rapprochés sur Volume, à partir d'environ 7 par seconde] → limite d'Android, acceptée : quand un service filtre les touches, Android retient chaque appui de volume 150 ms pour guetter la combinaison Marche + Volume, et un nouvel appui relance l'attente. Le volume avance alors par sauts et sa valeur finale est juste. SygixOs ne peut pas annuler les appuis retenus : en appliquer un plus tôt le compterait deux fois.
 - [L'aide garde un processus ouvert] → mémoire et repos mesurés avant la version candidate ; arrêtée quand aucune touche n'a d'action.
 - [Le remappage dépend de Tsuyu] → choix assumé pour ne jamais gêner le volume ; dit dans « Télécommande » et dans le README.
 - [Un modèle dont les codes ne sont pas connus] → la touche reste réglable à la main, et ses codes sont affichés pour être signalés.
