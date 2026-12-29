@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 
 const val SygixHomeComponent = "fr.sygix.sygixos/.ui.MainActivity"
 const val SygixHomeService = "fr.sygix.sygixos/.data.HomeAccessibilityService"
-val StockHomePackages = listOf("com.google.android.tungsten.setupwraith", "com.google.android.apps.tv.launcherx")
+const val GoogleTvHomePackage = "com.google.android.apps.tv.launcherx"
+val StockHomePackages = listOf("com.google.android.tungsten.setupwraith", GoogleTvHomePackage)
+val HomeScreenSnapshot.googleTvHome: String? get() = enabledHomes.firstOrNull { it.substringBefore('/') == GoogleTvHomePackage }
 
 interface AdbAccess {
     val state: StateFlow<AdbAccessState>

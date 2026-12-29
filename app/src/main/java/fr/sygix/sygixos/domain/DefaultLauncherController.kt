@@ -439,8 +439,8 @@ class DefaultLauncherController(
             if (reader.read().getOrThrow().stock[packageName] == StockHomeState.DISABLED_USER && operations.restore(packageName).isFailure) success = false
         }
         val snapshot = reader.read().getOrThrow()
-        val previous = store.loadMemory().previousHome
-        if (success && previous != null && previous in snapshot.enabledHomes) success = operations.setHome(previous).isSuccess
+        val home = store.loadMemory().previousHome?.takeIf { it in snapshot.enabledHomes } ?: snapshot.googleTvHome.takeIf { snapshot.roleHolder == "fr.sygix.sygixos" }
+        if (success && home != null) success = operations.setHome(home).isSuccess
         val restored = success && refreshSnapshot().getOrNull()?.canRestore == false
         if (restored) attempt { removeServiceForStockHome() }
         show(if (restored) SetupScreen.PANEL else SetupScreen.FAILED)

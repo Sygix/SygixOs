@@ -220,6 +220,17 @@ class PrivilegedShellTest {
         assertTrue(shell(component).setHome(component).isSuccess)
     }
 
+    @Test fun theGoogleTvHomeNeedsNoRecordButMustBeEnabled() = runTest {
+        val googleTv = "com.google.android.apps.tv.launcherx"
+        val component = "$googleTv/.home.HomeActivity"
+        assertTrue(shell().setHome(component).isFailure)
+        assertTrue(access.commands.isEmpty())
+        snapshot = snapshot.copy(enabledHomes = setOf("another.home/.Home", component))
+        access.response = { if (it.startsWith("cmd role")) Result.success(googleTv) else Result.success("Success") }
+        assertTrue(shell("removed.home/.Home").setHome(component).isSuccess)
+        assertTrue("cmd package set-home-activity --user 12 $component" in access.commands)
+    }
+
     @Test fun effectiveHomeRequiresResolutionAndHighestPriority() {
         val own = "fr.sygix.sygixos"
         assertFalse(isEffectiveHome(SygixHomeComponent, listOf(own to 0, "stock.home" to 2), own))

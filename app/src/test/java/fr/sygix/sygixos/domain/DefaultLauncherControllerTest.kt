@@ -380,4 +380,33 @@ class DefaultLauncherControllerTest {
         assertTrue(f.calls.none { it.startsWith("home:") })
         assertEquals(SetupScreen.PANEL, f.controller.state.value.screen)
     }
+
+    @Test fun theGoogleTvHomeReplacesAPreviousHomeThatIsGone() = runTest {
+        val googleTv = "com.google.android.apps.tv.launcherx/.home.HomeActivity"
+        for (previous in listOf("removed.home/.Home", null)) {
+            val f = Fixture(backgroundScope)
+            f.memory = DefaultLauncherMemory(previous)
+            f.snapshot = f.snapshot.copy(stock = StockHomePackages.associateWith { StockHomeState.DISABLED_USER }, roleHolder = "fr.sygix.sygixos", enabledHomes = setOf(SygixHomeComponent, "other.home/.Home", googleTv))
+            f.controller.restore(); runCurrent()
+            assertEquals(listOf("home:$googleTv"), f.calls.filter { it.startsWith("home:") })
+            assertEquals(SetupScreen.PANEL, f.controller.state.value.screen)
+        }
+    }
+
+    @Test fun aHomeTheUserChoseIsKeptByARestore() = runTest {
+        val googleTv = "com.google.android.apps.tv.launcherx/.home.HomeActivity"
+        val chosen = "other.home/.Home"
+        val disabled = StockHomePackages.associateWith { StockHomeState.DISABLED_USER }
+        val before = Fixture(backgroundScope)
+        before.memory = DefaultLauncherMemory(chosen)
+        before.snapshot = before.snapshot.copy(stock = disabled, roleHolder = "fr.sygix.sygixos", enabledHomes = setOf(SygixHomeComponent, chosen, googleTv))
+        before.controller.restore(); runCurrent()
+        assertEquals(listOf("home:$chosen"), before.calls.filter { it.startsWith("home:") })
+        val since = Fixture(backgroundScope)
+        since.memory = DefaultLauncherMemory("removed.home/.Home")
+        since.snapshot = since.snapshot.copy(stock = disabled, roleHolder = null, enabledHomes = setOf(SygixHomeComponent, chosen, googleTv))
+        since.controller.restore(); runCurrent()
+        assertTrue(since.calls.none { it.startsWith("home:") })
+        assertEquals(SetupScreen.PANEL, since.controller.state.value.screen)
+    }
 }

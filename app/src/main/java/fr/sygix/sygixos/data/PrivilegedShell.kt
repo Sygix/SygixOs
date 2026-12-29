@@ -13,6 +13,7 @@ import fr.sygix.sygixos.domain.SygixHomeComponent
 import fr.sygix.sygixos.domain.SygixHomeService
 import fr.sygix.sygixos.domain.VendorBootOutcome
 import fr.sygix.sygixos.domain.attempt
+import fr.sygix.sygixos.domain.googleTvHome
 import fr.sygix.sygixos.model.StockHomeState
 import kotlinx.coroutines.delay
 
@@ -62,8 +63,10 @@ class PrivilegedShell(
 
     override suspend fun setHome(component: String): Result<Unit> = attempt {
         require(validComponent(component))
-        val allowed = component == SygixHomeComponent || component in snapshot().enabledHomes
-        require(allowed && (component == SygixHomeComponent || component == recordedPreviousHome()))
+        if (component != SygixHomeComponent) {
+            val snapshot = snapshot()
+            require(component in snapshot.enabledHomes && (component == snapshot.googleTvHome || component == recordedPreviousHome()))
+        }
         command(PrivilegedCommands.setHome(user, component))
         val holder = command(PrivilegedCommands.homeHolders(user))
         check(holder.lines().any { it.trim() == component.substringBefore('/') })
