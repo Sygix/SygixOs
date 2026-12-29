@@ -29,6 +29,7 @@ class InstalledAppsSource(private val context: Context) : InstalledAppsReader {
 
     private fun query(category: String, packageName: String? = null, except: Set<String> = emptySet()): List<TvApp> {
         val pm = context.packageManager
+        val packages = context.localizedPackages()
         val skipped = except + context.packageName
         return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category).setPackage(packageName), 0)
             .distinctBy { it.activityInfo.packageName }
@@ -37,7 +38,7 @@ class InstalledAppsSource(private val context: Context) : InstalledAppsReader {
                 val activity = info.activityInfo
                 TvApp(
                     packageName = activity.packageName,
-                    label = info.loadLabel(pm).toString().ifEmpty { activity.packageName },
+                    label = packages.label(info).ifEmpty { activity.packageName },
                     activityName = activity.name,
                     system = activity.applicationInfo.flags and SYSTEM_FLAGS != 0,
                     forTv = category == Intent.CATEGORY_LEANBACK_LAUNCHER,

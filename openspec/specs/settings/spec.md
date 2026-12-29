@@ -497,6 +497,10 @@ OK sur une ligne SHALL appliquer ce choix à SygixOs seul, sans changer la langu
 - **WHEN** la TV redémarre ou SygixOs est mis à jour après le choix d'une langue
 - **THEN** SygixOs s'affiche dans la langue choisie, quelle que soit la langue de la TV
 
+#### Scenario: noms et bannières des applications
+- **WHEN** une langue est choisie dans SygixOs et que la TV en utilise une autre, y compris juste après un redémarrage de la TV
+- **THEN** les noms et les bannières des applications, sur l'accueil comme dans À suivre et le héro, s'affichent d'emblée dans la langue choisie quand l'application la propose, sinon selon les langues de la TV
+
 #### Scenario: autres applications
 - **WHEN** une langue est choisie dans SygixOs
 - **THEN** les menus Android et les autres applications gardent la langue de la TV

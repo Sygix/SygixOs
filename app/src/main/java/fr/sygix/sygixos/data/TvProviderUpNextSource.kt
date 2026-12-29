@@ -10,6 +10,7 @@ import android.database.Cursor
 import android.graphics.drawable.Drawable
 import android.os.CancellationSignal
 import android.media.tv.TvContract.WatchNextPrograms as W
+import android.os.LocaleList
 import fr.sygix.sygixos.domain.UpNextSource
 import fr.sygix.sygixos.model.UpNextContentType
 import fr.sygix.sygixos.model.UpNextItem
@@ -31,13 +32,14 @@ class TvProviderUpNextSource(
     private val queries: ProviderQueries = ProviderQueries.Shared,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : UpNextSource {
-    private val apps = ConcurrentHashMap<String, SourceApp>()
+    private val apps = ConcurrentHashMap<Pair<String, LocaleList>, SourceApp>()
 
     private data class SourceApp(val label: String, val icon: Drawable?)
 
     override suspend fun load(): Result<List<UpNextItem>> = queries.run(timeoutMillis) { signal ->
         val cursor = query(signal) ?: error("Watch Next provider unavailable")
-        cursor.use { c -> buildList { while (c.moveToNext()) mapRow(c)?.let(::add) } }
+        val packages = context.localizedPackages()
+        cursor.use { c -> buildList { while (c.moveToNext()) mapRow(c, packages)?.let(::add) } }
     }.map { accessible(it).also { values -> onSnapshot(values) } }
 
     override suspend fun accessible(items: List<UpNextItem>): List<UpNextItem> = kotlinx.coroutines.withContext(io) {
@@ -47,7 +49,7 @@ class TvProviderUpNextSource(
 
     override fun changes(): Flow<Unit> = context.contentResolver.changes(listOf(W.CONTENT_URI), debounceMillis)
 
-    internal fun mapRow(c: Cursor): UpNextItem? {
+    internal fun mapRow(c: Cursor, packages: LocalizedPackages = context.localizedPackages()): UpNextItem? {
         if (c.optInt(W.COLUMN_BROWSABLE, 1) == 0) return null
         val season = c.optString(W.COLUMN_SEASON_DISPLAY_NUMBER)
         val episode = c.optString(W.COLUMN_EPISODE_DISPLAY_NUMBER)
@@ -61,7 +63,7 @@ class TvProviderUpNextSource(
         val episodeTitle = c.optString(W.COLUMN_EPISODE_TITLE)
         val title = published ?: episodeTitle?.takeIf { type == UpNextContentType.EPISODE } ?: return null
         val pkg = c.optString(W.COLUMN_PACKAGE_NAME) ?: return null
-        val app = apps.getOrPut(pkg) { sourceApp(pkg) }
+        val app = apps.getOrPut(pkg to packages.locales) { sourceApp(pkg, packages) }
         val source = UpNextSourceEntry(pkg, app.label, app.icon, c.optString(W.COLUMN_INTENT_URI))
         val image = landscapeImage(c, W.COLUMN_POSTER_ART_URI, W.COLUMN_POSTER_ART_ASPECT_RATIO, W.COLUMN_THUMBNAIL_URI)
         return UpNextItem(
@@ -91,11 +93,11 @@ class TvProviderUpNextSource(
         )
     }
 
-    private fun sourceApp(pkg: String): SourceApp {
+    private fun sourceApp(pkg: String, packages: LocalizedPackages): SourceApp {
         val pm = context.packageManager
         val info = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull()
         return SourceApp(
-            info?.let { runCatching { pm.getApplicationLabel(it).toString() }.getOrNull() } ?: pkg,
+            info?.let { runCatching { packages.label(it) }.getOrNull() } ?: pkg,
             info?.let { runCatching { pm.getApplicationIcon(it) }.getOrNull() },
         )
     }

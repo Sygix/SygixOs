@@ -11,6 +11,7 @@ import android.media.tv.TvContract
 import android.media.tv.TvContract.PreviewPrograms as P
 import android.media.tv.TvContract.WatchNextPrograms as W
 import android.net.Uri
+import android.os.LocaleList
 import fr.sygix.sygixos.domain.HeroContentProvider
 import fr.sygix.sygixos.domain.HeroRead
 import fr.sygix.sygixos.domain.ArtworkAge
@@ -46,7 +47,7 @@ class TvProviderHeroSource(
     private val store: HeroProgramSnapshots? = null,
 ) : HeroContentProvider {
 
-    private val labels = mutableMapOf<String, String?>()
+    private val labels = mutableMapOf<Pair<String, LocaleList>, String?>()
     private val snapshots = mutableMapOf<String, List<HeroItem>>()
     private val persisted = mutableMapOf<String, Pair<List<HeroItem>, Long>>()
     private val lock = Mutex()
@@ -106,8 +107,9 @@ class TvProviderHeroSource(
         val now = clock()
         val available = snapshots.values.flatten().mapNotNull { it.sourcePackage }.distinct().associateWith(installed)
         snapshots.replaceAll { _, items -> items.filter { it.expiresAt > now && it.sourcePackage?.let { pkg -> available[pkg] } != false } }
+        val packages = context.localizedPackages()
         val items = TABLES.flatMap { snapshots[it.name].orEmpty() }
-            .map { it.copy(sourceLabel = labelOf(it.sourcePackage)) }
+            .map { it.copy(sourceLabel = it.sourcePackage?.let { pkg -> labels.getOrPut(pkg to packages.locales) { packages.label(pkg) } }) }
         return HeroRead(HeroOrdering.sort(items))
     }
 
@@ -185,15 +187,6 @@ class TvProviderHeroSource(
         val parsed = Uri.parse(raw)
         parsed.scheme == "http" || parsed.scheme == "https" ||
             (parsed.scheme == "content" && parsed.authority != TvContract.AUTHORITY)
-    }
-
-    private fun labelOf(packageName: String?): String? = packageName?.let { pkg ->
-        labels.getOrPut(pkg) {
-            runCatching {
-                val pm = context.packageManager
-                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-            }.getOrNull()
-        }
     }
 
     private class Table(val name: String, val uri: Uri, val projection: Array<String>, val kind: (Cursor) -> ProgramKind)

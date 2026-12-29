@@ -99,7 +99,7 @@ internal class SettingsHarness(
         stored(AppsViewModel(repo, { context.resources.configuration.locales[0] }, { showChoiceNotSaved(context) }))
     }
 
-    val contents: HiddenContentsViewModel by lazy { stored(HiddenContentsViewModel(repo, context.packageManager, io)) }
+    val contents: HiddenContentsViewModel by lazy { stored(HiddenContentsViewModel(repo, context, io)) }
 
     private fun <T : ViewModel> stored(model: T): T {
         store.put(model.javaClass.name, model)

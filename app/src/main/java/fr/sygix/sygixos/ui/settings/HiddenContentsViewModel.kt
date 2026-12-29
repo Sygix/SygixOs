@@ -5,11 +5,12 @@
 
 package fr.sygix.sygixos.ui.settings
 
-import android.content.pm.PackageManager
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.sygix.sygixos.AppGraph
 import fr.sygix.sygixos.data.AppCatalogRepository
+import fr.sygix.sygixos.data.localizedPackages
 import fr.sygix.sygixos.domain.HiddenPaneLayout
 import fr.sygix.sygixos.domain.UpNextContentKey
 import kotlinx.coroutines.CoroutineDispatcher
@@ -64,7 +65,7 @@ class HiddenContentsActions(
 
 class HiddenContentsViewModel(
     private val apps: AppCatalogRepository,
-    private val pm: PackageManager,
+    private val context: Context,
     io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val expanded = MutableStateFlow(false)
@@ -76,11 +77,12 @@ class HiddenContentsViewModel(
         apps.allApps.onStart { emit(emptyList()) },
     ) { removed, installed ->
         val labels = installed.associate { it.packageName to it.label }
+        val packages = context.localizedPackages()
         removed.sortedByDescending { it.removedAt }.map { content ->
             HiddenContentRow(
                 key = content.key,
                 title = content.title,
-                apps = content.packages.mapNotNull { labels[it] ?: labelOf(it) },
+                apps = content.packages.mapNotNull { labels[it] ?: packages.label(it) },
                 imageUrl = content.imageUrl,
                 sourcePackage = content.packages.firstOrNull(),
             )
@@ -104,9 +106,6 @@ class HiddenContentsViewModel(
         expanded.value = false
         visit.update { it + 1 }
     }
-
-    private fun labelOf(packageName: String): String? =
-        runCatching { pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString() }.getOrNull()
 }
 
-fun hiddenContentsViewModel(graph: AppGraph) = HiddenContentsViewModel(graph.appCatalogRepository, graph.context.packageManager)
+fun hiddenContentsViewModel(graph: AppGraph) = HiddenContentsViewModel(graph.appCatalogRepository, graph.context)

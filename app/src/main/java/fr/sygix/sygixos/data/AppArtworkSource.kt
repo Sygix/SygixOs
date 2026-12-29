@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.graphics.drawable.Drawable
+import android.os.LocaleList
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -32,6 +33,7 @@ open class AppArtworkSource(
     private val pm: PackageManager,
     val dispatcher: CoroutineDispatcher = BackgroundDecoding,
     private val bounds: PixelSize = ImageBounds.tile(ImageBounds.MAX_ARTWORK_WIDTH),
+    private val packages: () -> LocalizedPackages = { LocalizedPackages(pm, LocaleList.getDefault()) },
     maxBytes: Int = (Runtime.getRuntime().maxMemory() / HEAP_SHARE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
 ) {
 
@@ -78,7 +80,8 @@ open class AppArtworkSource(
     }.getOrNull()
 
     private fun decodeBounded(owner: ApplicationInfo, resource: Int): Bitmap? {
-        val resources = pm.getResourcesForApplication(owner)
+        val packages = packages()
+        val resources = packages.resources(owner)
         val sampled = runCatching {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(resources, resource)) { decoder, info, _ ->
                 val target = ImageBounds.fit(info.size.width, info.size.height, bounds.width, bounds.height)
@@ -86,7 +89,7 @@ open class AppArtworkSource(
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
         }.getOrNull()
-        return sampled ?: pm.getDrawable(owner.packageName, resource, owner)?.let(::bounded)
+        return sampled ?: packages.drawable(owner, resource)?.let(::bounded)
     }
 
     private fun bounded(drawable: Drawable): Bitmap? {

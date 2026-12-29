@@ -31,9 +31,9 @@ class AndroidAppLanguageGateway(context: Context) : AppLanguageGateway {
     }
 
     fun spoken(): String = current().effective.spokenOn(manager.systemLocales.toList())
-
-    private fun LocaleList.toList() = List(size()) { get(it) }
 }
+
+internal fun LocaleList.toList() = List(size()) { get(it) }
 
 fun Context.inAppLanguage(): Context {
     val chosen = getSystemService(LocaleManager::class.java).applicationLocales

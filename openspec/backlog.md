@@ -41,13 +41,12 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 ## 27. Petits défauts vus sur l'émulateur avant la v0.7.0
 
 **Constat** :
-- juste après un redémarrage de la TV, les noms et bannières des apps restent un moment dans la langue de la TV quand SygixOs en utilise une autre (déjà dans la v0.6.1) ;
 - Bas pressé avant que le panneau d'une touche soit affiché descend d'une ligne dans la liste derrière ;
 - à partir de 7 appuis courts par seconde sur Volume, le volume avance par sauts d'environ une seconde. Le volume final est juste, et une autre app de touches fait pareil ;
 - dans la grille, les apps jamais déplacées sont triées sans tenir compte des accents : « Écran » passe après « Voyage » ;
 - sur une ligne d'app focusée, le fond de l'icône disparaît sur le blanc, alors que la maquette garde un fond sombre.
 
-**Piste** : relire les noms des apps quand Android applique la langue choisie ; retenir les touches dès l'ouverture du panneau ; décider du volume après le retour de la TV ; trier les noms selon la langue affichée, en sachant que des tuiles changeront de place chez ceux qui n'ont rien déplacé ; donner à l'icône d'une ligne focusée le fond des tuiles.
+**Piste** : retenir les touches dès l'ouverture du panneau ; décider du volume après le retour de la TV ; trier les noms selon la langue affichée, en sachant que des tuiles changeront de place chez ceux qui n'ont rien déplacé ; donner à l'icône d'une ligne focusée le fond des tuiles.
 
 ## 28. Kotlin 2.5, Compose 1.13 et Haze 2.3
 

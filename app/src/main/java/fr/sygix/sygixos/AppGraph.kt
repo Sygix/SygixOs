@@ -66,6 +66,7 @@ import fr.sygix.sygixos.data.UpdateRelaunchReceiver
 import fr.sygix.sygixos.data.UpdateRepository
 import fr.sygix.sygixos.data.broadcasts
 import fr.sygix.sygixos.data.gamepads
+import fr.sygix.sygixos.data.localizedPackages
 import fr.sygix.sygixos.domain.AccessibilityCheck
 import fr.sygix.sygixos.domain.BootStartDispatcher
 import fr.sygix.sygixos.domain.DefaultLauncherController
@@ -126,7 +127,7 @@ class AppGraph internal constructor(private val app: SygixOsApp) {
     val appUninstaller by lazy { AppUninstaller(scope, appCatalogRepository::refreshApp) }
     val appArtwork by lazy {
         val tile = Dimens.gridTileWidthPx(app.resources.configuration.screenWidthDp, app.resources.displayMetrics.density)
-        AppArtworkSource(app.packageManager, bounds = ImageBounds.tile(tile))
+        AppArtworkSource(app.packageManager, bounds = ImageBounds.tile(tile), packages = app::localizedPackages)
     }
 
     val startupSession = StartupSession()
