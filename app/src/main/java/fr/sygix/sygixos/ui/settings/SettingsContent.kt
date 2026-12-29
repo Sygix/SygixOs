@@ -46,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -211,7 +210,7 @@ internal fun AppThumbnail(app: TvApp, modifier: Modifier = Modifier) {
             .testTag("app-thumbnail-${app.packageName}")
             .size(Dimens.SettingsThumbWidth, Dimens.SettingsThumbHeight)
             .clip(RoundedCornerShape(Dimens.SettingsThumbCorner))
-            .background(Color.White.copy(alpha = 0.10f)),
+            .background(SygixColors.TileBackground),
         contentAlignment = Alignment.Center,
     ) {
         if (banner != null) {

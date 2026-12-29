@@ -12,15 +12,21 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RectShape
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.Coil
 import coil.ImageLoader
+import fr.sygix.sygixos.core.designsystem.SygixColors
 import fr.sygix.sygixos.data.AppArtworkSource
 import fr.sygix.sygixos.data.AppIconCache
 import fr.sygix.sygixos.domain.UpNextContentKey
@@ -31,11 +37,13 @@ import fr.sygix.sygixos.ui.home.LocalAppArtwork
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
@@ -73,14 +81,16 @@ class SettingsThumbnailTest {
         }
     }
 
-    private fun show(app: TvApp) {
+    private fun show(app: TvApp) = show { AppThumbnail(app) }
+
+    private fun show(content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(
                 LocalAppArtwork provides AppArtworkSource(pm, Dispatchers.Unconfined),
                 LocalBackgroundDispatcher provides Dispatchers.Unconfined,
                 LocalAppIcons provides icons,
             ) {
-                AppThumbnail(app)
+                content()
             }
         }
         compose.waitForIdle()
@@ -100,6 +110,25 @@ class SettingsThumbnailTest {
         show(TvApp("com.plain", "Plain"))
         compose.onNodeWithTag("app-icon-com.plain", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("app-banner-com.plain", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the icon of a row keeps the background of the tiles, focused or not`() {
+        install("com.plain", banner = false)
+        val app = TvApp("com.plain", "Plain")
+        val row = FocusRequester()
+        show {
+            PreferenceRow("Plain", enabled = true, onClick = {}, focusRequester = row, leading = { AppThumbnail(app) }) {}
+        }
+        fun background(): Int {
+            val icon = compose.onNodeWithTag("app-thumbnail-com.plain", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            return compose.onRoot().captureToImage().asAndroidBitmap().getPixel(icon.left.toInt() + 8, icon.center.y.toInt())
+        }
+        assertEquals(SygixColors.TileBackground.toArgb(), background())
+        compose.runOnIdle { row.requestFocus() }
+        compose.waitForIdle()
+        assertEquals(SygixColors.TileBackground.toArgb(), background())
     }
 
     @Test

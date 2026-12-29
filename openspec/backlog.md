@@ -41,10 +41,9 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 ## 27. Petits défauts vus sur l'émulateur avant la v0.7.0
 
 **Constat** :
-- à partir de 7 appuis courts par seconde sur Volume, le volume avance par sauts d'environ une seconde. Le volume final est juste, et une autre app de touches fait pareil ;
-- sur une ligne d'app focusée, le fond de l'icône disparaît sur le blanc, alors que la maquette garde un fond sombre.
+- à partir de 7 appuis courts par seconde sur Volume, le volume avance par sauts d'environ une seconde. Le volume final est juste, et une autre app de touches fait pareil.
 
-**Piste** : décider du volume après le retour de la TV ; donner à l'icône d'une ligne focusée le fond des tuiles.
+**Piste** : décider du volume après le retour de la TV.
 
 ## 28. Kotlin 2.5, Compose 1.13 et Haze 2.3
 

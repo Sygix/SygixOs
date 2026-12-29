@@ -147,6 +147,6 @@ Les réglages SHALL conserver deux volets plein écran, leur fond et leurs pilul
 
 #### Scenario: vignette des lignes d'apps
 - **WHEN** une ligne d'app est affichée
-- **THEN** elle garde la vignette 16:9, bannière sinon icône centrée ; le fournisseur de suivi n'est pas ajouté à la liste des applications
+- **THEN** elle garde la vignette 16:9, bannière sinon icône centrée sur le fond sombre des tuiles, ligne focusée ou non ; le fournisseur de suivi n'est pas ajouté à la liste des applications
 
 **Détails.** — Le focus des catégories, lignes, contenus, dépliages, contrôles et actions reprend la pilule claire sans zoom, halo ou verre, et l'état marqué de la catégorie active. Les parcours de connexion et pays respectent cette base et leur navigation propre ; les autres catégories ne changent pas de règles.
