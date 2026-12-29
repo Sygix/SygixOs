@@ -6,6 +6,8 @@
 package fr.sygix.sygixos
 
 import android.content.res.Resources
+import androidx.compose.ui.test.AndroidComposeUiTestFlags
+import androidx.compose.ui.test.ExperimentalTestApi
 import coil.Coil
 import coil.ImageLoader
 import fr.sygix.sygixos.data.ArtworkExecutors
@@ -31,7 +33,9 @@ class TestSygixOsApp : SygixOsApp() {
     override val sourceQueries = ProviderQueries(ArtworkScheduler(executors = ArtworkExecutors(Runnable::run, Runnable::run, { _, _ -> { } }, { })))
     override val applicationDispatcher get() = Dispatchers.Unconfined
 
+    @OptIn(ExperimentalTestApi::class)
     override fun onCreate() {
+        AndroidComposeUiTestFlags.isInputModeSetForDeviceTests = false
         guard.watch()
         super.onCreate()
     }

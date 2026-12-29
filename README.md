@@ -219,7 +219,7 @@ openspec/     current specs (specs/), changes (changes/), deferred follow-ups (b
 
 ## Stack
 
-Kotlin 2.4 · Jetpack Compose (BOM 2026.09) · Haze 2 (frosted glass blur) · media3 (ExoPlayer) · Coil · Room · DataStore · JUnit / Robolectric
+Kotlin 2.4 · Jetpack Compose (BOM 2026.12) · Haze 2 (frosted glass blur) · media3 (ExoPlayer) · Coil · Room · DataStore · JUnit / Robolectric
 
 ## License
 
