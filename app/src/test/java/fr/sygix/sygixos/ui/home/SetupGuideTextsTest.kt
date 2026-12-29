@@ -61,6 +61,7 @@ class SetupGuideTextsTest {
             SetupStep.VENDOR_BOOT to SetupStepState.FAILED, SetupStep.HOME to SetupStepState.DONE, SetupStep.VERIFY to SetupStepState.FAILED,
             SetupStep.ACCESSIBILITY to SetupStepState.DONE, SetupStep.OVERLAY to SetupStepState.DONE, SetupStep.BOOT to SetupStepState.DONE,
         )),
+        "running after a closed port" to running.copy(screen = SetupScreen.CHOICE, portUnreachable = true),
     )
 
     @Test

@@ -5,6 +5,9 @@
 
 package fr.sygix.sygixos.domain
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+
 const val TsuyuPackage = "fr.sygix.tsuyu"
 const val TsuyuMinimumApi = 13
 
@@ -42,6 +45,7 @@ data class TsuyuProbe(
 enum class TsuyuPermission { GRANTED, DENIED, NO_MORE_REQUESTS }
 
 interface TsuyuLink {
+    val arrivals: Flow<Unit> get() = emptyFlow()
     fun probe(): TsuyuProbe
     suspend fun awaitBinder(timeoutMs: Long): Boolean
     suspend fun requestPermission(): TsuyuPermission

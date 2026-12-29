@@ -155,6 +155,7 @@
     <string name="setup_auto_tsuyu_detail">"Una guía paso a paso instala Tsuyu: SygixOs se configura solo y se repara si la TV deshace sus ajustes."</string>
     <string name="setup_auto_without_tsuyu">"Automática sin Tsuyu"</string>
     <string name="setup_auto_without_tsuyu_detail">"Activa la depuración una vez: SygixOs hace los ajustes, pero no se repara después."</string>
+    <string name="setup_auto_without_tsuyu_unavailable_detail">"SygixOs no puede usar la depuración en esta TV."</string>
     <string name="setup_debug_open_about">"Abrir Información"</string>
     <string name="setup_keep_detail">"El botón de inicio y el encendido abren SygixOs. Todos los botones del mando siguen funcionando."</string>
     <string name="setup_disable_detail">"SygixOs la sustituye por completo. Según la TV, algunos botones del mando dejan de funcionar."</string>

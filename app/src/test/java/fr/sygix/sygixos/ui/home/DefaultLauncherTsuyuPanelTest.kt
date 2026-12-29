@@ -84,6 +84,31 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
         state("setup-choice-auto").assertTextEquals("Indisponible sur cette TV")
     }
 
+    @Test fun tsuyuAppearsOnceItRunsWithoutMovingTheFocus() {
+        val closed = LauncherSystemState(defaultLauncher = base(SetupScreen.CHOICE).copy(portUnreachable = true))
+        val state = mutableStateOf(closed)
+        compose.setContent { SygixOsTheme { Box(Modifier.fillMaxSize()) { DefaultLauncherPanel(state.value, LauncherSystemActions(setup = { actions += it })) } } }
+        for ((probe, automatic, detail) in listOf(
+            Triple(active, "À configurer", "Activez le débogage une fois : SygixOs fait les réglages, sans réparation ensuite."),
+            Triple(active.copy(authorized = false), "Indisponible sur cette TV", "SygixOs n'arrive pas à utiliser le débogage sur cette TV."),
+        )) {
+            compose.onNodeWithTag("setup-choice-tsuyu").assertDoesNotExist()
+            compose.onNodeWithTag("setup-choice-manual").assertIsFocused()
+            compose.runOnIdle { state.value = closed.copy(defaultLauncher = closed.defaultLauncher.copy(tsuyu = probe)) }
+            compose.onNodeWithTag("setup-choice-manual").assertIsFocused()
+            state("setup-choice-tsuyu").assertTextEquals("À configurer")
+            state("setup-choice-auto").assertTextEquals(automatic)
+            for (text in listOf("Automatique sans Tsuyu", detail)) compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag("setup-choice-auto")), useUnmergedTree = true).assertIsDisplayed()
+            send(Key.DirectionUp); send(Key.DirectionUp)
+            compose.onNodeWithTag("setup-choice-tsuyu").assertIsFocused()
+            send(Key.DirectionCenter)
+            assertEquals(listOf(SetupAction.AUTO_TSUYU), actions)
+            send(Key.DirectionDown); send(Key.DirectionDown)
+            actions.clear()
+            compose.runOnIdle { state.value = closed }
+        }
+    }
+
     @Test fun debugGuideHasStepStatesAndTheMatchingButton() {
         show(base(SetupScreen.DEBUG))
         compose.onNodeWithTag("setup-step-counter").assertTextEquals("Étape 1 sur 5")

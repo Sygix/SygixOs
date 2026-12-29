@@ -83,6 +83,8 @@ data class DefaultLauncherState(
 
     val tsuyuAvailable: Boolean get() = tsuyuState != TsuyuState.HIDDEN && tsuyuState != TsuyuState.UNAVAILABLE_TV
 
+    val tsuyuRunning: Boolean get() = tsuyuState == TsuyuState.ACTIVE || tsuyuState == TsuyuState.UNAUTHORIZED
+
     val tsuyuSettled: Boolean get() = tsuyuOnly &&
         (tsuyuState == TsuyuState.ACTIVE || tsuyuState == TsuyuState.UNAVAILABLE_TV || portUnreachable)
 
@@ -110,7 +112,7 @@ data class DefaultLauncherState(
 
     val automatic: AutomaticHomeState get() = when {
         !readFailed && (snapshot?.effective == true || snapshot?.roleHolder == "fr.sygix.sygixos" && snapshot.accessibilityConnected && snapshot.overlay && bootEnabled) -> AutomaticHomeState.ACTIVE
-        unreachable -> AutomaticHomeState.UNAVAILABLE
+        unreachable && tsuyuState != TsuyuState.ACTIVE -> AutomaticHomeState.UNAVAILABLE
         else -> AutomaticHomeState.TODO
     }
 

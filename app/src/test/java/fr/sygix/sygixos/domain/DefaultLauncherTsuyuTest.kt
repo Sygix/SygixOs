@@ -22,6 +22,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.*
@@ -36,6 +37,7 @@ class DefaultLauncherTsuyuTest {
 
     private class Fixture(scope: CoroutineScope) : AdbAccess, HomeOperations, HomeStateReader, DefaultLauncherStore, TsuyuLink, TsuyuReleases, TsuyuInstaller {
         override val state = MutableStateFlow(AdbAccessState.DISABLED)
+        override val arrivals = MutableSharedFlow<Unit>()
         var debug = false
         var options = false
         var adbAuthorized = false
@@ -150,6 +152,25 @@ class DefaultLauncherTsuyuTest {
         assertEquals(SetupScreen.CHOICE, f.controller.state.value.screen)
         assertEquals(AutomaticHomeState.UNAVAILABLE, f.controller.state.value.automatic)
         assertFalse("install" in f.calls)
+    }
+
+    @Test fun tsuyuStartedAfterAClosedPortCanBeUsedWithoutLeavingTheScreen() = runTest {
+        for (authorized in listOf(true, false)) {
+            val f = Fixture(backgroundScope).apply { debug = true; port = false }
+            val s = { f.controller.state.value }
+            runCurrent()
+            f.controller.automaticWithTsuyu(); runCurrent()
+            assertFalse(s().tsuyuRunning)
+            f.probe = active.copy(authorized = authorized)
+            f.arrivals.emit(Unit); runCurrent()
+            assertEquals(SetupScreen.CHOICE, s().screen)
+            assertTrue(s().tsuyuRunning)
+            assertEquals(if (authorized) AutomaticHomeState.TODO else AutomaticHomeState.UNAVAILABLE, s().automatic)
+            f.controller.automaticWithTsuyu(); runCurrent()
+            assertEquals(if (authorized) SetupScreen.PROGRESS else SetupScreen.TSUYU_AUTHORIZE, s().screen)
+            assertEquals(1, f.calls.count { it == "port" })
+            assertEquals(0, f.opened)
+        }
     }
 
     @Test fun aPortAnswerAfterChoosingWithoutTsuyuIsIgnored() = runTest {

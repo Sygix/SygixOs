@@ -9,6 +9,8 @@ import android.content.Intent
 import fr.sygix.sygixos.domain.TsuyuPermission
 import fr.sygix.sygixos.domain.TsuyuProbe
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -63,6 +65,18 @@ class ShizukuTsuyuLinkTest {
     @Test fun binderNeverReceivedTimesOut() = runTest {
         api.binder = false
         assertFalse(link.awaitBinder(3_000))
+        assertTrue(api.received.isEmpty())
+    }
+
+    @Test fun everyArrivalOfTsuyuIsFollowed() = runTest {
+        api.binder = false
+        var arrivals = 0
+        val following = launch { link.arrivals.collect { arrivals++ } }
+        runCurrent()
+        assertEquals(0, arrivals)
+        repeat(2) { api.receive(); runCurrent() }
+        assertEquals(2, arrivals)
+        following.cancelAndJoin()
         assertTrue(api.received.isEmpty())
     }
 

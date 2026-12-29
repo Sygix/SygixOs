@@ -129,7 +129,8 @@ fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
     val done = listOf(button("setup-done-details", R.string.setup_details, SetupAction.DETAILS), button("setup-done-finish", R.string.setup_finish, SetupAction.CLOSE))
     val debugStatus = SetupRow("setup-debug-status", R.string.setup_debug_label, if (state.screen == SetupScreen.AUTHORIZE) R.string.setup_authorize_status_detail else R.string.setup_debug_status_detail, if (state.debugEnabled) R.string.setup_debug_enabled else R.string.setup_debug_disabled)
     val vendor = if (SetupStep.VENDOR_BOOT in state.steps) listOf(stepRow(SetupStep.VENDOR_BOOT, state)) else emptyList()
-    val withTsuyu = state.tsuyuAvailable && automatic != AutomaticHomeState.UNAVAILABLE
+    val unavailable = automatic == AutomaticHomeState.UNAVAILABLE
+    val withTsuyu = state.tsuyuRunning || state.tsuyuAvailable && !unavailable
     val viaTsuyu = state.tsuyuState == TsuyuState.ACTIVE && SetupStep.REPAIR in state.modifications
     val optionsDone = state.devOptions || state.debugEnabled
     val interruptedTitle = if (state.error) R.string.setup_failed_title else 0
@@ -140,12 +141,12 @@ fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
             val active = automatic == AutomaticHomeState.ACTIVE
             val rows = buildList {
                 if (withTsuyu) add(SetupRow("setup-choice-tsuyu", R.string.setup_auto_tsuyu, R.string.setup_auto_tsuyu_detail,
-                    if (!active) automatic.label() else if (viaTsuyu) R.string.setup_state_active else R.string.setup_state_unused, SetupAction.AUTO_TSUYU))
+                    if (!active) R.string.setup_state_configure else if (viaTsuyu) R.string.setup_state_active else R.string.setup_state_unused, SetupAction.AUTO_TSUYU))
                 add(SetupRow("setup-choice-auto",
-                    when { automatic == AutomaticHomeState.UNAVAILABLE -> R.string.setup_auto; withTsuyu -> R.string.setup_auto_without_tsuyu; else -> R.string.setup_auto_recommended },
-                    when { automatic == AutomaticHomeState.UNAVAILABLE -> R.string.setup_auto_unavailable_detail; withTsuyu -> R.string.setup_auto_without_tsuyu_detail; else -> R.string.setup_auto_detail },
+                    when { withTsuyu -> R.string.setup_auto_without_tsuyu; unavailable -> R.string.setup_auto; else -> R.string.setup_auto_recommended },
+                    when { withTsuyu && unavailable -> R.string.setup_auto_without_tsuyu_unavailable_detail; withTsuyu -> R.string.setup_auto_without_tsuyu_detail; unavailable -> R.string.setup_auto_unavailable_detail; else -> R.string.setup_auto_detail },
                     if (withTsuyu && active && viaTsuyu) R.string.setup_state_unused else automatic.label(),
-                    if (automatic == AutomaticHomeState.UNAVAILABLE) SetupAction.NONE else SetupAction.AUTO))
+                    if (unavailable) SetupAction.NONE else SetupAction.AUTO))
                 add(SetupRow("setup-choice-manual", R.string.setup_manual_choice, R.string.setup_manual_choice_detail, manual.label(), SetupAction.MANUAL))
             }
             SetupPanelView("setup-choice", R.string.setup_choice_title, R.string.setup_choice_description, rows,

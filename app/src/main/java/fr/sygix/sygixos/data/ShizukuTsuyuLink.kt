@@ -13,6 +13,10 @@ import fr.sygix.sygixos.domain.TsuyuPackage
 import fr.sygix.sygixos.domain.TsuyuPermission
 import fr.sygix.sygixos.domain.TsuyuProbe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withTimeoutOrNull
 
 class ShizukuTsuyuLink(
@@ -21,6 +25,11 @@ class ShizukuTsuyuLink(
     private val launch: (Intent) -> Boolean,
 ) : TsuyuLink {
     constructor(api: ShizukuApi, packages: PackageManager, launch: (Intent) -> Boolean) : this(api, { packages.installed(TsuyuPackage) }, launch)
+
+    override val arrivals: Flow<Unit> = callbackFlow {
+        val subscription = api.onBinderReceived { trySend(Unit) }
+        awaitClose(subscription::close)
+    }.conflate()
 
     override fun probe(): TsuyuProbe {
         val binder = api.running()

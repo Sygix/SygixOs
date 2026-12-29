@@ -154,6 +154,7 @@
     <string name="setup_auto_tsuyu_detail">"Un guide pas à pas installe Tsuyu : SygixOs se règle seul et se répare si la TV défait ses réglages."</string>
     <string name="setup_auto_without_tsuyu">"Automatique sans Tsuyu"</string>
     <string name="setup_auto_without_tsuyu_detail">"Activez le débogage une fois : SygixOs fait les réglages, sans réparation ensuite."</string>
+    <string name="setup_auto_without_tsuyu_unavailable_detail">"SygixOs n'arrive pas à utiliser le débogage sur cette TV."</string>
     <string name="setup_debug_open_about">"Ouvrir À propos"</string>
     <string name="setup_keep_detail">"La touche Home et l'allumage ouvrent SygixOs. Toutes les touches de la télécommande continuent de marcher."</string>
     <string name="setup_disable_detail">"SygixOs le remplace complètement. Selon la TV, des touches de la télécommande ne marchent plus."</string>

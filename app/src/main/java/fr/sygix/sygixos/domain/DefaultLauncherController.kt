@@ -93,6 +93,7 @@ class DefaultLauncherController(
     init {
         scope.launch { access.state.collect { value -> mutableState.update { it.copy(access = value) } } }
         tsuyu?.let { support -> scope.launch { attempt { support.releases.lastKnown() }.getOrNull()?.let { known -> mutableState.update { it.copy(tsuyuRelease = known) } } } }
+        tsuyu?.let { support -> scope.launch { support.link.arrivals.collect { probeTsuyu()?.let { probe -> mutableState.update { it.copy(tsuyu = probe) } } } } }
         onResume()
     }
 
@@ -215,6 +216,7 @@ class DefaultLauncherController(
         mutableState.update { it.copy(tsuyu = probe) }
         if (state.value.tsuyuState == TsuyuState.ACTIVE) { tsuyuReady(); return }
         if (!debug) { show(SetupScreen.DEBUG); return }
+        if (state.value.tsuyuState == TsuyuState.UNAUTHORIZED) { show(SetupScreen.TSUYU_AUTHORIZE); return }
         val asked = state.value.screen
         portJob = scope.launch {
             val reachable = attempt { tsuyu.portReachable() }.getOrDefault(false)

@@ -45,6 +45,10 @@ L'état de Tsuyu SHALL être relu à chaque retour au premier plan et à l'ouver
 - « À autoriser » ;
 - « Actif », avec la coche d'« État de ligne » (`launcher-shell`).
 
+#### Scenario: Tsuyu démarré pendant que SygixOs est affiché
+- **WHEN** Tsuyu commence à répondre alors que SygixOs est au premier plan
+- **THEN** son état est relu aussitôt, sans attendre un retour au premier plan
+
 #### Scenario: Tsuyu désactivé par la TV
 - **WHEN** le débogage a été désactivé ou la TV a redémarré sans que Tsuyu redémarre
 - **THEN** au retour au premier plan, la ligne « Tsuyu » est « Arrêté », la configuration automatique utilise l'ADB intégré si elle est relancée, et aucune erreur n'est affichée hors du panneau
