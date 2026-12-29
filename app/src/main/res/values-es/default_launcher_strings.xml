@@ -75,6 +75,7 @@
     <string name="setup_failed_description">"Un paso no se ha completado. Lo que ya está hecho se mantiene; puedes volver a intentarlo."</string>
     <string name="setup_home_error">"No se ha podido configurar la pantalla de inicio"</string>
     <string name="setup_home_error_detail">"El botón de inicio sigue abriendo la pantalla de inicio de Google TV. Comprueba que la depuración siga activada e inténtalo de nuevo."</string>
+    <string name="setup_home_failed_detail">"El botón de inicio sigue abriendo la pantalla de inicio de Google TV"</string>
     <string name="setup_generic_error">"No se ha podido confirmar un ajuste"</string>
     <string name="setup_generic_error_detail">"Comprueba que la depuración siga activada e inténtalo de nuevo. Los estados que se muestran proceden de la TV."</string>
     <string name="setup_vendor_boot_error">"No se ha podido permitir el inicio automático"</string>

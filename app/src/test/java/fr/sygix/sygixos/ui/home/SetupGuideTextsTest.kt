@@ -26,6 +26,8 @@ import fr.sygix.sygixos.model.LauncherSystemState
 import fr.sygix.sygixos.model.SetupPhase
 import fr.sygix.sygixos.model.SetupRoute
 import fr.sygix.sygixos.model.SetupScreen
+import fr.sygix.sygixos.model.SetupStep
+import fr.sygix.sygixos.model.SetupStepState
 import fr.sygix.sygixos.model.SystemControlState
 import fr.sygix.sygixos.model.TsuyuRefusal
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
@@ -54,6 +56,11 @@ class SetupGuideTextsTest {
         "authorize" to running,
         "refused" to running.copy(tsuyuRefusal = TsuyuRefusal.REFUSED),
         "no more requests" to running.copy(tsuyuRefusal = TsuyuRefusal.NO_MORE_REQUESTS),
+        "home failed" to stopped.copy(screen = SetupScreen.FAILED, steps = mapOf(SetupStep.VENDOR_BOOT to SetupStepState.DONE, SetupStep.HOME to SetupStepState.FAILED, SetupStep.VERIFY to SetupStepState.CANCELLED)),
+        "boot failed" to stopped.copy(screen = SetupScreen.FAILED, steps = mapOf(
+            SetupStep.VENDOR_BOOT to SetupStepState.FAILED, SetupStep.HOME to SetupStepState.DONE, SetupStep.VERIFY to SetupStepState.FAILED,
+            SetupStep.ACCESSIBILITY to SetupStepState.DONE, SetupStep.OVERLAY to SetupStepState.DONE, SetupStep.BOOT to SetupStepState.DONE,
+        )),
     )
 
     @Test

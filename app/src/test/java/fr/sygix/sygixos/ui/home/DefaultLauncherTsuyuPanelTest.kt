@@ -124,7 +124,7 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
 
     @Test fun installErrorFocusesRetry() {
         show(base(SetupScreen.TSUYU_INSTALL).copy(tsuyuError = TsuyuInstallError.NO_NETWORK))
-        compose.onNodeWithTag("setup-error-title").assertTextEquals("Tsuyu n'a pas pu être téléchargé")
+        compose.onNodeWithTag("setup-error-title", useUnmergedTree = true).assertTextEquals("Tsuyu n'a pas pu être téléchargé")
         compose.onNodeWithTag("tsuyu-install-retry").assertIsFocused()
         compose.onNodeWithTag("tsuyu-install-skip").assertExists()
     }
@@ -151,7 +151,7 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
 
     @Test fun refusedAuthorizationFocusesRetry() {
         show(base(SetupScreen.TSUYU_AUTHORIZE).copy(tsuyu = TsuyuProbe(installed = true, binder = true, apiVersion = 13), tsuyuRefusal = TsuyuRefusal.REFUSED))
-        compose.onNodeWithTag("setup-error-title").assertTextEquals("SygixOs n'est pas autorisé")
+        compose.onNodeWithTag("setup-error-title", useUnmergedTree = true).assertTextEquals("SygixOs n'est pas autorisé")
         compose.onNodeWithTag("tsuyu-authorize-retry").assertIsFocused()
         send(Key.DirectionLeft); compose.onNodeWithTag("tsuyu-authorize-back").assertIsFocused()
     }
@@ -211,7 +211,7 @@ class DefaultLauncherTsuyuPanelTest : RemoteKeys {
             compose.runOnIdle { launcher.value = launcher.value.copy(screen = screen, error = false) }
             compose.onNodeWithTag("setup-error").assertDoesNotExist()
             compose.runOnIdle { launcher.value = launcher.value.copy(error = true) }
-            compose.onNodeWithTag("setup-error-title").assertTextEquals("Configuration interrompue")
+            compose.onNodeWithTag("setup-error-title", useUnmergedTree = true).assertTextEquals("Configuration interrompue")
             compose.onNodeWithTag(focused).assertIsFocused()
             val root = compose.onRoot().getUnclippedBoundsInRoot()
             val panel = compose.onNodeWithTag(if (screen == SetupScreen.PANEL) "launcher-panel" else "setup-choice").getUnclippedBoundsInRoot()

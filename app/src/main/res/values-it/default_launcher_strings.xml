@@ -75,6 +75,7 @@
     <string name="setup_failed_description">"Un passaggio non è andato a buon fine. Ciò che è stato fatto resta valido: puoi riprovare."</string>
     <string name="setup_home_error">"Impossibile impostare la schermata Home"</string>
     <string name="setup_home_error_detail">"Il tasto Home apre ancora la schermata Home di Google TV. Verifica che il debug sia ancora attivo, poi riprova."</string>
+    <string name="setup_home_failed_detail">"Il tasto Home apre ancora la schermata Home di Google TV"</string>
     <string name="setup_generic_error">"Impossibile confermare un'impostazione"</string>
     <string name="setup_generic_error_detail">"Verifica che il debug sia ancora attivo, poi riprova. Gli stati mostrati provengono dalla TV."</string>
     <string name="setup_vendor_boot_error">"Impossibile autorizzare l'avvio automatico"</string>

@@ -84,12 +84,7 @@ internal fun DefaultLauncherPanel(state: LauncherSystemState, actions: LauncherS
                     Text(stringResource(view.description), style = SygixTypography.bodyMedium, color = SygixColors.OnDarkSecondary,
                         modifier = Modifier.testTag(if (view.tag.startsWith("confirm-")) "${view.tag}-text" else "setup-description"))
                 }
-                if (view.errorTitle != 0) {
-                    Column(Modifier.testTag("setup-error").fillMaxWidth().background(SygixColors.Error.copy(alpha = .12f), RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(view.errorTitle), style = TextStyles.Row, color = SygixColors.Error, modifier = Modifier.testTag("setup-error-title"))
-                        Text(stringResource(view.errorDetail), style = TextStyles.RowSecondary, color = SygixColors.OnDarkSecondary, modifier = Modifier.testTag("setup-error-detail"))
-                    }
-                }
+                if (view.errorTitle != 0) PanelMessage(stringResource(view.errorTitle), stringResource(view.errorDetail), "setup-error", error = true)
                 view.rows.forEach { row ->
                     key(row.tag) {
                         if (row.action != null) PreferenceRow(

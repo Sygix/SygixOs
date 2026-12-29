@@ -103,8 +103,8 @@ fun PanelMessage(
             Text(if (error) "!" else "i", style = MessageTitle, color = SygixColors.OnDark)
         }
         Column {
-            Text(title, style = MessageTitle, color = SygixColors.OnDark)
-            if (detail != null) Text(detail, style = TextStyles.RowSecondary, color = SygixColors.OnDarkDetails)
+            Text(title, style = MessageTitle, color = SygixColors.OnDark, modifier = Modifier.testTag("$tag-title"))
+            if (detail != null) Text(detail, style = TextStyles.RowSecondary, color = SygixColors.OnDarkDetails, modifier = Modifier.testTag("$tag-detail"))
         }
     }
 }

@@ -105,6 +105,15 @@ private fun stepRow(step: SetupStep, state: DefaultLauncherState): SetupRow {
     return SetupRow(tag, title, if (status == SetupStepState.CANCELLED) R.string.setup_not_done else detail, status.label())
 }
 
+private fun failedScreenRow(step: SetupStep, state: DefaultLauncherState): SetupRow {
+    val row = stepRow(step, state)
+    return when {
+        state.steps[step] != SetupStepState.FAILED -> row
+        step == SetupStep.HOME -> row.copy(detail = R.string.setup_home_failed_detail)
+        else -> row.copy(detail = 0)
+    }
+}
+
 private fun LauncherSystemState.homeKeyDetail(): Int = when (accessibility) {
     SystemControlState.BLOCKED -> R.string.setup_manual_home_blocked
     SystemControlState.UNAVAILABLE -> R.string.setup_manual_home_unavailable
@@ -227,7 +236,7 @@ fun defaultLauncherView(system: LauncherSystemState): SetupPanelView {
                 else listOf(SetupRow("setup-fallback-tip", R.string.setup_tip, R.string.setup_tip_detail)),
             listOf(button("setup-fallback-details", R.string.setup_details, SetupAction.DETAILS), button("setup-fallback-finish", R.string.setup_finish, SetupAction.CLOSE)), "setup-fallback-finish")
         SetupScreen.FAILED -> SetupPanelView("setup-failed", R.string.setup_failed_title, R.string.setup_failed_description,
-            state.steps.keys.map { step -> stepRow(step, state).let { if (state.steps[step] == SetupStepState.CANCELLED) it else it.copy(detail = 0) } }, listOf(button("setup-failed-close", R.string.setup_close, SetupAction.CLOSE), button("setup-failed-retry", R.string.setup_retry, SetupAction.RETRY)), "setup-failed-retry",
+            state.steps.keys.map { failedScreenRow(it, state) }, listOf(button("setup-failed-close", R.string.setup_close, SetupAction.CLOSE), button("setup-failed-retry", R.string.setup_retry, SetupAction.RETRY)), "setup-failed-retry",
             errorTitle = when { state.restoring -> R.string.setup_restore_error; state.replacing -> R.string.setup_replace_error; state.steps[SetupStep.HOME] == SetupStepState.FAILED -> R.string.setup_home_error; state.steps[SetupStep.VENDOR_BOOT] == SetupStepState.FAILED -> R.string.setup_vendor_boot_error; else -> R.string.setup_generic_error },
             errorDetail = when { state.replacing -> R.string.setup_replace_error_detail; state.steps[SetupStep.HOME] == SetupStepState.FAILED -> R.string.setup_home_error_detail; state.steps[SetupStep.VENDOR_BOOT] == SetupStepState.FAILED -> R.string.setup_vendor_boot_error_detail; else -> R.string.setup_generic_error_detail })
         SetupScreen.MANUAL -> {

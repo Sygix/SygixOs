@@ -16,10 +16,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.RemoteKeys
 import fr.sygix.sygixos.core.designsystem.RowStateKind
+import fr.sygix.sygixos.core.designsystem.SygixColors
 import fr.sygix.sygixos.core.designsystem.SygixOsTheme
 import fr.sygix.sygixos.core.designsystem.assertStateIcon
 import fr.sygix.sygixos.domain.TsuyuProbe
 import fr.sygix.sygixos.model.*
+import fr.sygix.sygixos.textLayout
 import fr.sygix.sygixos.ui.settings.LauncherSystemActions
 import fr.sygix.sygixos.ui.settings.LauncherSystemControls
 import fr.sygix.sygixos.ui.settings.launcherSummaryLabel
@@ -79,7 +81,7 @@ class DefaultLauncherPanelTest : RemoteKeys {
     @Test fun rejectedAuthorizationHasErrorAndRetryFocus() {
         state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(error = true))
         show(SetupScreen.AUTHORIZE)
-        compose.onNodeWithTag("setup-error-title").assertTextEquals("Autorisation refusée")
+        compose.onNodeWithTag("setup-error-title", useUnmergedTree = true).assertTextEquals("Autorisation refusée")
         compose.onNodeWithTag("setup-authorize-retry").assertIsFocused()
         send(Key.DirectionLeft); compose.onNodeWithTag("setup-authorize-back").assertIsFocused()
         send(Key.DirectionLeft); send(Key.DirectionUp); send(Key.DirectionDown)
@@ -160,8 +162,14 @@ class DefaultLauncherPanelTest : RemoteKeys {
     }
 
     @Test fun failedStepShowsCancellationAndRetry() {
-        state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(steps = mapOf(SetupStep.HOME to SetupStepState.FAILED, SetupStep.VERIFY to SetupStepState.CANCELLED)))
+        state.value = state.value.copy(defaultLauncher = state.value.defaultLauncher.copy(steps = mapOf(SetupStep.VENDOR_BOOT to SetupStepState.DONE, SetupStep.HOME to SetupStepState.FAILED, SetupStep.VERIFY to SetupStepState.CANCELLED)))
         show(SetupScreen.FAILED)
+        compose.onNodeWithTag("setup-error").assertTextEquals("!", "L'écran d'accueil n'a pas pu être réglé", "La touche Home ouvre encore l'accueil Google TV. Vérifiez que le débogage est toujours activé, puis réessayez.")
+        val title = compose.onNodeWithTag("setup-error-title", useUnmergedTree = true).fetchSemanticsNode().textLayout()
+        assertEquals(SygixColors.OnDark, title!!.layoutInput.style.color)
+        compose.onNodeWithTag("setup-step-boot-detail").assertTextEquals("La TV laisse SygixOs démarrer avec elle")
+        compose.onNodeWithTag("setup-step-home-detail").assertTextEquals("La touche Home ouvre encore l'accueil Google TV")
+        compose.onNodeWithTag("setup-step-verify-detail").assertTextEquals("Non effectuée")
         compose.onNodeWithTag("setup-failed-retry").assertIsFocused()
         compose.onNodeWithTag("setup-step-home-state").assertTextEquals("Échec")
         compose.assertStateIcon("setup-step-home", RowStateKind.PROBLEM)
@@ -175,12 +183,12 @@ class DefaultLauncherPanelTest : RemoteKeys {
             SetupStep.ACCESSIBILITY to SetupStepState.DONE, SetupStep.OVERLAY to SetupStepState.DONE, SetupStep.BOOT to SetupStepState.DONE,
         )))
         show(SetupScreen.FAILED)
-        compose.onNodeWithTag("setup-error-title").assertTextEquals("Le démarrage automatique n'a pas pu être autorisé")
+        compose.onNodeWithTag("setup-error-title", useUnmergedTree = true).assertTextEquals("Le démarrage automatique n'a pas pu être autorisé")
         compose.onNodeWithTag("setup-step-boot-state").assertTextEquals("Échec")
         compose.onNodeWithTag("setup-failed-retry").assertIsFocused().assertIsDisplayed()
-        val button = compose.onNodeWithTag("setup-failed-retry").fetchSemanticsNode().boundsInRoot
-        val viewport = compose.onNodeWithTag("setup-panel").fetchSemanticsNode().boundsInRoot
-        assertTrue(button.bottom <= viewport.bottom)
+        val panel = compose.onNodeWithTag("setup-failed").getUnclippedBoundsInRoot()
+        val viewport = compose.onRoot().getUnclippedBoundsInRoot()
+        assertTrue("$panel", panel.top >= viewport.top && panel.bottom <= viewport.bottom)
     }
 
     @Test fun successTipDisappearsWhenDebugIsDisabled() {

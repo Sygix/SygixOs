@@ -75,6 +75,7 @@
     <string name="setup_failed_description">"One step didn't finish. Completed steps stay in place, so you can try again."</string>
     <string name="setup_home_error">"Couldn't set the home screen"</string>
     <string name="setup_home_error_detail">"The Home button still opens the Google TV home screen. Make sure debugging is still on, then try again."</string>
+    <string name="setup_home_failed_detail">"The Home button still opens the Google TV home screen"</string>
     <string name="setup_generic_error">"Couldn't confirm a setting"</string>
     <string name="setup_generic_error_detail">"Make sure debugging is still on, then try again. The statuses shown come from the TV."</string>
     <string name="setup_vendor_boot_error">"Couldn't allow auto-start"</string>
