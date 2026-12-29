@@ -54,6 +54,7 @@ fun TvPopup(
     insetEnd: Dp = Dimens.DropdownInsetEnd,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    LocalOpenPanels.current.Add()
     val position = with(LocalDensity.current) { BelowAnchor(offset.roundToPx(), insetEnd.roundToPx()) }
     Popup(popupPositionProvider = position, onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
         GlassSurface(
@@ -74,6 +75,7 @@ fun TvDialog(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    LocalOpenPanels.current.Add()
     Popup(onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
         MenuPanel(modifier.testTag(tag).windowKeys(LocalFastNavigation.current, onClose), width, corner, content)
     }

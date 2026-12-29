@@ -133,6 +133,7 @@ L'UI SHALL rester sombre sur noir pur, avec posters plein cadre et police Figtre
 Le launcher SHALL être navigable au DPAD uniquement.
 
 - DPAD natif uniquement ; Home de la télécommande retourne au launcher
+- Dès qu'un panneau ou une liste s'ouvre par-dessus un écran, les flèches, OK, Retour et Menu n'agissent plus sur cet écran, même avant que le panneau soit visible ; le volume n'est pas retenu
 
 #### Scenario: comportement
 - **WHEN** la capability est utilisée

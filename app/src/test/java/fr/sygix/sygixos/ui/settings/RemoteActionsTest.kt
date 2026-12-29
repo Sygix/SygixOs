@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.sygix.sygixos.RemoteKeys
+import fr.sygix.sygixos.core.designsystem.FastNavigationHost
 import fr.sygix.sygixos.data.KeyApp
 import fr.sygix.sygixos.domain.KeyCaptureState
 import fr.sygix.sygixos.domain.KeyCodes
@@ -56,7 +57,7 @@ class RemoteActionsTest : RemoteKeys {
 
     private fun open() {
         harness.openSettings()
-        compose.setContent { WithTestArtwork { harness.Content() } }
+        compose.setContent { WithTestArtwork { FastNavigationHost { harness.Content() } } }
         compose.waitForIdle()
         repeat(3) { press(Key.DirectionDown) }
         press(Key.DirectionRight)
@@ -115,6 +116,17 @@ class RemoteActionsTest : RemoteKeys {
         repeat(2) { inPanel(Key.DirectionUp) }
         inPanel(Key.Enter)
         focused("remote-key-176").shows("Reprendre la lecture")
+    }
+
+    @Test
+    fun `a key pressed before the panel receives them leaves the list behind in place`() {
+        open()
+        openRow("remote-key-176")
+        listOf(Key.DirectionDown, Key.DirectionLeft, Key.Back).forEach { press(it) }
+        focused("remote-key-176")
+        focused("remote-action-tv")
+        inPanel(Key.DirectionDown)
+        focused("remote-action-none")
     }
 
     @Test

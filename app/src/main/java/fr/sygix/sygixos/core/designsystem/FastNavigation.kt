@@ -74,9 +74,10 @@ fun Modifier.fastNavigationKeys(navigation: FastNavigation): Modifier = onPrevie
 @Composable
 fun FastNavigationHost(content: @Composable () -> Unit) {
     val navigation = remember { FastNavigation() }
+    val panels = remember { OpenPanels() }
     LaunchedEffect(navigation) { navigation.expireAfterPauses() }
-    CompositionLocalProvider(LocalFastNavigation provides navigation) {
-        Box(Modifier.fastNavigationKeys(navigation), propagateMinConstraints = true) { content() }
+    CompositionLocalProvider(LocalFastNavigation provides navigation, LocalOpenPanels provides panels) {
+        Box(Modifier.fastNavigationKeys(navigation).keysHeldBehind(panels), propagateMinConstraints = true) { content() }
     }
 }
 
