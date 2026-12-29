@@ -96,9 +96,10 @@ class SettingsViewModel(
         installed,
         sourceCounts,
         aboutUpdate,
-    ) { disabled, installed, frozenCounts, update ->
+        apps.names,
+    ) { disabled, installed, frozenCounts, update, names ->
         SettingsState(
-            sources = SettingsOrdering.sources(installed, frozenCounts.orEmpty()).map { app ->
+            sources = SettingsOrdering.sources(installed, frozenCounts.orEmpty(), names).map { app ->
                 SourceRow(app = app, enabled = app.packageName !in disabled)
             },
             version = version,

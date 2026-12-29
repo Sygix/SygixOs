@@ -9,14 +9,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import fr.sygix.sygixos.model.TvApp
+import java.util.Locale
 
 interface InstalledAppsReader {
+    fun language(): Locale
     fun tvApps(): Result<List<TvApp>>
     fun ordinaryApps(tvPackages: Set<String>): Result<List<TvApp>>
     fun app(packageName: String): Result<TvApp?>
 }
 
 class InstalledAppsSource(private val context: Context) : InstalledAppsReader {
+
+    override fun language(): Locale = context.inAppLocale()
 
     override fun tvApps(): Result<List<TvApp>> = runCatching { query(Intent.CATEGORY_LEANBACK_LAUNCHER) }
 

@@ -17,6 +17,8 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.sygix.sygixos.domain.SettingsOrdering
+import fr.sygix.sygixos.domain.alphabetical
+import java.util.Locale
 import fr.sygix.sygixos.model.TvApp
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancelAndJoin
@@ -202,7 +204,7 @@ class TvProviderHeroSourceFlowTest {
         provider.watchNextRows.add(arrayOf("com.mixed", "1"))
         provider.watchNextRows.add(arrayOf("com.zed", "1"))
         val apps = listOf(TvApp("com.alpha", "Alpha"), TvApp("com.zed", "Zed"), TvApp("com.big", "Big"), TvApp("com.mixed", "Mixed"), TvApp("com.beta", "Beta"))
-        val sorted = SettingsOrdering.sources(apps, TvProviderHeroSource(context, queries = virtualQueries(), io = StandardTestDispatcher(testScheduler)).programCounts())
+        val sorted = SettingsOrdering.sources(apps, TvProviderHeroSource(context, queries = virtualQueries(), io = StandardTestDispatcher(testScheduler)).programCounts(), alphabetical(Locale.FRENCH))
         assertEquals(listOf("Big", "Mixed", "Zed", "Alpha", "Beta"), sorted.map { it.label })
     }
 }

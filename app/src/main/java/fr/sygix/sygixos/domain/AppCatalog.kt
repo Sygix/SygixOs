@@ -22,10 +22,10 @@ object AppCatalog {
         else -> PinState.AVAILABLE
     }
 
-    fun grid(apps: List<TvApp>, order: List<String> = emptyList()): List<TvApp> {
+    fun grid(apps: List<TvApp>, names: Comparator<String>, order: List<String> = emptyList()): List<TvApp> {
         val byPackage = apps.associateBy { it.packageName }
         val ordered = order.mapNotNull(byPackage::get)
-        val rest = apps.filter { it.packageName !in order }.sortedWith(compareBy(alphabetical()) { it.label })
+        val rest = apps.filter { it.packageName !in order }.sortedWith(compareBy(names) { it.label })
         return ordered + rest
     }
 

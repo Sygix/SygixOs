@@ -8,7 +8,7 @@ package fr.sygix.sygixos.domain
 import java.text.Collator
 import java.util.Locale
 
-fun alphabetical(locale: Locale = Locale.getDefault()): Comparator<String> {
+fun alphabetical(locale: Locale): Comparator<String> {
     val collator = Collator.getInstance(locale)
     return Comparator { first, second -> collator.compare(first, second) }
 }

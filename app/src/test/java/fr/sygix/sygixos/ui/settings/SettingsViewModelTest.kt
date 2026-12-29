@@ -8,6 +8,8 @@ package fr.sygix.sygixos.ui.settings
 import android.content.Intent
 import fr.sygix.sygixos.MainDispatcherRule
 import fr.sygix.sygixos.await
+import fr.sygix.sygixos.coldStart
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -159,6 +161,23 @@ class SettingsViewModelTest {
         vm.counts.await { it != null }
         assertEquals(listOf("A", "B"), vm.state.await { it.sources.size == 2 }.sourceLabels())
         counting.cancel()
+    }
+
+    @Test
+    fun `every list of apps follows the alphabet of SygixOs and not the one of the TV`() = runTest(mainDispatcher.dispatcher) {
+        val inFrench = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("sv"))
+            coldStart(tv = "sv", language = "fr")
+            val h = harness()
+            h.install("Zoo", "Öppen", "Voyage")
+            val ordered = listOf("Öppen", "Voyage", "Zoo")
+            assertEquals(ordered, h.repo.catalog.first { it.grid.size == 3 }.grid.map { it.label })
+            assertEquals(ordered, h.viewModel.state.await { it.sources.size == 3 }.sourceLabels())
+            assertEquals(ordered, h.apps.state.await { it.grid.size == 3 }.grid.map { it.app.label })
+        } finally {
+            Locale.setDefault(inFrench)
+        }
     }
 
     @Test

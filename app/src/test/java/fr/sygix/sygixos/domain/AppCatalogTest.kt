@@ -6,10 +6,13 @@
 package fr.sygix.sygixos.domain
 
 import fr.sygix.sygixos.model.TvApp
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AppCatalogTest {
+
+    private val names = alphabetical(Locale.FRENCH)
 
     private val apps = listOf(
         TvApp("com.netflix", "Netflix"),
@@ -19,16 +22,16 @@ class AppCatalogTest {
 
     @Test
     fun `grid is ordered alphabetically and keeps pinned apps`() {
-        val grid = AppCatalog.grid(apps)
+        val grid = AppCatalog.grid(apps, names)
         assertEquals(listOf("com.alpha", "com.netflix", "com.zeta"), grid.map { it.packageName })
     }
 
     @Test
     fun `apps never moved are ordered like the displayed language, after the ones that were moved`() {
         val named = listOf("Voyage", "Écran", "Zoo", "arte").map { TvApp("com.${it.lowercase()}", it) }
-        assertEquals(listOf("arte", "Écran", "Voyage", "Zoo"), AppCatalog.grid(named).map { it.label })
-        assertEquals(listOf("Zoo", "arte", "Écran", "Voyage"), AppCatalog.grid(named, listOf("com.zoo")).map { it.label })
-        assertEquals(listOf("Zoo", "Voyage", "Écran", "arte"), AppCatalog.grid(named, listOf("com.zoo", "com.voyage", "com.écran", "com.arte")).map { it.label })
+        assertEquals(listOf("arte", "Écran", "Voyage", "Zoo"), AppCatalog.grid(named, names).map { it.label })
+        assertEquals(listOf("Zoo", "arte", "Écran", "Voyage"), AppCatalog.grid(named, names, listOf("com.zoo")).map { it.label })
+        assertEquals(listOf("Zoo", "Voyage", "Écran", "arte"), AppCatalog.grid(named, names, listOf("com.zoo", "com.voyage", "com.écran", "com.arte")).map { it.label })
     }
 
     @Test
@@ -45,7 +48,7 @@ class AppCatalogTest {
 
     @Test
     fun `grid follows persisted order then appends new apps alphabetically`() {
-        val grid = AppCatalog.grid(apps, listOf("com.zeta", "com.ghost", "com.netflix"))
+        val grid = AppCatalog.grid(apps, names, listOf("com.zeta", "com.ghost", "com.netflix"))
         assertEquals(listOf("com.zeta", "com.netflix", "com.alpha"), grid.map { it.packageName })
     }
 

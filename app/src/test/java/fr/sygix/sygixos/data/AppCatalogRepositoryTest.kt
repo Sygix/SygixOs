@@ -15,6 +15,7 @@ import fr.sygix.sygixos.data.FakeInstalledApps.Companion.TV
 import fr.sygix.sygixos.domain.InstalledApps
 import fr.sygix.sygixos.domain.PackageChange
 import fr.sygix.sygixos.model.TvApp
+import java.util.Locale
 import fr.sygix.sygixos.testDataStore
 import java.io.File
 import java.io.IOException
@@ -83,6 +84,20 @@ class AppCatalogRepositoryTest {
         assertEquals(listOf("com.phone"), publish(PackageChange.One("com.phone")))
         assertEquals(Catalog(emptyList(), listOf(phone.copy(forTv = true), tv)), published.last())
         assertEquals(listOf(TV, ORDINARY), publish(PackageChange.All))
+    }
+
+    @Test
+    fun `the grid follows the language even when no name changes`() = runTest {
+        apps.install(TvApp("com.open", "Öppen"), TvApp("com.zoo", "Zoo"))
+        val repo = follow()
+        assertEquals(listOf("Öppen", "Tv", "Zoo"), published.last().grid.map { it.label })
+        apps.locale = Locale.forLanguageTag("sv")
+        changes.tryEmit(PackageChange.All)
+        runCurrent()
+        assertEquals(listOf("Tv", "Zoo", "Öppen"), published.last().grid.map { it.label })
+        repo.moveInGrid("com.tv", 1)
+        runCurrent()
+        assertEquals(listOf("Zoo", "Tv", "Öppen"), published.last().grid.map { it.label })
     }
 
     @Test

@@ -5,6 +5,8 @@
 
 package fr.sygix.sygixos.data
 
+import android.content.ActivityNotFoundException
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
@@ -19,8 +21,14 @@ import fr.sygix.sygixos.R
 import fr.sygix.sygixos.TestSygixOsApp
 import fr.sygix.sygixos.chooseLanguage
 import fr.sygix.sygixos.coldStart
+import fr.sygix.sygixos.domain.KeyOrigin
+import fr.sygix.sygixos.domain.RemoteAction
 import fr.sygix.sygixos.installLeanbackActivity
+import fr.sygix.sygixos.ui.settings.RemoteLabels
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -88,6 +96,25 @@ class LocalizedPackagesTest {
         shadowOf(context.mainLooper).idle()
         val french = requireNotNull(artwork.load(app))
         assertEquals(french.bitmap.width, french.bitmap.height)
+    }
+
+    @Test
+    fun `the app of a key is named in the language of SygixOs`() = runTest {
+        install("com.app", appLabel = R.string.setup_debug_label)
+        val open = RemoteAction.OpenApp("com.app")
+        val messages = mutableListOf<String>()
+        val refusing = object : ContextWrapper(context) {
+            override fun startActivity(intent: Intent) = throw ActivityNotFoundException()
+        }
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val runner = RemoteActionRunner(refusing, LauncherSystemIntents { Intent() }, TvIntents(refusing), MutableStateFlow(TvSourcesState.Loading), SleepControl(),
+            CoroutineScope(backgroundScope.coroutineContext + dispatcher), messages::add, io = dispatcher, main = dispatcher, sourcePanel = { null })
+        for ((language, name) in listOf("es" to "Depuración", "it" to "Debug")) {
+            coldStart(tv = "fr", language = language)
+            assertEquals(name, RemoteLabels(context, emptyMap()).originalName(KeyOrigin.Original(open)))
+            runner.run(open)
+            assertTrue(messages.last(), messages.last().endsWith(" $name"))
+        }
     }
 
     @Test

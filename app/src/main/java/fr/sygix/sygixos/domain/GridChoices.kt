@@ -18,10 +18,10 @@ data class GridChoices(
 
     fun unhide(packages: Collection<String>): GridChoices = copy(hidden = hidden - packages.toSet())
 
-    fun add(packageName: String, installed: InstalledApps): GridChoices {
+    fun add(packageName: String, installed: InstalledApps, names: Comparator<String>): GridChoices {
         if (!installed.isOrdinary(packageName)) return unhide(listOf(packageName))
         val unplaced = installed.ofLauncher(added).filter { it.packageName !in order }
-        val shown = order + AppCatalog.grid(unplaced).map { it.packageName }
+        val shown = order + AppCatalog.grid(unplaced, names).map { it.packageName }
         return copy(order = shown - packageName + packageName, added = added + packageName, hidden = hidden - packageName)
     }
 
@@ -34,8 +34,8 @@ data class GridChoices(
         nextInDock = if (packageName in pinned) pinned.after(packageName) else null,
     )
 
-    fun restore(packageName: String, place: GridPlace, installed: InstalledApps): GridChoices {
-        val added = add(packageName, installed)
+    fun restore(packageName: String, place: GridPlace, installed: InstalledApps, names: Comparator<String>): GridChoices {
+        val added = add(packageName, installed, names)
         val back = if (installed.isOrdinary(packageName)) added.copy(order = added.order.moveBefore(place.nextInGrid, packageName)) else added
         val dock = AppCatalog.dock(installed.shown(back), back.pinned)
         return if (place.nextInDock == null || dock.size >= AppCatalog.MAX_DOCK) back

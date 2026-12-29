@@ -13,9 +13,11 @@ import fr.sygix.sygixos.domain.InstalledApps
 import fr.sygix.sygixos.domain.PackageChange
 import fr.sygix.sygixos.domain.RemovedUpNextContent
 import fr.sygix.sygixos.domain.UpNextContentKey
+import fr.sygix.sygixos.domain.alphabetical
 import fr.sygix.sygixos.domain.attempt
 import fr.sygix.sygixos.model.TvApp
 import fr.sygix.sygixos.model.UpNextPosition
+import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +43,9 @@ class AppCatalogRepository(
     private val changes: SharedFlow<PackageChange> = MutableSharedFlow(),
 ) {
     private val installed = MutableStateFlow<InstalledApps?>(null)
+    private val locale = MutableStateFlow(Locale.ROOT)
+    val names: Flow<Comparator<String>> = locale.map(::alphabetical)
+    private val alphabet get() = alphabetical(locale.value)
     private val reading = Mutex()
 
     private val choices: Flow<GridChoices> = prefs.gridChoices.retryingReads()
@@ -63,11 +68,11 @@ class AppCatalogRepository(
     val allApps: Flow<List<TvApp>> = combine(installed.filterNotNull(), choices.map { it.added }.distinctUntilChanged(), InstalledApps::ofLauncher)
         .distinctUntilChanged()
 
-    val catalog: Flow<Catalog> = combine(installed.filterNotNull(), choices) { apps, choices ->
+    val catalog: Flow<Catalog> = combine(installed.filterNotNull(), choices, names) { apps, choices, names ->
         val shown = apps.shown(choices)
         Catalog(
             dock = AppCatalog.dock(shown, choices.pinned),
-            grid = AppCatalog.grid(shown, choices.order),
+            grid = AppCatalog.grid(shown, names, choices.order),
             addable = apps.addable(choices),
         )
     }.distinctUntilChanged()
@@ -82,6 +87,7 @@ class AppCatalogRepository(
     }
 
     suspend fun refreshApps() = reading.withLock {
+        locale.value = withContext(io) { reader.language() }
         val known = installed.value ?: prefs.cachedApps.retryingReads().first()
         installed.value = known
         val tv = read { reader.tvApps() }.getOrNull()?.takeIf { it.isNotEmpty() || known?.tv.isNullOrEmpty() }
@@ -116,14 +122,14 @@ class AppCatalogRepository(
     }
 
     suspend fun addToGrid(packageName: String) {
-        choose { choices, apps -> choices.add(packageName, apps) }
+        choose { choices, apps -> choices.add(packageName, apps, alphabet) }
     }
 
     suspend fun removeFromGrid(packageName: String): GridPlace =
         choose { choices, apps -> choices.remove(packageName, apps) }.placeOf(packageName)
 
     suspend fun restoreToGrid(packageName: String, place: GridPlace) {
-        choose { choices, apps -> choices.restore(packageName, place, apps) }
+        choose { choices, apps -> choices.restore(packageName, place, apps, alphabet) }
     }
 
     suspend fun togglePin(packageName: String) {
@@ -135,7 +141,7 @@ class AppCatalogRepository(
 
     suspend fun moveInGrid(packageName: String, delta: Int) {
         choose { choices, apps ->
-            val order = AppCatalog.grid(apps.shown(choices), choices.order).map { it.packageName }
+            val order = AppCatalog.grid(apps.shown(choices), alphabet, choices.order).map { it.packageName }
             choices.copy(order = withHiddenKept(choices, apps, AppCatalog.move(order, packageName, delta)))
         }
     }
@@ -146,7 +152,7 @@ class AppCatalogRepository(
 
     private fun withHiddenKept(choices: GridChoices, apps: InstalledApps, visibleOrder: List<String>): List<String> {
         if (choices.hidden.isEmpty()) return visibleOrder
-        val oldFull = AppCatalog.grid(apps.ofLauncher(choices.added), choices.order).map { it.packageName }
+        val oldFull = AppCatalog.grid(apps.ofLauncher(choices.added), alphabet, choices.order).map { it.packageName }
         val remaining = visibleOrder.toMutableList()
         return oldFull.map { pkg -> if (pkg in choices.hidden) pkg else remaining.removeFirstOrNull() }
             .filterNotNull() + remaining

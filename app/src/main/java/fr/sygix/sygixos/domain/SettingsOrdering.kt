@@ -9,16 +9,15 @@ import fr.sygix.sygixos.model.TvApp
 
 object SettingsOrdering {
 
-    private val byLabel get() = compareBy<TvApp, String>(alphabetical()) { it.label }
-
-    fun sources(apps: List<TvApp>, counts: Map<String, Int>): List<TvApp> {
+    fun sources(apps: List<TvApp>, counts: Map<String, Int>, names: Comparator<String>): List<TvApp> {
+        val byLabel = compareBy<TvApp, String>(names) { it.label }
         val (publishing, silent) = apps.partition { (counts[it.packageName] ?: 0) > 0 }
         return publishing.sortedWith(compareByDescending<TvApp> { counts.getValue(it.packageName) }.then(byLabel)) +
             silent.sortedWith(byLabel)
     }
 
-    fun hidden(apps: List<TvApp>, dates: Map<String, Long?>): List<TvApp> {
+    fun hidden(apps: List<TvApp>, dates: Map<String, Long?>, names: Comparator<String>): List<TvApp> {
         val (dated, undated) = apps.partition { dates[it.packageName] != null }
-        return dated.sortedByDescending { dates.getValue(it.packageName) } + undated.sortedWith(byLabel)
+        return dated.sortedByDescending { dates.getValue(it.packageName) } + undated.sortedWith(compareBy(names) { it.label })
     }
 }

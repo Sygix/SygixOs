@@ -37,6 +37,7 @@ import fr.sygix.sygixos.data.FakeUpdateController
 import fr.sygix.sygixos.data.UpdateController
 import fr.sygix.sygixos.data.InstalledAppsSource
 import fr.sygix.sygixos.data.LauncherPrefs
+import fr.sygix.sygixos.data.inAppLocale
 import fr.sygix.sygixos.domain.RemovedUpNextContent
 import fr.sygix.sygixos.domain.UpNextContentKey
 import fr.sygix.sygixos.model.LauncherSystemState
@@ -96,7 +97,7 @@ internal class SettingsHarness(
     }
 
     val apps: AppsViewModel by lazy {
-        stored(AppsViewModel(repo, { context.resources.configuration.locales[0] }, { showChoiceNotSaved(context) }))
+        stored(AppsViewModel(repo, context::inAppLocale, { showChoiceNotSaved(context) }))
     }
 
     val contents: HiddenContentsViewModel by lazy { stored(HiddenContentsViewModel(repo, context, io)) }

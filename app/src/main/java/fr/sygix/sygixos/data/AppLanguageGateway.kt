@@ -12,6 +12,7 @@ import android.os.LocaleList
 import fr.sygix.sygixos.domain.AppLanguage
 import fr.sygix.sygixos.domain.LanguageState
 import fr.sygix.sygixos.domain.spokenOn
+import java.util.Locale
 
 interface AppLanguageGateway {
     fun current(): LanguageState
@@ -39,3 +40,5 @@ fun Context.inAppLanguage(): Context {
     val chosen = getSystemService(LocaleManager::class.java).applicationLocales
     return if (chosen.isEmpty) this else createConfigurationContext(Configuration().apply { setLocales(chosen) })
 }
+
+fun Context.inAppLocale(): Locale = inAppLanguage().resources.configuration.locales[0]

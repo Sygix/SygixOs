@@ -6,17 +6,19 @@
 package fr.sygix.sygixos.domain
 
 import fr.sygix.sygixos.model.TvApp
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class GridChoicesTest {
+    private val alphabet = alphabetical(Locale.FRENCH)
     private fun tv(name: String) = TvApp(name, name)
     private fun phone(name: String) = TvApp(name, name, forTv = false)
 
     private var installed = InstalledApps(tv = listOf(tv("a"), tv("b"), tv("c")), ordinary = listOf(phone("aa"), phone("bb")))
 
-    private fun grid(choices: GridChoices) = AppCatalog.grid(installed.shown(choices), choices.order).map { it.packageName }
+    private fun grid(choices: GridChoices) = AppCatalog.grid(installed.shown(choices), alphabet, choices.order).map { it.packageName }
 
     private fun addable(choices: GridChoices) = installed.addable(choices).map { it.packageName }
 
@@ -25,7 +27,7 @@ class GridChoicesTest {
         val choices = GridChoices(pinned = listOf("b"), hidden = setOf("c", "gone"), added = setOf("aa"))
         assertEquals(listOf("a", "aa", "b"), grid(choices))
         assertEquals(listOf("c", "bb"), addable(choices))
-        val all = choices.add("c", installed).add("bb", installed)
+        val all = choices.add("c", installed, alphabet).add("bb", installed, alphabet)
         assertEquals(emptyList<String>(), addable(all))
         assertEquals(listOf("a"), addable(all.remove("a", installed)))
         assertEquals(listOf("bb"), addable(all.remove("bb", installed)))
@@ -33,10 +35,10 @@ class GridChoicesTest {
 
     @Test
     fun `an added app takes the last place with or without a chosen order`() {
-        assertEquals(listOf("a", "b", "c", "aa"), grid(GridChoices().add("aa", installed)))
-        assertEquals(listOf("a", "b", "c", "bb", "aa"), grid(GridChoices().add("bb", installed).add("aa", installed)))
+        assertEquals(listOf("a", "b", "c", "aa"), grid(GridChoices().add("aa", installed, alphabet)))
+        assertEquals(listOf("a", "b", "c", "bb", "aa"), grid(GridChoices().add("bb", installed, alphabet).add("aa", installed, alphabet)))
         val chosen = GridChoices(order = listOf("c", "gone", "a"), hidden = setOf("c"))
-        val added = chosen.add("aa", installed)
+        val added = chosen.add("aa", installed, alphabet)
         assertEquals(listOf("c", "gone", "a", "b", "aa"), added.order)
         assertEquals(listOf("a", "b", "aa"), grid(added))
         installed = installed.with("a0", tv("a0"))
@@ -48,7 +50,7 @@ class GridChoicesTest {
         val choices = GridChoices(pinned = listOf("b"), order = listOf("c", "b", "a"))
         val hidden = choices.remove("b", installed)
         assertEquals(listOf("c", "a"), grid(hidden))
-        val back = hidden.add("b", installed)
+        val back = hidden.add("b", installed, alphabet)
         assertEquals(listOf("c", "b", "a"), grid(back))
         assertEquals(emptyList<String>(), back.pinned)
     }
@@ -75,7 +77,7 @@ class GridChoicesTest {
         val choices = GridChoices(pinned = listOf("aa", "b"), order = listOf("aa", "a", "b", "c"), added = setOf("aa"))
         val out = choices.remove("aa", installed)
         assertEquals(GridChoices(pinned = listOf("b"), order = listOf("a", "b", "c")), out)
-        assertEquals(listOf("a", "b", "c", "aa"), grid(out.add("aa", installed)))
+        assertEquals(listOf("a", "b", "c", "aa"), grid(out.add("aa", installed, alphabet)))
     }
 
     @Test
@@ -83,7 +85,7 @@ class GridChoicesTest {
         installed = InstalledApps(tv = listOf(tv("a"), tv("b")), ordinary = listOf(phone("c")))
         val hidden = GridChoices(order = listOf("c", "a", "b"), hidden = setOf("c"))
         assertEquals(listOf("c"), addable(hidden))
-        val added = hidden.add("c", installed)
+        val added = hidden.add("c", installed, alphabet)
         assertEquals(listOf("a", "b", "c"), grid(added))
         assertEquals(emptySet<String>(), added.hidden)
     }
@@ -95,10 +97,10 @@ class GridChoicesTest {
         val both = first.remove("bb", installed)
         val placeOfFirst = choices.placeOf("aa")
         val placeOfSecond = first.placeOf("bb")
-        assertEquals(choices, both.restore("aa", placeOfFirst, installed).restore("bb", placeOfSecond, installed))
-        assertEquals(choices, both.restore("bb", placeOfSecond, installed).restore("aa", placeOfFirst, installed))
+        assertEquals(choices, both.restore("aa", placeOfFirst, installed, alphabet).restore("bb", placeOfSecond, installed, alphabet))
+        assertEquals(choices, both.restore("bb", placeOfSecond, installed, alphabet).restore("aa", placeOfFirst, installed, alphabet))
         val hidden = choices.remove("a", installed)
-        assertEquals(choices, hidden.restore("a", choices.placeOf("a"), installed))
+        assertEquals(choices, hidden.restore("a", choices.placeOf("a"), installed, alphabet))
     }
 
     @Test
@@ -108,7 +110,7 @@ class GridChoicesTest {
         val choices = GridChoices(pinned = names.take(6))
         val place = choices.placeOf("p1")
         val filled = choices.remove("p1", installed).let { it.copy(pinned = it.pinned + "p7") }
-        assertEquals(filled.pinned, filled.restore("p1", place, installed).pinned)
+        assertEquals(filled.pinned, filled.restore("p1", place, installed, alphabet).pinned)
         assertNull(choices.placeOf("p7").nextInDock)
     }
 }

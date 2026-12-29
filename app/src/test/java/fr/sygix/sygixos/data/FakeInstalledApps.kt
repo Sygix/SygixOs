@@ -6,17 +6,21 @@
 package fr.sygix.sygixos.data
 
 import fr.sygix.sygixos.model.TvApp
+import java.util.Locale
 
 class FakeInstalledApps(vararg apps: TvApp) : InstalledAppsReader {
     private val installed = apps.associateByTo(LinkedHashMap()) { it.packageName }
     val reads = mutableListOf<String>()
     var failing: Set<String> = emptySet()
+    var locale: Locale = Locale.FRENCH
 
     fun install(vararg apps: TvApp) = apps.forEach { installed[it.packageName] = it }
 
     fun uninstall(packageName: String) {
         installed.remove(packageName)
     }
+
+    override fun language() = locale
 
     override fun tvApps() = read(TV) { installed.values.filter { it.forTv } }
 

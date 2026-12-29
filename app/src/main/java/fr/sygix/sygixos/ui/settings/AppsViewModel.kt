@@ -15,6 +15,7 @@ import fr.sygix.sygixos.R
 import fr.sygix.sygixos.data.AppCatalogRepository
 import fr.sygix.sygixos.data.Catalog
 import fr.sygix.sygixos.data.inAppLanguage
+import fr.sygix.sygixos.data.inAppLocale
 import fr.sygix.sygixos.domain.AppSearch
 import fr.sygix.sygixos.domain.GridPlace
 import fr.sygix.sygixos.domain.HiddenPaneLayout
@@ -209,7 +210,7 @@ class AppsViewModel(
     ) {
         constructor(library: Library, names: Comparator<String>) : this(
             names = names,
-            hidden = SettingsOrdering.hidden(library.catalog.addable.filter { it.forTv }, library.hiddenDates).map { it.packageName },
+            hidden = SettingsOrdering.hidden(library.catalog.addable.filter { it.forTv }, library.hiddenDates, names).map { it.packageName },
             grid = library.catalog.grid.sortedWith(compareBy(names) { it.label }).map { it.packageName },
             searchable = library.catalog.run { grid.size + addable.count { it.forTv } } >= AppSearch.MIN_APPS,
             addable = library.catalog.addable.isNotEmpty(),
@@ -234,7 +235,7 @@ class AppsViewModel(
 
 fun appsViewModel(graph: AppGraph) = AppsViewModel(
     apps = graph.appCatalogRepository,
-    language = { graph.context.inAppLanguage().resources.configuration.locales[0] },
+    language = graph.context::inAppLocale,
     onNotSaved = { showChoiceNotSaved(graph.context) },
 )
 

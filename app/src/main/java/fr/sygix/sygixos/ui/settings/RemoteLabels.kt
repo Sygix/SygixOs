@@ -11,6 +11,7 @@ import androidx.annotation.StringRes
 import fr.sygix.sygixos.R
 import fr.sygix.sygixos.data.inAppLanguage
 import fr.sygix.sygixos.data.label
+import fr.sygix.sygixos.data.localizedPackages
 import fr.sygix.sygixos.data.port
 import fr.sygix.sygixos.domain.KeyOrigin
 import fr.sygix.sygixos.domain.KnownKey
@@ -28,6 +29,7 @@ data class RemoteKeyName(val text: String, val numbered: Boolean = false)
 
 class RemoteLabels(context: Context, private val knownKeys: Map<Int, KnownKey>) {
     private val context = context.inAppLanguage()
+    private val packages = context.localizedPackages()
 
     fun text(@StringRes id: Int, vararg arguments: Any): String = context.getString(id, *arguments)
 
@@ -111,9 +113,7 @@ class RemoteLabels(context: Context, private val knownKeys: Map<Int, KnownKey>) 
         else -> text(R.string.remote_action_origin)
     }
 
-    private fun appName(packageName: String): String? = context.packageManager.run {
-        runCatching { getApplicationLabel(getApplicationInfo(packageName, 0)).toString() }.getOrNull()
-    } ?: BrandNames[packageName]
+    private fun appName(packageName: String): String? = packages.label(packageName) ?: BrandNames[packageName]
 
     private companion object {
         val Digits = KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9

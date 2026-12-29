@@ -7,6 +7,7 @@ package fr.sygix.sygixos.data
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.util.Log
 import android.view.accessibility.AccessibilityManager
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.runningFold
 
 data class KeyApp(val packageName: String, val label: String)
@@ -28,17 +30,20 @@ data class KeyApp(val packageName: String, val label: String)
 class OtherKeyApps(private val context: Context, dispatcher: CoroutineDispatcher = Dispatchers.IO) {
     private val manager = context.getSystemService(AccessibilityManager::class.java)
 
-    val apps: Flow<List<KeyApp>> = callbackFlow {
+    private val services: Flow<Unit> = callbackFlow {
         val listener = AccessibilityManager.AccessibilityServicesStateChangeListener { trySend(Unit) }
         manager.addAccessibilityServicesStateChangeListener(Runnable::run, listener)
         send(Unit)
         awaitClose { manager.removeAccessibilityServicesStateChangeListener(listener) }
-    }.conflate().runningFold<Unit, List<KeyApp>?>(null) { known, _ ->
+    }
+
+    val apps: Flow<List<KeyApp>> = merge(services, context.broadcasts(Intent.ACTION_LOCALE_CHANGED)).conflate().runningFold<Unit, List<KeyApp>?>(null) { known, _ ->
         runCatching(::read).onFailure { Log.w("OtherKeyApps", "unreadable accessibility services", it) }.getOrDefault(known.orEmpty())
     }.filterNotNull().distinctUntilChanged().flowOn(dispatcher)
 
-    private fun read(): List<KeyApp> =
-        manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+    private fun read(): List<KeyApp> {
+        val packages = context.localizedPackages()
+        return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .mapNotNull { service -> service.resolveInfo?.serviceInfo?.applicationInfo?.let { service to it } }
             .filter { (service, app) ->
                 KeyService(
@@ -47,7 +52,8 @@ class OtherKeyApps(private val context: Context, dispatcher: CoroutineDispatcher
                     canFilterKeys = service.capabilities and AccessibilityServiceInfo.CAPABILITY_CAN_REQUEST_FILTER_KEY_EVENTS != 0,
                 ).isOtherKeyApp(context.packageName)
             }
-            .map { (_, app) -> KeyApp(app.packageName, app.loadLabel(context.packageManager).toString()) }
+            .map { (_, app) -> KeyApp(app.packageName, packages.label(app)) }
             .distinctBy(KeyApp::packageName)
-            .sortedWith(compareBy(alphabetical(), KeyApp::label))
+            .sortedWith(compareBy(alphabetical(context.inAppLocale()), KeyApp::label))
+    }
 }

@@ -499,7 +499,7 @@ OK sur une ligne SHALL appliquer ce choix à SygixOs seul, sans changer la langu
 
 #### Scenario: noms et bannières des applications
 - **WHEN** une langue est choisie dans SygixOs et que la TV en utilise une autre, y compris juste après un redémarrage de la TV
-- **THEN** les noms et les bannières des applications, sur l'accueil comme dans À suivre et le héro, s'affichent d'emblée dans la langue choisie quand l'application la propose, sinon selon les langues de la TV
+- **THEN** les noms et les bannières des applications, sur l'accueil, dans À suivre, le héro, les réglages et les messages des touches, s'affichent d'emblée dans la langue choisie quand l'application la propose, sinon selon les langues de la TV ; la grille et les listes d'applications des réglages suivent l'ordre alphabétique de la langue choisie ; le nom d'une entrée de la TV reste celui que donne la TV ou l'utilisateur
 
 #### Scenario: autres applications
 - **WHEN** une langue est choisie dans SygixOs

@@ -166,7 +166,7 @@ class RemoteActionRunner(
     }
 
     private fun appLabel(packageName: String): String? {
-        val label = context.packageManager.run { runCatching { getApplicationLabel(getApplicationInfo(packageName, 0)).toString() }.getOrNull() }
+        val label = context.localizedPackages().label(packageName)
         if (label != null && label != packageName) appLabels[packageName] = label
         return appLabels[packageName]
     }
