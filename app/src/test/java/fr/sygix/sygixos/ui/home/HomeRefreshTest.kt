@@ -44,8 +44,12 @@ import fr.sygix.sygixos.domain.PackageChange
 import fr.sygix.sygixos.domain.StartupSession
 import fr.sygix.sygixos.domain.ShelfPosters
 import fr.sygix.sygixos.domain.VisualQuality
+import fr.sygix.sygixos.domain.items
 import fr.sygix.sygixos.model.HeroItem
 import fr.sygix.sygixos.model.TvApp
+import fr.sygix.sygixos.model.UpNextContentType
+import fr.sygix.sygixos.model.UpNextItem
+import fr.sygix.sygixos.model.UpNextSourceEntry
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
@@ -55,6 +59,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -448,6 +453,44 @@ class HomeRefreshTest {
         runCurrent()
         assertEquals(4 to 3, heroReads to upNextReads)
         stop(observers)
+    }
+
+    @Test fun aLanguageChangedWhileTheScreenIsRecreatedNamesTheAppsAgainAndAnotherAppChangedMeanwhileReadsNothing() = runTest(main.dispatcher) {
+        var name = "Shows Box"
+        val reads = mutableListOf<String>()
+        val changes = MutableSharedFlow<PackageChange>(extraBufferCapacity = 1)
+        val upNext = object : fr.sygix.sygixos.domain.UpNextSource {
+            override suspend fun load(): Result<List<UpNextItem>> {
+                reads += "up next"
+                return Result.success(listOf(UpNextItem(1, UpNextSourceEntry("com.shows", name), UpNextContentType.MOVIE, "Fiction")))
+            }
+            override fun changes() = flowOf(Unit)
+        }
+        val home = viewModel(object : HeroContentProvider {
+            override suspend fun load(): List<HeroItem> {
+                reads += "hero"
+                return listOf(heroItem("a", "A", sourcePackage = "com.shows").copy(videoUrl = "https://example.invalid/a.mp4", sourceLabel = name))
+            }
+            override fun changes() = flowOf(Unit)
+        }, AppCatalogRepository(FakeInstalledApps(), LauncherPrefs(testDataStore()), main.dispatcher, changes), programClock = { testScheduler.currentTime }, upNext = upNext) { _, _ -> broken }
+        fun start() = listOf(backgroundScope.launch { home.heroUpdates.collect() }, backgroundScope.launch { home.upNextUpdates.collect() }).also { runCurrent() }
+        suspend fun recreate(screen: List<kotlinx.coroutines.Job>, change: PackageChange): List<kotlinx.coroutines.Job> {
+            screen.forEach { it.cancel() }
+            changes.emit(change)
+            home.artwork.invalidate(change)
+            runCurrent()
+            return start()
+        }
+        fun names() = (home.state.value as? HomeState.Ready)?.let { listOf(it.hero.items.singleOrNull()?.sourceLabel, it.upNext.items.singleOrNull()?.source?.label) }
+        var screen = start()
+        home.state.await { names() == listOf(name, name) }
+        screen = recreate(screen, PackageChange.One("com.other"))
+        assertEquals(listOf("hero", "up next"), reads.sorted())
+        name = "Émissions Box"
+        screen = recreate(screen, PackageChange.All)
+        assertEquals(listOf(name, name), names())
+        assertEquals(listOf("hero", "hero", "up next", "up next"), reads.sorted())
+        screen.forEach { it.cancel() }
     }
 
     @Test fun anAddedOrHiddenAppReadsNothingAgainAndAChangedImageReadsNoApp() = runTest(main.dispatcher) {

@@ -479,11 +479,11 @@ La rangée SHALL distinguer chargement, vide, erreur et accès refusé par sourc
 La rangée SHALL recharger le TV Provider sur notification, octroi de `READ_TV_LISTINGS` ou échéance de « Contenu héro TV Provider » de launcher-shell au premier plan. Au retour, les scénarios ci-dessous et « Contenus ouverts depuis SygixOs » SHALL déterminer la relecture. Les résultats SHALL suivre « Validité des programmes publiés ». L'apport du compte SHALL suivre sa source et son rafraîchissement propres (watch-tracking), et ses changements SHALL être projetés sans relire le TV Provider.
 
 #### Scenario: retour au premier plan
-- **WHEN** le launcher revient au premier plan après un changement du TV Provider pendant l'arrêt, après l'échéance de la périodicité de relecture ou après l'ouverture d'un contenu depuis la rangée, ou que la permission vient d'être accordée
+- **WHEN** le launcher revient au premier plan après un changement du TV Provider ou de la langue pendant l'arrêt, après l'échéance de la périodicité de relecture ou après l'ouverture d'un contenu depuis la rangée, ou que la permission vient d'être accordée
 - **THEN** la rangée se recharge une seule fois, le contenu précédent reste affiché pendant ce temps seulement s'il est encore valide
 
 #### Scenario: retour sans changement
-- **WHEN** le launcher revient au premier plan sans changement du TV Provider pendant l'arrêt, avant l'échéance de la périodicité et sans ouverture depuis la rangée
+- **WHEN** le launcher revient au premier plan sans changement du TV Provider ni de la langue pendant l'arrêt, avant l'échéance de la périodicité et sans ouverture depuis la rangée
 - **THEN** la rangée garde son contenu sans relire sa source ; ses échéances restent contrôlées selon « Validité des programmes publiés »
 
 #### Scenario: observer du provider

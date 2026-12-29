@@ -314,7 +314,7 @@ Le héro SHALL conserver les programmes watch next et preview encore publiés de
 
 #### Scenario: rafraîchissement automatique
 - **WHEN** un changement du TV Provider est signalé au premier plan ou que sa relecture périodique est due
-- **THEN** le provider est relu au plus tard toutes les 15 minutes au premier plan, jamais en arrière-plan ; le retour ne déclenche une relecture que si un changement a été signalé pendant l'arrêt ou si la relecture périodique est due (« Préchargement et mémoire », scénario « relecture au retour au premier plan ») ; le compte suit sa propre source partagée
+- **THEN** le provider est relu au plus tard toutes les 15 minutes au premier plan, jamais en arrière-plan ; le retour ne déclenche une relecture que si un changement a été signalé pendant l'arrêt, si la langue a changé ou si la relecture périodique est due (« Préchargement et mémoire », scénario « relecture au retour au premier plan ») ; le compte suit sa propre source partagée
 
 #### Scenario: programme retiré
 - **WHEN** une app retire un programme
@@ -659,7 +659,7 @@ Le launcher SHALL borner la validation : premiers visuels du héro au chargement
 
 #### Scenario: relecture au retour au premier plan
 - **WHEN** le launcher revient au premier plan
-- **THEN** les programmes du héro et d'À suivre ne sont relus que si le TV Provider a signalé un changement pendant l'arrêt ou si le délai de relecture du héro est échu ; un même changement ne provoque qu'une lecture d'À suivre ; les compteurs de programmes des réglages ne sont lus que réglages ouverts ; les échéances des images et programmes restent contrôlées comme en « retour au premier plan après libération »
+- **THEN** les programmes du héro et d'À suivre ne sont relus que si le TV Provider a signalé un changement pendant l'arrêt, si la langue a changé depuis leur lecture ou si le délai de relecture du héro est échu ; un même changement ne provoque qu'une lecture d'À suivre ; les compteurs de programmes des réglages ne sont lus que réglages ouverts ; les échéances des images et programmes restent contrôlées comme en « retour au premier plan après libération »
 
 #### Scenario: aperçu sans audio
 - **WHEN** une vidéo d'aperçu ou une vidéo nature joue dans le héro

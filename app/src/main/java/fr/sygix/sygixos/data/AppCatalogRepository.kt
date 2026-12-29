@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -45,6 +46,7 @@ class AppCatalogRepository(
     private val installed = MutableStateFlow<InstalledApps?>(null)
     private val locale = MutableStateFlow(Locale.ROOT)
     val names: Flow<Comparator<String>> = locale.map(::alphabetical)
+    val languageChanges: Flow<Unit> = changes.filter { it == PackageChange.All }.map { }
     private val alphabet get() = alphabetical(locale.value)
     private val reading = Mutex()
 

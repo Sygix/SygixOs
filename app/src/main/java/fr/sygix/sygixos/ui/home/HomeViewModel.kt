@@ -157,11 +157,12 @@ class HomeViewModel(
     val upNextUpdates: Flow<Unit> = upNext?.updates ?: emptyFlow()
 
     private val heroChanges = PendingChanges(hero.changes(), viewModelScope)
+    private val languageChanges = PendingChanges(apps.languageChanges, viewModelScope)
     private var periodicReadAt: Long? = null
 
     val heroUpdates: Flow<Unit> = merge(
         heroChanges.changes.onEach { refreshHero() },
-        merge(artwork.changes.drop(1).map { Unit }, periodicReads()).onEach { refreshHero(); refreshUpNext() },
+        merge(artwork.changes.drop(1).map { Unit }, languageChanges.changes, periodicReads()).onEach { refreshHero(); refreshUpNext() },
     )
 
     private fun periodicReads(): Flow<Unit> = flow {
