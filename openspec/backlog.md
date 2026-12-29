@@ -44,6 +44,12 @@ Dernière revue : **7 novembre 2026**, après v0.6.0. Les sujets terminés, vali
 
 **Piste** : contrôler ces trois points sur une TV ; une PR à part quand une version publiée de CodeQL accepte Kotlin 2.5. Remplacer alors les `runCatching` au résultat ignoré par la forme que demande Kotlin.
 
+## 29. Ordre de la liste « Ouvrir avec »
+
+**Constat** : cette liste trie les apps selon la langue du système. Les autres listes d'apps suivent la langue de SygixOs.
+
+**Piste** : lui donner la langue affichée, que `TrackingViewModel` connaît déjà.
+
 ## 30. Icônes traduites des apps dans le héro et À suivre
 
 **Constat** : quelques apps ont une icône par langue. Dans le héro et À suivre, cette icône reste celle de la langue de la TV après un redémarrage, même si une autre langue est choisie dans SygixOs. Les noms et les bannières suivent déjà la langue choisie.
