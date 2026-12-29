@@ -439,6 +439,10 @@ La rangée SHALL distinguer chargement, vide, erreur et accès refusé par sourc
 - **WHEN** la lecture locale échoue au premier chargement et qu'aucune autre source n'apporte de contenu
 - **THEN** une seule carte d'état focusable remplace le contenu en première position sous le titre À suivre à sa position réglée (maquette 7.4), distincte du vide : même taille et coins qu'une carte, fond `SygixColors.TileBackground`, pictogramme recharger centré de `Dimens.UpNextErrorIcon`, « Impossible de charger » en `TextStyles.Row` / `SygixColors.OnDark`, « OK pour réessayer » en `TextStyles.RowSecondary` / `SygixColors.OnDarkSecondary` ; une erreur du suivi reste aussi consultable via son indicateur
 
+#### Scenario: nouvelle lecture après un échec
+- **WHEN** l'accueil est au premier plan et qu'une lecture locale échoue sans refus d'accès alors qu'aucun programme local n'est affiché, par exemple parce qu'Android n'a pas fini de démarrer
+- **THEN** elle est relancée seule après 1, 2, 4, 8, 16 puis 32 secondes ; la carte d'erreur laisse la place aux programmes dès qu'une lecture réussit ; après le dernier essai, OK, un changement de programmes ou la lecture périodique en relancent une série ; un échec derrière des programmes locaux affichés n'en lance aucune ; rien n'est relu quand l'accueil est masqué, et une nouvelle série commence tout de suite à son retour si la carte d'erreur est encore là
+
 #### Scenario: carte d'erreur
 - **WHEN** la carte d'erreur locale prend le focus
 - **THEN** le focus d'une tuile selon « Focus tvOS » s'applique ; elle occupe la place de la rangée sous À suivre dans la navigation de grille, avant ou après les applications selon le réglage, et OK relance la requête
