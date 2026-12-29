@@ -15,8 +15,9 @@ import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.os.LocaleList
 
-class LocalizedPackages(private val pm: PackageManager, val locales: LocaleList, current: LocaleList = locales) {
-    private val configuration = if (locales == current) null else Configuration().also { it.setLocales(locales) }
+class LocalizedPackages(private val pm: PackageManager, val locales: LocaleList, private val current: () -> LocaleList = { locales }) {
+    private val chosen = Configuration().also { it.setLocales(locales) }
+    private val configuration get() = chosen.takeUnless { locales == current() }
 
     fun resources(app: ApplicationInfo): Resources =
         if (configuration == null) pm.getResourcesForApplication(app) else pm.getResourcesForApplication(app, configuration)
@@ -46,5 +47,5 @@ class LocalizedPackages(private val pm: PackageManager, val locales: LocaleList,
 fun Context.localizedPackages(): LocalizedPackages {
     val manager = getSystemService(LocaleManager::class.java)
     val locales = manager.applicationLocales.toList() + manager.systemLocales.toList()
-    return LocalizedPackages(packageManager, LocaleList(*locales.distinct().toTypedArray()), applicationContext.resources.configuration.locales)
+    return LocalizedPackages(packageManager, LocaleList(*locales.distinct().toTypedArray())) { applicationContext.resources.configuration.locales }
 }

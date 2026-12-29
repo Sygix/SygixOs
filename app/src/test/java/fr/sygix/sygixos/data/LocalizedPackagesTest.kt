@@ -118,6 +118,19 @@ class LocalizedPackagesTest {
     }
 
     @Test
+    fun `the app of a key keeps its name when Android puts the process back in the language of the TV`() {
+        install("com.app", appLabel = R.string.setup_debug_label)
+        chooseLanguage("fr")
+        coldStart(tv = context.localizedPackages().locales.toLanguageTags(), language = "fr")
+        val labels = RemoteLabels(context, emptyMap())
+        val key = KeyOrigin.Original(RemoteAction.OpenApp("com.app"))
+        assertEquals("Débogage", labels.originalName(key))
+        coldStart(tv = "es", language = "fr")
+        shadowOf(context.packageManager).addStringResource("com.app", R.string.setup_debug_label, "Depuración")
+        assertEquals("Débogage", labels.originalName(key))
+    }
+
+    @Test
     fun `the app a program comes from is named in the language of SygixOs`() = runTest {
         install("com.programs", appLabel = R.string.setup_debug_label)
         val io = StandardTestDispatcher(testScheduler)
